@@ -265,6 +265,11 @@ class UserManagementIT extends IntegrationTest {
                 "select action from audit_log where entity_type = 'USER' and action <> 'LOGIN' order by id",
                 String.class);
         assertThat(actions).containsExactly("CREATE", "UPDATE", "RESET_PASSWORD");
+        Map<String, Object> reset = jdbc.queryForMap("select \"before\"->>'username' bu, \"after\"->>'username' au, "
+                + "\"after\"::text a from audit_log where action = 'RESET_PASSWORD'");
+        assertThat(reset.get("bu")).isEqualTo("bob");
+        assertThat(reset.get("au")).isEqualTo("bob");
+        assertThat((String) reset.get("a")).contains("Bob B").doesNotContain("$2").doesNotContain("Kerosene");
         assertThat(jdbc.queryForList(
                 "select coalesce(\"before\"::text,'') || coalesce(\"after\"::text,'') from audit_log", String.class))
                 .noneMatch(s -> s.contains("$2a$") || s.toLowerCase().contains("password"));

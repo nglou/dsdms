@@ -16,6 +16,10 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +29,7 @@ import java.util.Set;
 public class UserService {
 
     private static final int MAX_PAGE_SIZE = 200;
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final AppUserRepository users;
     private final UsernameNormalizer normalizer;
@@ -114,11 +119,25 @@ public class UserService {
         user.setMustChangePassword(true);
         users.saveAndFlush(user);
         endSessionsOf(user.getUsername());
-        audit.record("USER", user.getId(), "RESET_PASSWORD", null, null);
+        audit.record("USER", user.getId(), "RESET_PASSWORD", snapshot(user), snapshot(user));
     }
 
+    /**
+     * Session deletes run in their own transactions (Spring Session JDBC uses REQUIRES_NEW), so they must wait
+     * until this transaction has committed: a rolled-back change must not log anyone out, and the user's state
+     * is already final when the sessions go.
+     */
     private void endSessionsOf(String username) {
-        sessions.findByPrincipalName(username).keySet().forEach(sessions::deleteById);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    sessions.findByPrincipalName(username).keySet().forEach(sessions::deleteById);
+                } catch (RuntimeException e) {
+                    log.error("Could not end sessions of user {} after commit", username, e);
+                }
+            }
+        });
     }
 
     private AppUser find(long id) {
