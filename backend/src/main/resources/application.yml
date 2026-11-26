@@ -5,6 +5,9 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  session:
+    jdbc:
+      initialize-schema: never
   jpa:
     open-in-view: false
     hibernate:
