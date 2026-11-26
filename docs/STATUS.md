@@ -8,31 +8,96 @@ _Last updated: 2026-11-27_
 |---|---|---|
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 17 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
-| M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⏸ Paused after Task 6 of 11 (backend done; frontend, Docker, upgrade test remain) | branch `m0-foundation`; progress ledger `.superpowers/sdd/2026-11-26-m0-foundation/progress.md` (local, git-ignored) |
+| M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
+| M0 build | ⏸ **Paused after Task 6 of 11** (2026-11-27). Backend complete and reviewed; Tasks 7–11 remain. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
-| Code / git repo | ✅ git repo; `main` = docs, `m0-foundation` = M0 work | — |
+| Code / git repo | ✅ `main` = approved docs only (`2e50985`); `m0-foundation` = M0 work | — |
+
+## M0 build progress
+
+Executed subagent-driven (skill `superpowers:subagent-driven-development`): one implementer + one task reviewer per
+task, then a final whole-branch review. **Models (user's choice): Sonnet for implementers and task reviewers; Opus
+for the final whole-branch review.**
+
+| # | Task | State | Commits |
+|---|---|---|---|
+| 1 | Repository and backend skeleton | ✅ reviewed | `2e50985..03b6618` |
+| 2 | Baseline schema (V1) | ✅ reviewed | `03b6618..f23bc4e` |
+| 3 | Errors, business clock, audit service | ✅ reviewed | `f23bc4e..a77635f` |
+| 4 | User domain and admin bootstrap | ✅ reviewed | `a77635f..0fd4079` |
+| 5 | Authentication (login, sessions, CSRF, change password) | ✅ reviewed | `0fd4079..7d275bc` |
+| 6 | User management API | ✅ reviewed | `7d275bc..9e4493e` |
+| 7 | Angular skeleton, login and change-password screens | ⏳ next | — |
+| 8 | App shell (role menu, footer version) | ⏳ | — |
+| 9 | Users screen (S2) | ⏳ | — |
+| 10 | Docker images and Compose stack | ⏳ | — |
+| 11 | Upgrade path proven | ⏳ | — |
+| — | Final whole-branch review (Opus) → fix wave → tag `v0.1.0` | ⏳ | — |
+
+Backend tests at pause: `./mvnw verify` green — 9 unit + 56 integration tests (Testcontainers, PostgreSQL 18).
+
+### To resume
+
+1. Say "resume the M0 build" (or "continue"). The controller re-invokes `superpowers:subagent-driven-development`
+   on the plan; its workspace is `.superpowers/sdd/2026-11-26-m0-foundation/` (local, git-excluded).
+2. That workspace holds the detailed ledger (`progress.md`), the shared context every subagent reads
+   (`shared-context.md`), reviewer instructions, task briefs and reports. If it is lost, recover from this file,
+   `git log m0-foundation`, and the plan — every finished task is committed.
+3. First check for Task 7: does Angular 22 accept the local Node 22.23? If not, fetch a portable Node 24 into
+   `D:\tools` (same approach as the JDK).
+
+### Environment needed on this machine
+
+- **JDK 25** portable at `D:\tools\jdk-25` (Temurin 25.0.5.1). System Java is 8 — never use it. Prefix Java/Maven
+  commands with `export JAVA_HOME=/d/tools/jdk-25 PATH=/d/tools/jdk-25/bin:$PATH;` (Git Bash). Maven via `./mvnw`.
+- **Docker Desktop running** (backend tests use Testcontainers; Task 10 builds images).
+- Node 22.23 / npm 10.9 installed; Docker images build with `node:24-alpine`.
+- git `core.autocrlf=true`; `.gitattributes` keeps `*.sh` and `mvnw` on LF.
+
+### Rulings made during the M0 build (beyond the plan)
+
+- Security and Spring Session starters added in Task 5, not Task 1 (otherwise Tasks 1–3 would be locked down).
+- Integration tests truncate the user/audit/session tables before each test; tests seed their own users.
+- `/users` route gets a stub page in Task 8, replaced in Task 9.
+- Task 10's browser check is done by the **user**; agents run smoke tests instead.
+- `v0.1.0` is tagged only after the final review passes.
+- Every framework error (bad JSON, 404, 405, invalid params) returns the problem format with a `code`.
+- Login failures of every kind return the same 401 `BAD_CREDENTIALS`; session id and CSRF token rotate on login.
+- Passwords are capped at 72 UTF-8 bytes (bcrypt limit) → 400 `WEAK_PASSWORD`, never a 500.
+- A user's sessions end on deactivation, password reset **and any role change**; deletion runs **after commit**
+  (Spring Session JDBC commits its own writes in a separate transaction).
+- `number_sequence` is a counter table without audit columns (per `03-data-model.md` §8) — note to add to the
+  data-model conventions at the docs sweep.
+
+### Open items for the final review / later
+
+- ~25 minor findings are listed in the local ledger (`progress.md`, lines tagged `minor (deferred)`), for the Opus
+  final review to triage. Notable: request records' `toString()` includes plaintext passwords (nothing logs them);
+  `PasswordChangeRequiredFilter` would fail open if a servlet context path were ever set; editing a user who just
+  logged in can give a spurious 409 (`@Version` bumps on `lastLoginAt`).
+- **Proposed new business question:** login rate limiting / account lockout (none in M0). Add to
+  `08-business-questions.md` with a default at wrap-up.
+- Docs sweep at wrap-up: 05-api.md note that `type` is omitted when `about:blank`; 03-data-model.md
+  `number_sequence` exemption.
 
 ## Key decisions so far
 
 - Milestone approach A: M0 Foundation → M1 Taking orders + price + inventory (incl. bare "Mark delivered") → M2 Delivery board → M3 Payments (with cutover date) → M4 Dashboard/reports. See `docs/design/07-milestones.md`.
-- Full decision log D1–D19: `docs/design/README.md` §7.
-- M0 plan choices confirmed by user 2026-11-26: Java 25, Spring Boot 4.1.x, Angular 22.x, Node 24, PostgreSQL 18 (D23); base package `com.dsdms`; password min 8 + common-password block; 2 h inactivity logout (D24).
-- Time zone: Philippines, `Asia/Manila` (D20, user, 2026-11-26). Q-01 otherwise still open (currency, decimals).
-- Hosting (D21, user, 2026-11-26): office server, OS Linux or Windows not yet decided (Q-17), so install must work on both; remote access via VPN (Tailscale or similar), mainly Management. M0 plan updated (`.gitattributes`, `.ps1` scripts, in-container dumps).
-- Backups (D22, user accepted default, 2026-11-26): nightly 01:00 dump to `./backups`, kept 30 days, business copies off-site.
+- Full decision log D1–D24: `docs/design/README.md` §7.
+- M0 stack (D23): Java 25, Spring Boot 4.1.x (resolved 4.1.3), Angular 22.x, Node 24, PostgreSQL 18; base package `com.dsdms`.
+- Passwords and sessions (D24): min 8, ≤ 72 bytes, not the username, not on the bundled common-password list; 2 h inactivity logout.
+- Time zone: Philippines, `Asia/Manila` (D20). Q-01 otherwise still open (currency, decimals).
+- Hosting (D21): office server, OS Linux or Windows not yet decided (Q-17), so install must work on both; remote access via VPN (Tailscale or similar), mainly Management.
+- Backups (D22): nightly 01:00 dump to `./backups`, kept 30 days, business copies off-site.
 
 ## Next steps
 
-1. ~~Review the M0 plan~~ done 2026-11-26.
-2. **User:** choose how to execute it:
-   - *Subagent-driven* (recommended for M0): fresh agent per task + reviewer per task, then whole-branch review. Skill: `superpowers:subagent-driven-development`.
-   - *Native*: one session implements all tasks, one review at the end. Skill: `superpowers:executing-plans`.
-3. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
+1. **Resume the M0 build** at Task 7 (see "To resume").
+2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
    - Record answers in that file, then update the affected design files and the decision log.
-4. **After M0 is built and released (`v0.1.0`):** write the M1 plan with `superpowers:writing-plans`, from `docs/design/` plus any business answers received.
+3. **After M0 is built, reviewed and tagged `v0.1.0`:** user does the browser check; then write the M1 plan with `superpowers:writing-plans`.
 
 ## Notes for an agent picking this up
 
