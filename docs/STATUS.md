@@ -1,6 +1,6 @@
 # DSDMS — Project Status
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-27_
 
 ## Where things stand
 
@@ -8,10 +8,10 @@ _Last updated: 2026-11-26_
 |---|---|---|
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 17 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
-| M0 Foundation plan | ✅ Choices confirmed 2026-11-26; ready to build | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⛔ Not started (user asked for no code yet) | — |
+| M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
+| M0 build | ⏸ Paused after Task 6 of 11 (backend done; frontend, Docker, upgrade test remain) | branch `m0-foundation`; progress ledger `.superpowers/sdd/2026-11-26-m0-foundation/progress.md` (local, git-ignored) |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
-| Code / git repo | ⛔ None yet (`git init` is Task 1 of the M0 plan) | — |
+| Code / git repo | ✅ git repo; `main` = docs, `m0-foundation` = M0 work | — |
 
 ## Key decisions so far
 
