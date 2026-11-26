@@ -19,6 +19,8 @@ import java.util.Set;
 public class PasswordPolicy {
 
     static final int MIN_LENGTH = 8;
+    /** bcrypt ignores or rejects anything beyond 72 bytes. */
+    public static final int MAX_BYTES = 72;
 
     private final Set<String> common;
 
@@ -42,6 +44,9 @@ public class PasswordPolicy {
     public void check(String username, String password) {
         if (password == null || password.length() < MIN_LENGTH) {
             throw weak("Password must be at least " + MIN_LENGTH + " characters.");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw weak("Password must be at most " + MAX_BYTES + " bytes (about 72 characters).");
         }
         if (username != null && password.equalsIgnoreCase(username)) {
             throw weak("Password must not be the same as the username.");

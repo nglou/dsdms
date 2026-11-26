@@ -30,9 +30,6 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class AuthService {
 
-    /** bcrypt only uses the first 72 bytes of a password. */
-    private static final int MAX_PASSWORD_BYTES = 72;
-
     private final AuthenticationManager authenticationManager;
     private final AppUserRepository users;
     private final PasswordEncoder encoder;
@@ -83,7 +80,9 @@ public class AuthService {
     public void changePassword(DsdmsPrincipal current, ChangePasswordRequest change, HttpServletRequest request,
             HttpServletResponse response) {
         AppUser user = users.findById(current.userId()).orElseThrow();
-        if (!encoder.matches(change.currentPassword(), user.getPasswordHash())) {
+        // Over-long input cannot be the stored password (bcrypt limit); do not hand it to matches().
+        if (tooLongForBcrypt(change.currentPassword())
+                || !encoder.matches(change.currentPassword(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_CURRENT_PASSWORD",
                     "The current password is incorrect.");
         }
@@ -91,10 +90,6 @@ public class AuthService {
         if (next.equals(change.currentPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD",
                     "The new password must be different from the current password.");
-        }
-        if (next.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD",
-                    "The new password is too long (at most 72 bytes).");
         }
         passwordPolicy.check(user.getUsername(), next);
 
@@ -118,7 +113,7 @@ public class AuthService {
             // Run the same code path (and cost) as an unknown user; the result is the same generic 401.
             username = "";
         }
-        if (login.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+        if (tooLongForBcrypt(login.password())) {
             throw badCredentials();
         }
         try {
@@ -135,6 +130,10 @@ public class AuthService {
         // The holder feeds CurrentUserProvider (audit "changed by"); the repository stores it in the session.
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
+    }
+
+    private static boolean tooLongForBcrypt(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > PasswordPolicy.MAX_BYTES;
     }
 
     private static ApiException badCredentials() {

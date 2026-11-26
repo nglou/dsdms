@@ -12,6 +12,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -140,16 +142,48 @@ class AuthIT extends IntegrationTest {
     }
 
     @Test
-    void sessionIdIsNotAdoptedFromClientOnLogin() {
+    void loginRotatesAnExistingSessionId() {
         seed("alice", "Password1!", true, false);
-        String xsrf = LoginHelper.fetchCsrf(rest);
+        LoginHelper.Session first = LoginHelper.login(rest, "alice", "Password1!");
+        String oldId = new String(Base64.getDecoder().decode(first.sessionId()), StandardCharsets.UTF_8);
+        assertThat(jdbc.queryForObject("select count(*) from spring_session where session_id = ?",
+                Integer.class, oldId)).isEqualTo(1);
+
+        // Log in again while presenting the real, existing session cookie.
         HttpHeaders h = rest.post().uri("/api/v1/auth/login")
-                .header("Cookie", "XSRF-TOKEN=" + xsrf + "; DSDMS_SESSION=Zml4YXRpb24=")
-                .header("X-XSRF-TOKEN", xsrf).header("Content-Type", "application/json")
+                .header("Cookie", first.cookieHeader()).header("X-XSRF-TOKEN", first.xsrfToken())
+                .header("Content-Type", "application/json")
                 .body(Map.of("username", "alice", "password", "Password1!"))
                 .exchange().expectStatus().isOk().expectBody().returnResult().getResponseHeaders();
-        assertThat(LoginHelper.cookieValue(h, "DSDMS_SESSION")).isNotEqualTo("Zml4YXRpb24=");
+
+        String newCookie = LoginHelper.cookieValue(h, "DSDMS_SESSION");
+        assertThat(newCookie).isNotEqualTo(first.sessionId());
+        assertThat(jdbc.queryForObject("select count(*) from spring_session where session_id = ?",
+                Integer.class, oldId)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from spring_session", Integer.class)).isEqualTo(1);
     }
+
+    @Test
+    void sessionTimeoutAndCookieFlagsAreConfigured() {
+        seed("alice", "Password1!", true, false);
+        HttpHeaders h = loginOk("alice", "Password1!");
+        assertThat(jdbc.queryForObject("select max_inactive_interval from spring_session", Integer.class))
+                .isEqualTo(7200);
+        List<String> cookies = h.get(HttpHeaders.SET_COOKIE);
+        assertThat(cookies.stream().filter(c -> c.startsWith("DSDMS_SESSION=")).findFirst().orElseThrow())
+                .contains("Secure");
+        assertThat(cookies.stream().filter(c -> c.startsWith("XSRF-TOKEN=")).findFirst().orElseThrow())
+                .doesNotContain("HttpOnly");
+    }
+
+    @Test
+    void overLongPasswordsOnChangePasswordAreClientErrors() {
+        seed("alice", "Password1!", true, false);
+        RestTestClient alice = LoginHelper.loggedIn(rest, "alice", "Password1!");
+        change(alice, "Password1!", "x".repeat(100), 400, "WEAK_PASSWORD");
+        change(alice, "y".repeat(100), "Diesel-Truck-42", 400, "BAD_CURRENT_PASSWORD");
+    }
+
 
     @Test
     void mustChangePasswordBlocksOtherApis() {

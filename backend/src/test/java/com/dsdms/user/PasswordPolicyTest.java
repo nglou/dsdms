@@ -41,4 +41,11 @@ class PasswordPolicyTest {
     void acceptsStrongPassword() {
         assertThatCode(() -> policy.check("bob", "Diesel-Truck-42")).doesNotThrowAnyException();
     }
+
+    @Test
+    void capsLengthAt72Bytes() {
+        assertWeak("bob", "x".repeat(73), "at most 72");
+        assertWeak("bob", "é".repeat(37), "at most 72");
+        assertThatCode(() -> policy.check("bob", "Zq-".repeat(24))).doesNotThrowAnyException();
+    }
 }
