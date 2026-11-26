@@ -200,8 +200,9 @@ class AuthIT extends IntegrationTest {
 
         alice.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.mustChangePassword").isEqualTo(false);
-        // no longer blocked by the filter: the users endpoint does not exist yet, so 404 rather than 403
-        alice.get().uri("/api/v1/users").exchange().expectStatus().isNotFound();
+        // no longer blocked by the filter: now the role check answers (alice is SALES)
+        alice.get().uri("/api/v1/users").exchange().expectStatus().isForbidden()
+                .expectBody().jsonPath("$.code").isEqualTo("FORBIDDEN");
         LoginHelper.login(rest, "alice", "Diesel-Truck-42");
     }
 
