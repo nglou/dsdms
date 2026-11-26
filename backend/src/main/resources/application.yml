@@ -6,6 +6,9 @@ spring:
     username: ${DB_USER}
     password: ${DB_PASSWORD}
   session:
+    store-type: jdbc
+    # Inactivity timeout (D24). With Spring Session this property (not server.servlet.session.timeout) is the one used.
+    timeout: ${DSDMS_SESSION_TIMEOUT:2h}
     jdbc:
       initialize-schema: never
   jpa:

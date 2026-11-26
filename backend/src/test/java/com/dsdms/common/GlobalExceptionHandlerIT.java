@@ -2,9 +2,11 @@ package com.dsdms.common;
 
 import com.dsdms.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Import(TestPermitAllSecurityConfig.class)
 class GlobalExceptionHandlerIT extends IntegrationTest {
 
     @Test
@@ -71,5 +73,12 @@ class GlobalExceptionHandlerIT extends IntegrationTest {
                 .jsonPath("$.code").isEqualTo("VALIDATION_FAILED")
                 .jsonPath("$.errors[0].field").isEqualTo("q")
                 .jsonPath("$.errors[0].message").isNotEmpty();
+    }
+
+    @Test
+    void accessDeniedIsForbiddenProblem() {
+        rest.get().uri("/api/v1/test/denied").exchange()
+                .expectStatus().isForbidden()
+                .expectBody().jsonPath("$.code").isEqualTo("FORBIDDEN");
     }
 }

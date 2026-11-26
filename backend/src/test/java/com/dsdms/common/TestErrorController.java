@@ -32,6 +32,11 @@ class TestErrorController {
     void validatedParam(@RequestParam @Size(min = 3) String q) {
     }
 
+    @GetMapping("/denied")
+    void denied() {
+        throw new org.springframework.security.access.AccessDeniedException("no");
+    }
+
     @GetMapping("/unexpected")
     void unexpected() {
         throw new IllegalStateException("secret");
