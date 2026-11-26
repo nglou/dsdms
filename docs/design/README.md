@@ -1,0 +1,107 @@
+# DSDMS — Diesel Sales and Distribution Management System
+
+Design package. No code yet. Each file covers one area so work can resume phase by phase. Current status and next steps: [`../STATUS.md`](../STATUS.md).
+
+| File | What it covers |
+|------|----------------|
+| [README.md](README.md) | Intent, goals, constraints, approaches, decision log |
+| [01-workflow.md](01-workflow.md) | Order lifecycle, statuses, pricing, payment terms rules |
+| [02-roles.md](02-roles.md) | Roles and what each can do |
+| [03-data-model.md](03-data-model.md) | Tables, fields, relationships, derived values |
+| [04-screens.md](04-screens.md) | Screen list and text mockups |
+| [05-api.md](05-api.md) | REST endpoint outline |
+| [06-architecture.md](06-architecture.md) | Stack, Docker, database upgrades, security, versioning |
+| [07-milestones.md](07-milestones.md) | Milestones M0–M4 with scope and exit criteria |
+| [08-business-questions.md](08-business-questions.md) | Open questions for the business, batched |
+
+Items marked **[Q-xx]** point to an open question in `08-business-questions.md`. Items marked **(builder's call)** are decisions made during design that anyone may revisit.
+
+---
+
+## 1. Intent
+
+A diesel distributor takes orders by phone and tracks orders, stock, deliveries and payments in Excel files on a network share. That makes four things hard:
+
+1. Knowing how much fuel is actually available to sell
+2. Setting aside (committing) stock for confirmed orders
+3. Scheduling deliveries to trucks and drivers
+4. Tracking payment collection, including partial payments and payments covering several orders
+
+DSDMS replaces those spreadsheets with one internal web application built around the **order number**. Every order moves through sales, delivery and payment, and each team sees the orders that need its attention.
+
+## 2. Goals
+
+- One record per order, from the phone call to full payment, with a full history of who did what and when.
+- Accurate stock: on hand, committed to confirmed orders, and available to sell.
+- A daily base price, set by management (also in advance), used to price every order; per-customer adjustments of base ± amount.
+- Delivery scheduling: assign each order to a delivery date, truck and/or driver; mark it delivered.
+- Payments of any amount, on any date, under any payment term, allocated across one or more orders; balances always correct.
+- A management dashboard, starting with base-price setting and growing later.
+- Each milestone retires a piece of the Excel tracking.
+
+## 3. Non-goals (for now)
+
+- Customer self-service (portal, online ordering). Orders still come in by phone.
+- Printing sales invoices or delivery receipts. The business keeps its own pre-printed invoice booklets; DSDMS records the invoice number only.
+- Attaching photos/scans of signed receipts. A "Delivered" mark is enough.
+- Multiple depots. One stock pool. (Path to add depots later is in `03-data-model.md` §9.)
+- Truck/driver conflict checks, routing, capacity planning. The delivery team handles those outside the app.
+- Accounting/general ledger, tax computation, payroll.
+- Products other than diesel.
+- Delivered quantity differing from ordered quantity (assumed always equal).
+
+## 4. Anti-goals (would be a failure even if it "works")
+
+- Two salespeople committing the same litres, or confirming more than is available. (On-hand may dip below zero only when a delivery is recorded against a wrong count — and then it is flagged loudly.)
+- A payment whose allocations don't add up, or an order balance that disagrees with its payments.
+- A confirmed order's price changing after confirmation.
+- Any change to orders, prices, stock or payments that cannot be traced to a user and a time.
+- Staff keeping a parallel Excel because the app is slower than the spreadsheet for daily work.
+- A version upgrade that loses or corrupts data.
+
+## 5. Constraints
+
+- Stack: **Angular** front end, **Spring Boot** REST API, **PostgreSQL**.
+- Deployment: Docker images for front end and back end; PostgreSQL in Docker. First launch creates the schema; later versions upgrade it automatically.
+- Single developer, implementing with LLM assistance → small, well-bounded milestones; designs must be explicit enough to hand to an LLM task by task.
+- Business decisions come back slowly → open questions are batched in `08-business-questions.md`, and every design choice affected by one has a stated default so work is not blocked.
+- Ordering and confirmation always happen on the same day.
+
+## 6. Approaches considered (milestone split)
+
+| | Approach | Trade-off | |
+|---|---|---|---|
+| **A** | **One workflow stage per milestone**: M0 foundation → M1 taking orders + price + inventory → M2 delivery → M3 payments → M4 dashboard/reports | Usable from M1; each milestone retires a spreadsheet. Payments stay in Excel until M3. | **Chosen** |
+| B | Inventory first, orders later | Earliest release, but stock commitment (a core pain) can't work without orders, and sales would double-enter. | Rejected |
+| C | Thin end-to-end flow first, deepen later | Whole flow visible early but nothing replaces Excel until later; screens reworked repeatedly. | Rejected |
+
+**Why A:** it follows the hand-offs between teams, and every later stage builds on the order record created in M1.
+
+## 7. Decision log
+
+| # | Decision | Source |
+|---|----------|--------|
+| D1 | Each order carries a **delivery status** and a **payment status** in addition to its lifecycle status; *Completed* = delivered and fully paid. | Proposed, accepted |
+| D2 | Delivered quantity always equals ordered quantity. | User |
+| D3 | Order and confirmation happen the same day; the order uses that day's base price. | User |
+| D4 | Stock: on hand, committed, available = on hand − committed. Receipts and adjustments are manual. Confirmation commits; delivery deducts on hand. Everything logged. | User + proposal |
+| D5 | Single stock pool; no depots in v1. | User |
+| D6 | Delivery = assign date, truck and/or driver; mark Delivered. No conflict checks, no attachments. | User |
+| D7 | Business writes invoices in its own booklets; DSDMS records the invoice number. | User |
+| D8 | One payment can be split across many orders of the same customer; leftovers become customer credit. | Proposed, accepted |
+| D9 | Order *Cancelled* status added; cancelling releases committed stock. | Proposed, accepted |
+| D10 | Milestone approach A. | User |
+| D11 | Stock log is the record of truth; database migrations via Flyway with plain SQL. | Proposed, not objected |
+| D12 | Customers have one office address and many delivery addresses; default payment terms and a per-litre price adjustment. | Proposed, not objected |
+| D13 | Users log in with username/password; a user can hold several roles. | Proposed, not objected |
+| D14 | A bare "Mark delivered" (no truck/driver) ships in M1 so stock is correct from M1; M2 adds scheduling and the delivery board. | User (review finding) |
+| D15 | M3 go-live uses a cutover date: bulk "Mark as paid before go-live" for orders fully paid in Excel; partial payments entered on the normal screen. | User (review finding) |
+| D16 | Corrections: confirmed orders editable until delivered (price stays locked); Management can undo Delivered; Cancelled is final. | Builder's call (review finding) |
+| D17 | Delivery is always recorded even if on-hand goes negative; flagged "recount needed". Confirmation never over-commits. | Builder's call (review finding) |
+| D18 | Partial refunds recorded as a `refund` against customer credit, not by voiding payments. | Builder's call (review finding) |
+| D19 | Opening balances are orders with `order_type = OPENING_BALANCE`, exempt from quantity/price/stock rules. | Builder's call (review finding) |
+| D20 | Business time zone is Philippines (`Asia/Manila`, UTC+8); "today" for prices, orders and due dates follows it. | User, 2026-11-26 |
+| D21 | Runs on an office server, OS Linux or Windows (open, Q-17), so install must work on both: Linux containers, bash + PowerShell scripts, LF-forced scripts, dumps written inside the container. Remote access (mainly Management) via the business's VPN (Tailscale or similar); nothing exposed to the internet. | User, 2026-11-26 |
+| D22 | Backups: nightly `pg_dump` at 01:00 `Asia/Manila` to `./backups` on the server, kept 30 days, plus a dump before every upgrade; the business copies the folder off-site. Backup container on by default in production. | User (accepted default), 2026-11-26 |
+| D23 | Stack versions: Java 25, Spring Boot 4.1.x, Angular 22.x, Node 24 LTS (build), PostgreSQL 18. Replaces the plan's Java 21 / Boot 3.5 / Angular 20 / Node 22 / PG 16, which were at or past end of support. | User (accepted recommendation), 2026-11-26 |
+| D24 | Passwords: min 8, not the username, not on a common-password list, no character-class rules. Sessions end after 2 h of inactivity (configurable). | User (accepted recommendation), 2026-11-26 |

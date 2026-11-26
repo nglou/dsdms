@@ -1,0 +1,153 @@
+# 01 — Order Workflow
+
+## 1. Why three statuses instead of one
+
+The business describes one line: New → Confirmed → For Delivery Schedule → Customer Received → For Payment Collection → Payment Received → Completed.
+
+Payment does not happen in one fixed place on that line. Prepaid orders are paid before delivery, COD during, postpaid after, and any of them can be paid in parts. So each order carries three statuses:
+
+| Status | Values | Owned by |
+|--------|--------|----------|
+| `order_status` (lifecycle) | `NEW`, `CONFIRMED`, `CANCELLED`, `COMPLETED` | Sales (system sets COMPLETED) |
+| `delivery_status` | `UNSCHEDULED`, `SCHEDULED`, `DELIVERED` | Delivery |
+| `payment_status` | `UNPAID`, `PARTIAL`, `PAID` | Derived from payment allocations |
+
+### Mapping to the business's names
+
+| Business name | How it shows in DSDMS |
+|---------------|------------------------|
+| New | `order_status = NEW` |
+| Confirmed | `order_status = CONFIRMED` |
+| For Delivery Schedule | `CONFIRMED` and `delivery_status` in (`UNSCHEDULED`, `SCHEDULED`) |
+| Customer Received | `delivery_status = DELIVERED` |
+| For Payment Collection | `CONFIRMED`, balance > 0, and *collectible* (see §5) |
+| Payment Received | `payment_status` in (`PARTIAL`, `PAID`) |
+| Completed | `order_status = COMPLETED` (set automatically when `DELIVERED` and `PAID`) |
+
+Screens and filters use the business names; the three fields drive them.
+
+## 2. Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> NEW : Sales records the call
+    NEW --> CONFIRMED : Sales confirms (same day)\nprice locked, stock committed
+    NEW --> CANCELLED : Customer declines / no stock
+    CONFIRMED --> CANCELLED : Cancel before delivery\ncommitted stock released
+    CONFIRMED --> COMPLETED : DELIVERED and PAID (automatic)
+    COMPLETED --> CONFIRMED : payment voided / allocation reversed\n(balance reopens)
+    COMPLETED --> [*]
+    CANCELLED --> [*]
+```
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> UNSCHEDULED : on confirm
+    UNSCHEDULED --> SCHEDULED : date + truck/driver assigned
+    SCHEDULED --> UNSCHEDULED : unassign
+    SCHEDULED --> SCHEDULED : reassign
+    SCHEDULED --> DELIVERED : mark delivered
+```
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> UNPAID
+    UNPAID --> PARTIAL : allocation < total
+    UNPAID --> PAID : allocation = total
+    PARTIAL --> PAID
+    PARTIAL --> UNPAID : allocation removed / payment voided
+    PAID --> PARTIAL : allocation removed / payment voided
+```
+
+## 3. Step by step
+
+### 3.1 New — Sales takes the call
+Sales records:
+- Customer (search existing; or add a new one — see 3.2)
+- Quantity in litres
+- Requested delivery date
+- Delivery address (one of the customer's delivery addresses, or add one)
+- Payment terms (defaults from customer; may be overridden per order) and expected payment method (cash, cheque, bank transfer, …)
+- Whether the customer wants a sales invoice
+- Notes
+
+The screen shows live: **available stock** and **quoted unit price** (today's base price + customer adjustment). If today has no base price, the order can be saved as NEW but cannot be confirmed.
+
+An order number is assigned when the order is first saved (format in `03-data-model.md`).
+
+### 3.2 New customers
+Sales can create a customer inline: name, contact person, phone, email, office address, at least one delivery address, default payment terms. A new customer gets a price adjustment of 0 unless Management sets one. **[Q-07]** whether Sales may set adjustments.
+
+### 3.3 Confirmed — price and stock locked
+On confirm, in one database transaction:
+1. Re-read today's base price and the customer's adjustment; set `unit_price = base + adjustment` and `total_amount = unit_price × quantity`. These never change afterwards.
+2. Check `quantity ≤ available`. If not, refuse with a clear message.
+3. Add the quantity to **committed** stock and write a `COMMIT` entry to the stock log.
+4. Set `order_status = CONFIRMED`, `delivery_status = UNSCHEDULED`. For PREPAID, set `payment_due_date` now (§5); COD and POSTPAID get theirs later.
+
+The rule (D3) is that orders are confirmed the same day they are taken. Exceptions (an order left NEW overnight) are **[Q-03]**. Default: it stays NEW; if confirmed on a later day it is priced at the confirmation day's base price and the screen warns that the quote has changed.
+
+### 3.4 For Delivery Schedule — Delivery team
+The delivery board lists confirmed, undelivered orders by requested date. The team sets a scheduled date and a truck and/or driver. No conflict checks. Requested vs scheduled date may differ; both are kept.
+
+### 3.5 Customer Received
+When the customer signs the delivery receipt, Delivery marks the order **Delivered** (user and time recorded automatically). In one transaction:
+- `delivery_status = DELIVERED`, `delivered_at = now`
+- Committed stock decreases and on-hand stock decreases by the quantity (`DELIVERY` stock log entry)
+- If the customer asked for an invoice, the invoice number and date can be entered now or later by Sales/Payments.
+
+Prepaid orders not fully paid at delivery time: **[Q-05]**. Default: allowed, with a visible warning on the delivery board.
+
+### 3.6 Payment collection and receipt — Payments team
+See §5 and `03-data-model.md` §6. A payment is recorded once and allocated to one or more orders of the same customer. `payment_status` and balance update immediately.
+
+Stock below the order quantity at delivery (builder's call): the fuel has physically left, so delivery is **always recorded**, even if it takes on-hand below zero. A negative on-hand is flagged on the dashboard and Inventory as "recount needed". Confirmation still refuses to commit more than is available.
+
+### 3.6a Corrections after confirmation (builder's call)
+- **Edit a confirmed, undelivered order** (Sales, Management): quantity, delivery address, requested date, payment terms, notes. Price stays locked. A quantity change re-checks availability and writes a `COMMIT`/`RELEASE` movement for the difference. Not allowed once delivered.
+- **Undo Delivered** (Management only, reason required): `delivery_status` back to `SCHEDULED`, a `DELIVERY_REVERSAL` movement restores on-hand and committed; due dates recomputed.
+- **Cancelled is final.** Re-enter the order if it was cancelled by mistake.
+
+### 3.7 Completed
+When an order is both `DELIVERED` and `PAID`, the system sets `order_status = COMPLETED`. If a payment is later voided (e.g. bounced cheque), the order returns to `CONFIRMED`.
+
+### 3.8 Cancelled
+Allowed from NEW or CONFIRMED while not DELIVERED. Requires a reason. If CONFIRMED, committed stock is released (`RELEASE` log entry). Any payments allocated to the order are un-allocated and become customer credit. If the money is handed back, Payments records a **refund** against the customer's credit (amount, date, method, reference), which reduces the credit. Whether the business refunds or keeps it as credit is **[Q-06]**. Roles allowed: Sales, Management.
+
+## 4. Pricing
+
+- **Base price**: one price per litre per calendar date, set by Management. Future dates can be set in advance.
+- **Customer adjustment**: a signed amount per litre (e.g. −0.50, +0.25). **[Q-08]** whether some customers need a percentage or a fixed price instead.
+- **Unit price** = base price of the confirmation date + customer adjustment, locked at confirmation.
+- Editing a base price for a date that already has confirmed orders is allowed (logged), and does **not** change those orders. **[Q-02]** whether mid-day changes should be allowed at all.
+- No base price for today → dashboard shows a red banner; Sales cannot confirm.
+- Precision (builder's call, pending **[Q-01]**): prices stored to 4 decimals, money to 2 decimals, quantity in whole litres. Rounding: `total = round_half_up(unit_price × quantity, 2)`.
+
+## 5. Payment terms and when an order is "collectible"
+
+| Term | Collectible from | Due date |
+|------|------------------|----------|
+| `PREPAID` | Confirmation | Requested delivery date — set at confirmation |
+| `COD` | Scheduled delivery date | Scheduled date — set when scheduled, updated on reschedule, fixed to the actual date on delivery |
+| `POSTPAID` (N days) | Delivery | `delivered_at` date + N days — set on delivery |
+
+- Every term allows partial payments.
+- **Overdue**: balance > 0 and today > due date. Postpaid orders get a due date only once delivered.
+- The payments screen lists collectible orders sorted by due date, with overdue highlighted.
+- Credit limits for postpaid customers: **[Q-09]**. Default: none.
+
+## 6. Payments covering several orders
+
+1. Payments records the payment: customer, amount, method, reference (cheque number, bank, transfer ref), date received.
+2. The screen lists that customer's orders with a balance, oldest due first, and pre-fills an allocation oldest-first. The user can change the amounts.
+3. Rules: each allocation > 0; allocation to an order ≤ its balance; total allocated ≤ payment amount.
+4. Any unallocated amount stays as **customer credit** and can be allocated to future orders later (same screen, "apply credit").
+5. Payments are never deleted. A wrong or bounced payment is **voided** with a reason; its allocations are reversed and the affected orders' statuses recomputed.
+
+Cheques: count as paid when received or when cleared? **[Q-04]**. Default: when received; bounced cheques are voided.
+
+## 7. History
+
+Every change to an order (status, schedule, assignment, invoice number, cancellation), payment, allocation, price, customer and stock is written to an audit log with user, timestamp, and before/after values. The order detail screen shows its own timeline.

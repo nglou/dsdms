@@ -1,0 +1,195 @@
+# 04 — Screens
+
+Layout (builder's call): top bar with user and logout; left menu showing only what the user's roles allow. Desktop browser first; usable on a tablet. Mockups are rough; look and feel is left to the builder.
+
+## Screen list
+
+| # | Screen | Roles | Milestone |
+|---|--------|-------|-----------|
+| S1 | Login | all | M0 |
+| S2 | Users | Management | M0 |
+| S3 | Dashboard | all (tiles per role) | M1 (price + stock), grows to M4 |
+| S4 | Base price calendar | Management (edit), others view | M1 |
+| S5 | Customers list | Sales, Mgmt (+ view: Delivery, Payments) | M1 |
+| S6 | Customer detail / edit | same | M1 (credit + statement in M3) |
+| S7 | Orders list | all | M1 |
+| S8 | New / edit order | Sales, Mgmt | M1 |
+| S9 | Order detail | all | M1 (incl. bare Mark delivered; schedule M2, payments M3) |
+| S10 | Inventory | all view; Inventory, Mgmt edit | M1 |
+| S11 | Delivery board | Delivery, Mgmt | M2 |
+| S12 | Trucks & drivers | Delivery, Mgmt | M2 |
+| S13 | Collections (receivables) | Payments, Mgmt | M3 |
+| S14 | Record payment + allocate | Payments, Mgmt | M3 |
+| S15 | Payments list | Payments, Mgmt | M3 |
+| S16 | Audit log | Mgmt | M1 (basic) |
+
+---
+
+## S3 Dashboard (Management view, M1)
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ DSDMS                                         Today: Thu 26 Nov 2026  │
+├───────────────────────────────────────────────────────────────────────┤
+│ ⚠ No base price set for today.  [ Set today's price ]                 │  ← red banner when missing
+├──────────────────────────┬────────────────────────────────────────────┤
+│ BASE PRICE               │ STOCK (litres)                             │
+│ Today     62.5000 /L     │ On hand     48,000                         │
+│ Tomorrow  62.7500 /L     │ Committed   12,500                         │
+│ Fri 28    — not set —    │ Available   35,500                         │
+│ [ Open price calendar ]  │ [ Open inventory ]                         │
+├──────────────────────────┴────────────────────────────────────────────┤
+│ ORDERS TODAY   New 3 · Confirmed 7 · Delivered 4 · Cancelled 0        │
+│ DELIVERIES     Unscheduled 5 · Scheduled for today 6                  │  (M2)
+│ COLLECTIONS    Due today 4 (210,000) · Overdue 2 (95,500)         │  (M3)
+│ ALERTS         1 stock adjustment today · 0 voided payments           │
+└───────────────────────────────────────────────────────────────────────┘
+```
+Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Currency symbol depends on **[Q-01]**.
+
+## S4 Base price calendar
+
+```
+┌ Base price ─────────────────────────────────────────────────────────┐
+│  ◀ November 2026 ▶                                                  │
+│  Mon     Tue     Wed     Thu     Fri     Sat     Sun                │
+│  23      24      25      26      27      28      29                 │
+│  62.00   62.00   62.25   62.50   62.75   —       —                  │
+│                          (today)                                    │
+│                                                                     │
+│  Date [ 27/11/2026 ]  Base price per litre [ 62.7500 ]  Notes [   ] │
+│  [ Save ]    (also: [ Copy to next N days ])                        │
+│                                                                     │
+│  History for 26 Nov: set 62.50 by M. Cruz 07:02                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+## S5 Customers list / S6 Customer detail
+
+```
+┌ Customers ─────────────────────────────── [ + New customer ] ──┐
+│ Search [ acme            ]   Terms [All ▾]  Active [✓]         │
+│ Code     Name              Terms        Adj/L    Balance  Credit│
+│ C-00042  Acme Construction POSTPAID 30  -0.5000  120,000    0   │
+│ C-00051  Bayview Farms     COD          +0.0000        0  1,500 │
+└────────────────────────────────────────────────────────────────┘
+
+┌ Customer C-00042 Acme Construction ───────────────── [ Edit ] ──┐
+│ Contact: J. Reyes 0917…   Email: …   Tax ID: …                  │
+│ Office: 12 Main St, …                                           │
+│ Default terms: POSTPAID 30 days    Price adjustment: -0.5000 /L │
+│ Delivery addresses:  Plant 1 – …   Plant 2 – …   [ + Add ]      │
+│ Tabs:  Orders | Payments (M3) | Statement (M3)                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## S7 Orders list
+
+```
+┌ Orders ───────────────────────────────────────── [ + New order ] ┐
+│ Stage [For Delivery Schedule ▾]  Customer [     ]  Date [ … ]    │
+│ Order no        Customer          Litres  Req. date  Stage   Bal.│
+│ SO-261126-0003  Acme Construction  5,000  27 Nov  Scheduled 312k │
+│ SO-261126-0002  Bayview Farms      2,000  26 Nov  Unscheduled 0  │
+└──────────────────────────────────────────────────────────────────┘
+```
+Stage filter uses the business names from `01-workflow.md` §1.
+
+## S8 New order
+
+```
+┌ New order ──────────────────────────────────────────────────────┐
+│ Customer      [ Acme Construction        ▾ ]  [ + New customer ] │
+│ Delivery to   [ Plant 2 – Km 14, …       ▾ ]  [ + Add address ]  │
+│ Quantity (L)  [ 5000 ]                Available now: 35,500 L ✓  │
+│ Delivery date [ 27/11/2026 ]                                     │
+│ Payment terms [ POSTPAID ▾ ] days [ 30 ]   Method [ Cheque ▾ ]   │
+│ Invoice requested [✓]                                            │
+│ Notes [                                                   ]      │
+│ ─────────────────────────────────────────────────────────────    │
+│ Base price today   62.5000                                       │
+│ Customer adj.      -0.5000                                       │
+│ Unit price         62.0000 /L     Total   310,000.00             │
+│                                                                  │
+│ [ Save as New ]                         [ Save and Confirm ]     │
+└──────────────────────────────────────────────────────────────────┘
+```
+"Save and Confirm" is disabled with a reason if no base price today or quantity > available.
+
+## S9 Order detail
+
+```
+┌ SO-261126-0003 · Acme Construction ── CONFIRMED · SCHEDULED · PARTIAL ┐
+│ 5,000 L @ 62.0000 = 310,000.00     Paid 100,000.00   Balance 210,000  │
+│ Terms POSTPAID 30   Due 27 Dec 2026                                    │
+│ Deliver to Plant 2 · Requested 27 Nov · Scheduled 27 Nov               │
+│ Truck ABC-1234 · Driver P. Santos                                      │
+│ Invoice: requested · No. [ 004512 ] Date [ 27/11 ] [Save]              │
+│                                                                        │
+│ Payments                                                               │
+│  PY-261126-0001  26 Nov  Cheque 778812  allocated 100,000.00           │
+│                                                                        │
+│ Timeline                                                               │
+│  26 Nov 09:14  Created (NEW) by A. Lim                                 │
+│  26 Nov 09:15  Confirmed @ 62.0000 by A. Lim                           │
+│  26 Nov 13:40  Scheduled 27 Nov, ABC-1234 / P. Santos by R. Tan        │
+│                                                                        │
+│ [ Cancel order ]  [ Mark delivered ]  [ Record payment ]               │
+└────────────────────────────────────────────────────────────────────────┘
+```
+Buttons shown per role and state.
+
+## S10 Inventory
+
+```
+┌ Inventory ──────────────────────────────────────────────────────┐
+│ On hand 48,000 L   Committed 12,500 L   Available 35,500 L      │
+│ [ + Receive fuel ]   [ ± Adjust ]                               │
+│                                                                 │
+│ Log   Type [All ▾]  From [ ] To [ ]                             │
+│ When          Type        On hand Δ  Committed Δ  On hand  Ref/Order/Reason      By   │
+│ 26 Nov 13:02  DELIVERY     -2,000     -2,000      48,000   SO-261125-0007        R.Tan│
+│ 26 Nov 09:15  COMMIT            0     +5,000      50,000   SO-261126-0003        A.Lim│
+│ 26 Nov 07:30  RECEIPT     +20,000          0      50,000   DN 55120 (supplier)   K.Go │
+│ 25 Nov 17:00  ADJUSTMENT     -150          0      30,000   Dip check recount     K.Go │
+└─────────────────────────────────────────────────────────────────┘
+```
+Receive dialog: litres, reference, notes. Adjust dialog: new counted on-hand **or** ± litres, mandatory reason.
+
+## S11 Delivery board (M2)
+
+```
+┌ Deliveries ───────────── Date [ 27/11/2026 ] [◀ ▶]  Show unscheduled [✓] ┐
+│ Order           Customer / Address           Litres  Truck       Driver      │
+│ SO-261126-0003  Acme – Plant 2, Km 14         5,000  [ABC-1234▾] [P.Santos▾] [Delivered] │
+│ SO-261126-0005  Bayview – Farm gate           2,000  [   —    ▾] [   —    ▾] [Save]      │
+│ ⚠ SO-261126-0006 PREPAID, unpaid balance 80,000                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+## S13 Collections (M3)
+
+```
+┌ Collections ──────── Show [Due & overdue ▾]  Customer [     ] ──┐
+│ Order           Customer          Terms      Due      Balance  │
+│ SO-261020-0011  Acme Construction POSTPAID30 19 Nov ⚠ 95,500   │
+│ SO-261126-0005  Bayview Farms     COD        27 Nov   124,000  │
+│ [ Record payment for selected customer ]                       │
+└────────────────────────────────────────────────────────────────┘
+```
+
+## S14 Record payment + allocate (M3)
+
+```
+┌ Record payment ─────────────────────────────────────────────────┐
+│ Customer  [ Acme Construction ▾ ]      Available credit: 0.00    │
+│ Amount [ 300,000.00 ]  Method [ Cheque ▾ ] No. [778812] Bank [XYZ]│
+│ Received [ 26/11/2026 ]                                          │
+│ ─ Allocate ─────────────────────────────  [ Auto: oldest first ] │
+│ Order           Due      Balance     Apply                       │
+│ SO-261020-0011  19 Nov    95,500.00  [  95,500.00 ]              │
+│ SO-261126-0003  27 Dec   310,000.00  [ 204,500.00 ]              │
+│ Allocated 300,000.00   Left as credit 0.00                       │
+│ [ Save ]                                                         │
+└──────────────────────────────────────────────────────────────────┘
+```
