@@ -1,6 +1,6 @@
 package com.dsdms.user;
 
-import com.dsdms.audit.CurrentUserProvider;
+import com.dsdms.audit.AuditLogRepository;
 import com.dsdms.support.IntegrationTest;
 import com.dsdms.support.LoginHelper;
 import org.junit.jupiter.api.Test;
@@ -14,13 +14,14 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 class UserUpdateRollbackIT extends IntegrationTest {
 
     @Autowired AppUserRepository users;
     @Autowired PasswordEncoder encoder;
-    @MockitoSpyBean CurrentUserProvider currentUser;
+    @MockitoSpyBean AuditLogRepository auditLogs;
 
     @Test
     void rolledBackUpdateDoesNotEndSessionsOrChangeState() {
@@ -31,8 +32,8 @@ class UserUpdateRollbackIT extends IntegrationTest {
         RestTestClient a = LoginHelper.loggedIn(rest, "alice", "Alice-Password-1");
         int version = users.findById(alice.getId()).orElseThrow().getVersion();
 
-        // The audit row is written inside the update transaction and asks for the current user: fail there.
-        doThrow(new IllegalStateException("audit down")).when(currentUser).currentUserId();
+        // The audit row is saved last in the update transaction, after the session deletion was scheduled.
+        doThrow(new IllegalStateException("audit down")).when(auditLogs).save(any());
         boss.put().uri("/api/v1/users/" + alice.getId()).header("Content-Type", "application/json")
                 .body(Map.of("fullName", "Alice", "roles", List.of("SALES", "PAYMENTS"), "active", false,
                         "version", version))
