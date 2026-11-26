@@ -1,0 +1,15 @@
+target/
+node_modules/
+dist/
+.angular/
+.env
+deploy/.env
+deploy/backups/
+deploy/certs/
+.superpowers/
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/

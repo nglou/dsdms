@@ -1,0 +1,1 @@
+-- Baseline placeholder. The M0 schema is added in V1 by Task 2 (users, roles, audit log).

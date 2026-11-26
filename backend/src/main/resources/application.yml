@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: dsdms-backend
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  info:
+    build:
+      enabled: true
+
+app:
+  timezone: ${APP_TIMEZONE:Asia/Manila}
+  cookie-secure: ${DSDMS_COOKIE_SECURE:true}
+  admin:
+    username: ${DSDMS_ADMIN_USERNAME:}
+    password: ${DSDMS_ADMIN_PASSWORD:}
