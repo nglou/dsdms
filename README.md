@@ -76,3 +76,14 @@ Endpoints so far: `/api/v1/auth/{csrf,login,logout,me,change-password}` and `/ap
 `PUT /{id}`, `POST /{id}/reset-password`). See [docs/design/05-api.md](docs/design/05-api.md).
 
 To start over with an empty database: `docker rm -f dsdms-db` and repeat step 1.
+
+## Running the front end
+
+Needs the backend running (see the section above).
+
+```
+cd frontend
+npm ci
+npm start        # http://localhost:4200, proxies /api to localhost:8080
+npx ng test --watch=false
+```
