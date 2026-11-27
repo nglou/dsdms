@@ -71,7 +71,7 @@ services:
           else
             echo "backup FAILED" >&2
           fi
-          find /backups -name 'dsdms-*' -mtime +"$$BACKUP_RETENTION_DAYS" -delete
+          find /backups -maxdepth 1 -type f \( -name 'dsdms-*.dump' -o -name 'dsdms-*.dump.partial' \) -mtime +"$$BACKUP_RETENTION_DAYS" -delete
         }
         [ "$$BACKUP_ON_START" = "true" ] && dump
         while true; do

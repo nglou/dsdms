@@ -53,7 +53,7 @@ Do not open or forward any router port. Remote users join the business VPN (for 
 
 ## Backups
 
-The `backup` service (started by `--profile backup`) writes a dump every day at 01:00 in the `APP_TIMEZONE` time zone (default `Asia/Manila`) to `deploy/backups/dsdms-YYYYMMDD-HHMM.dump`, and deletes dumps older than `BACKUP_RETENTION_DAYS` (default 30). Set `BACKUP_ON_START=true` in `.env` to also take one dump whenever the backup container starts.
+The `backup` service (started by `--profile backup`) writes a dump every day at 01:00 in the `APP_TIMEZONE` time zone (default `Asia/Manila`) to `deploy/backups/dsdms-YYYYMMDD-HHMM.dump`, and deletes dumps older than `BACKUP_RETENTION_DAYS` (default 30); only files named `dsdms-*.dump` are removed, so manual dumps with other names (such as `pre-upgrade-*.dump`) are never deleted automatically. Set `BACKUP_ON_START=true` in `.env` to also take one dump whenever the backup container starts.
 
 **The backups live on the same machine as the database. The business must copy `deploy/backups/` to another place (another computer, external drive or cloud storage) regularly.**
 
