@@ -31,3 +31,7 @@ app:
   admin:
     username: ${DSDMS_ADMIN_USERNAME:}
     password: ${DSDMS_ADMIN_PASSWORD:}
+
+server:
+  # nginx terminates TLS and sends X-Forwarded-Proto
+  forward-headers-strategy: native

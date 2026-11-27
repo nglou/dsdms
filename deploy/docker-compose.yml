@@ -1,0 +1,88 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dsdms
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # postgres 18 keeps data under /var/lib/postgresql/18/docker; mount the parent
+      - dsdms-pgdata:/var/lib/postgresql
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d dsdms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: dsdms-backend:${DSDMS_VERSION}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/dsdms
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
+      DSDMS_COOKIE_SECURE: ${DSDMS_COOKIE_SECURE:-true}
+      DSDMS_SESSION_TIMEOUT: ${DSDMS_SESSION_TIMEOUT:-2h}
+      DSDMS_ADMIN_USERNAME: ${DSDMS_ADMIN_USERNAME:-}
+      DSDMS_ADMIN_PASSWORD: ${DSDMS_ADMIN_PASSWORD:-}
+
+  frontend:
+    image: dsdms-frontend:${DSDMS_VERSION}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs
+
+  backup:
+    image: postgres:18
+    profiles: ["backup"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: dsdms
+      TZ: ${APP_TIMEZONE:-Asia/Manila}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_ON_START: ${BACKUP_ON_START:-false}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        dump() {
+          f="/backups/dsdms-$$(date +%Y%m%d-%H%M).dump"
+          if pg_dump -Fc -f "$$f.partial" && mv "$$f.partial" "$$f"; then
+            echo "backup written: $$f"
+          else
+            echo "backup FAILED" >&2
+          fi
+          find /backups -name 'dsdms-*' -mtime +"$$BACKUP_RETENTION_DAYS" -delete
+        }
+        [ "$$BACKUP_ON_START" = "true" ] && dump
+        while true; do
+          now=$$(date +%s)
+          next=$$(date -d "today 01:00" +%s)
+          [ "$$next" -le "$$now" ] && next=$$(date -d "tomorrow 01:00" +%s)
+          echo "next backup in $$((next - now))s (TZ=$$TZ)"
+          sleep $$((next - now))
+          dump
+        done
+
+volumes:
+  dsdms-pgdata:
+    name: dsdms-pgdata
