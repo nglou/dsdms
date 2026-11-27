@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../core/auth.service';
 
-/** Placeholder; the app shell and real home page arrive in Task 8. */
 @Component({
   selector: 'app-home-page',
-  template: '<p>Signed in. Home page coming soon.</p>',
+  templateUrl: './home.page.html',
 })
-export class HomePage {}
+export class HomePage {
+  protected readonly me = inject(AuthService).me;
+}

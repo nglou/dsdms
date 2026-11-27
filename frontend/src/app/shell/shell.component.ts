@@ -1,0 +1,58 @@
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatListModule } from '@angular/material/list';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { finalize, map } from 'rxjs';
+import { AuthService } from '../core/auth.service';
+import { VERSION } from '../../environments/version';
+import { visibleMenu } from './menu';
+
+@Component({
+  selector: 'app-shell',
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+    MatIconModule,
+    MatButtonModule,
+  ],
+  templateUrl: './shell.component.html',
+  styleUrl: './shell.component.scss',
+})
+export class ShellComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected readonly me = this.auth.me;
+  protected readonly menu = computed(() => {
+    const me = this.me();
+    return me ? visibleMenu(me) : [];
+  });
+  protected readonly narrow = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 1023.98px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  protected readonly version = VERSION;
+
+  protected changePassword(): void {
+    void this.router.navigateByUrl('/change-password');
+  }
+
+  protected logout(): void {
+    // The session may already be gone, so go to the login page either way.
+    this.auth
+      .logout()
+      .pipe(finalize(() => void this.router.navigateByUrl('/login')))
+      .subscribe({ error: () => undefined });
+  }
+}

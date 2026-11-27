@@ -1,0 +1,38 @@
+<mat-toolbar color="primary" class="top-bar">
+  @if (narrow()) {
+    <button mat-icon-button type="button" aria-label="Toggle menu" (click)="nav.toggle()">
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
+  <span class="app-name">DSDMS</span>
+  <span class="spacer"></span>
+  <span class="user-name">{{ me()?.fullName }}</span>
+  <button mat-button type="button" (click)="changePassword()">Change password</button>
+  <button mat-button type="button" (click)="logout()">Log out</button>
+</mat-toolbar>
+
+<mat-sidenav-container class="body">
+  <mat-sidenav #nav [mode]="narrow() ? 'over' : 'side'" [opened]="!narrow()">
+    <nav>
+      <mat-nav-list>
+        @for (item of menu(); track item.path) {
+          <a
+            mat-list-item
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            (click)="narrow() && nav.close()"
+          >
+            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ item.label }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+  <mat-sidenav-content class="content">
+    <main><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<footer class="footer">DSDMS v{{ version }}</footer>
