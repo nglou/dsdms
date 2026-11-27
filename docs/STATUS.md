@@ -9,7 +9,7 @@ _Last updated: 2026-11-27_
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 17 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⏸ **Paused after Task 6 of 11** (2026-11-27). Backend complete and reviewed; Tasks 7–11 remain. | branch `m0-foundation` — see "M0 build progress" below |
+| M0 build | ⏸ **Paused after Task 7 of 11** (2026-11-27). Backend and Angular login/change-password reviewed; Tasks 8–11 remain. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs only (`2e50985`); `m0-foundation` = M0 work | — |
 
@@ -27,14 +27,16 @@ for the final whole-branch review.**
 | 4 | User domain and admin bootstrap | ✅ reviewed | `a77635f..0fd4079` |
 | 5 | Authentication (login, sessions, CSRF, change password) | ✅ reviewed | `0fd4079..7d275bc` |
 | 6 | User management API | ✅ reviewed | `7d275bc..9e4493e` |
-| 7 | Angular skeleton, login and change-password screens | ⏳ next | — |
-| 8 | App shell (role menu, footer version) | ⏳ | — |
+| 7 | Angular skeleton, login and change-password screens | ✅ reviewed | `2f5162c..62265e7` |
+| 8 | App shell (role menu, footer version) | ⏳ next | — |
 | 9 | Users screen (S2) | ⏳ | — |
 | 10 | Docker images and Compose stack | ⏳ | — |
 | 11 | Upgrade path proven | ⏳ | — |
 | — | Final whole-branch review (Opus) → fix wave → tag `v0.1.0` | ⏳ | — |
 
-Backend tests at pause: `./mvnw verify` green — 9 unit + 56 integration tests (Testcontainers, PostgreSQL 18).
+Tests at pause: backend `./mvnw verify` green — 9 unit + 56 integration tests (Testcontainers, PostgreSQL 18);
+frontend `npx ng test --watch=false` green — 33 tests (Vitest); `ng build` ok. Login → change-password flow smoke-tested
+through the `ng serve` proxy against the live backend; browser click-through not yet done.
 
 ### To resume
 
@@ -43,15 +45,14 @@ Backend tests at pause: `./mvnw verify` green — 9 unit + 56 integration tests 
 2. That workspace holds the detailed ledger (`progress.md`), the shared context every subagent reads
    (`shared-context.md`), reviewer instructions, task briefs and reports. If it is lost, recover from this file,
    `git log m0-foundation`, and the plan — every finished task is committed.
-3. First check for Task 7: does Angular 22 accept the local Node 22.23? If not, fetch a portable Node 24 into
-   `D:\tools` (same approach as the JDK).
+3. Node: Angular 22 accepts the local Node 22.23 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`); no portable Node needed.
 
 ### Environment needed on this machine
 
 - **JDK 25** portable at `D:\tools\jdk-25` (Temurin 25.0.5.1). System Java is 8 — never use it. Prefix Java/Maven
   commands with `export JAVA_HOME=/d/tools/jdk-25 PATH=/d/tools/jdk-25/bin:$PATH;` (Git Bash). Maven via `./mvnw`.
 - **Docker Desktop running** (backend tests use Testcontainers; Task 10 builds images).
-- Node 22.23 / npm 10.9 installed; Docker images build with `node:24-alpine`.
+- Node 22.23 / npm 10.9 installed (accepted by Angular 22); Docker images build with `node:24-alpine`.
 - git `core.autocrlf=true`; `.gitattributes` keeps `*.sh` and `mvnw` on LF.
 
 ### Rulings made during the M0 build (beyond the plan)
@@ -59,6 +60,9 @@ Backend tests at pause: `./mvnw verify` green — 9 unit + 56 integration tests 
 - Security and Spring Session starters added in Task 5, not Task 1 (otherwise Tasks 1–3 would be locked down).
 - Integration tests truncate the user/audit/session tables before each test; tests seed their own users.
 - `/users` route gets a stub page in Task 8, replaced in Task 9.
+- Task 7: `version.ts` is generated from `package.json` by `frontend/scripts/write-version.mjs` (npm pre-hooks) and committed;
+  `returnUrl` honoured only for same-site paths; 400s shown inline (`VALIDATION_FAILED`, `WEAK_PASSWORD`,
+  `BAD_CURRENT_PASSWORD`) skip the global snackbar; `/change-password` is not behind `authGuard` (401 → `/login`).
 - Task 10's browser check is done by the **user**; agents run smoke tests instead.
 - `v0.1.0` is tagged only after the final review passes.
 - Every framework error (bad JSON, 404, 405, invalid params) returns the problem format with a `code`.
@@ -92,7 +96,7 @@ Backend tests at pause: `./mvnw verify` green — 9 unit + 56 integration tests 
 
 ## Next steps
 
-1. **Resume the M0 build** at Task 7 (see "To resume").
+1. **Resume the M0 build** at Task 8 (see "To resume").
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
