@@ -1,0 +1,62 @@
+<div class="toolbar">
+  <h1>Users</h1>
+  <button mat-flat-button type="button" (click)="create()">+ New user</button>
+</div>
+
+<div class="filters">
+  <mat-form-field class="search">
+    <mat-label>Search</mat-label>
+    <input matInput type="search" name="search" [formControl]="search" autocomplete="off" />
+  </mat-form-field>
+  <mat-slide-toggle [formControl]="activeOnly">Active only</mat-slide-toggle>
+</div>
+
+@if (result(); as page) {
+  <table mat-table [dataSource]="page.content" class="table">
+    <ng-container matColumnDef="username">
+      <th mat-header-cell *matHeaderCellDef>Username</th>
+      <td mat-cell *matCellDef="let u">{{ u.username }}</td>
+    </ng-container>
+    <ng-container matColumnDef="fullName">
+      <th mat-header-cell *matHeaderCellDef>Full name</th>
+      <td mat-cell *matCellDef="let u">{{ u.fullName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="roles">
+      <th mat-header-cell *matHeaderCellDef>Roles</th>
+      <td mat-cell *matCellDef="let u">
+        <mat-chip-set aria-label="Roles">
+          @for (role of u.roles; track role) {
+            <mat-chip>{{ role }}</mat-chip>
+          }
+        </mat-chip-set>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>Active</th>
+      <td mat-cell *matCellDef="let u">{{ u.active ? 'Yes' : 'No' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="lastLogin">
+      <th mat-header-cell *matHeaderCellDef>Last login</th>
+      <td mat-cell *matCellDef="let u">
+        {{ u.lastLoginAt ? (u.lastLoginAt | date: 'yyyy-MM-dd HH:mm' : '+0800') : 'Never' }}
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let u">
+        <button mat-button type="button" (click)="edit(u)">Edit</button>
+        <button mat-button type="button" (click)="resetPassword(u)">Reset password</button>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns.length">No users found.</td>
+    </tr>
+  </table>
+  @if (page.totalElements > page.content.length) {
+    <p class="truncated">
+      Showing first {{ page.content.length }} of {{ page.totalElements }} &mdash; refine the search.
+    </p>
+  }
+}

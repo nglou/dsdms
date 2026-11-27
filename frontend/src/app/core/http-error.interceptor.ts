@@ -10,7 +10,14 @@ const FALLBACK = 'Something went wrong. Please try again.';
 // The login and "who am I" calls report their own 401s to the page that made them.
 const OWN_401 = ['/auth/me', '/auth/login'];
 // Shown inline by the form that sent the request, so no snackbar.
-const INLINE_CODES = ['VALIDATION_FAILED', 'WEAK_PASSWORD', 'BAD_CURRENT_PASSWORD'];
+const INLINE_CODES = [
+  'VALIDATION_FAILED',
+  'WEAK_PASSWORD',
+  'BAD_CURRENT_PASSWORD',
+  'USERNAME_TAKEN',
+  'LAST_MANAGER',
+  'STALE_VERSION',
+];
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
