@@ -9,7 +9,7 @@ _Last updated: 2026-11-27_
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 17 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⏸ **Paused after Task 7 of 11** (2026-11-27). Backend and Angular login/change-password reviewed; Tasks 8–11 remain. | branch `m0-foundation` — see "M0 build progress" below |
+| M0 build | ⏸ **Paused after Task 9 of 11** (2026-11-27). Backend and Angular app (login, shell, Users screen) reviewed; Tasks 10–11 remain. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs only (`2e50985`); `m0-foundation` = M0 work | — |
 
@@ -28,15 +28,15 @@ for the final whole-branch review.**
 | 5 | Authentication (login, sessions, CSRF, change password) | ✅ reviewed | `0fd4079..7d275bc` |
 | 6 | User management API | ✅ reviewed | `7d275bc..9e4493e` |
 | 7 | Angular skeleton, login and change-password screens | ✅ reviewed | `2f5162c..62265e7` |
-| 8 | App shell (role menu, footer version) | ⏳ next | — |
-| 9 | Users screen (S2) | ⏳ | — |
-| 10 | Docker images and Compose stack | ⏳ | — |
+| 8 | App shell (role menu, footer version) | ✅ reviewed | `636c830..c95a356` |
+| 9 | Users screen (S2) | ✅ reviewed | `c95a356..81e5ec2` |
+| 10 | Docker images and Compose stack | ⏳ next | — |
 | 11 | Upgrade path proven | ⏳ | — |
 | — | Final whole-branch review (Opus) → fix wave → tag `v0.1.0` | ⏳ | — |
 
 Tests at pause: backend `./mvnw verify` green — 9 unit + 56 integration tests (Testcontainers, PostgreSQL 18);
-frontend `npx ng test --watch=false` green — 33 tests (Vitest); `ng build` ok. Login → change-password flow smoke-tested
-through the `ng serve` proxy against the live backend; browser click-through not yet done.
+frontend `npx ng test --watch=false` green — 62 tests (Vitest); `ng build` ok. Auth and user-management API flows
+smoke-tested through the `ng serve` proxy against the live backend; browser click-through not yet done (user, at Task 10).
 
 ### To resume
 
@@ -63,6 +63,8 @@ through the `ng serve` proxy against the live backend; browser click-through not
 - Task 7: `version.ts` is generated from `package.json` by `frontend/scripts/write-version.mjs` (npm pre-hooks) and committed;
   `returnUrl` honoured only for same-site paths; 400s shown inline (`VALIDATION_FAILED`, `WEAK_PASSWORD`,
   `BAD_CURRENT_PASSWORD`) skip the global snackbar; `/change-password` is not behind `authGuard` (401 → `/login`).
+- Task 9: `USERNAME_TAKEN`, `LAST_MANAGER`, `STALE_VERSION` also shown inline (no snackbar); no paging UI in M0
+  (first 50 + "refine the search" note); last login shown in `+0800` (Asia/Manila).
 - Task 10's browser check is done by the **user**; agents run smoke tests instead.
 - `v0.1.0` is tagged only after the final review passes.
 - Every framework error (bad JSON, 404, 405, invalid params) returns the problem format with a `code`.
@@ -96,7 +98,7 @@ through the `ng serve` proxy against the live backend; browser click-through not
 
 ## Next steps
 
-1. **Resume the M0 build** at Task 8 (see "To resume").
+1. **Resume the M0 build** at Task 10 (see "To resume").
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
