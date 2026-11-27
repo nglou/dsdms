@@ -45,11 +45,20 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 ### To resume
 
 1. Say "resume the M0 build" (or "continue"). The controller re-invokes `superpowers:subagent-driven-development`
-   on the plan; its workspace is `.superpowers/sdd/2026-11-26-m0-foundation/` (local, git-excluded).
+   on the plan; its workspace is `.superpowers/sdd/2026-11-26-m0-foundation/` (local, git-excluded). All 11 tasks
+   have a `Task N: complete` line in the ledger — **do not re-dispatch any task**. The next step is the skill's
+   final review (`references/final-review.md`): one Opus reviewer over `2e50985..HEAD`, given the ledger's
+   `minor (deferred)` lines to triage → one fix wave (Sonnet) → tag `v0.1.0` → wrap-up items below.
 2. That workspace holds the detailed ledger (`progress.md`), the shared context every subagent reads
-   (`shared-context.md`), reviewer instructions, task briefs and reports. If it is lost, recover from this file,
-   `git log m0-foundation`, and the plan — every finished task is committed.
+   (`shared-context.md`), reviewer instructions, task briefs, reports and per-task reviews (`task-N-review.md`).
+   If it is lost, recover from this file, `git log m0-foundation`, and the plan — every finished task is committed.
 3. Node: Angular 22 accepts the local Node 22.23 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`); no portable Node needed.
+
+### How to run what exists
+
+- Dev: root `README.md` — backend (Postgres in Docker + `./mvnw spring-boot:run`) and front end (`npm start`, port 4200).
+- Production-style: `deploy/README.md` — Compose stack on `https://localhost`, smoke tests (`.sh` / `.ps1`),
+  backups, upgrade and rollback. Images `0.1.0` are already built locally.
 
 ### Environment needed on this machine
 
@@ -67,11 +76,12 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 - Task 7: `version.ts` is generated from `package.json` by `frontend/scripts/write-version.mjs` (npm pre-hooks) and committed;
   `returnUrl` honoured only for same-site paths; 400s shown inline (`VALIDATION_FAILED`, `WEAK_PASSWORD`,
   `BAD_CURRENT_PASSWORD`) skip the global snackbar; `/change-password` is not behind `authGuard` (401 → `/login`).
-- Task 10: backup retention deletes only `deploy/backups/dsdms-*.dump`; manual and `pre-upgrade-*` dumps are kept.
-  Backup on container start via `BACKUP_ON_START=true`. Volume has an explicit name `dsdms-pgdata`.
-- Task 11: upgrade proof uses a test-only V2 under `src/test/resources/db/upgrade-test/` (never shipped; checked in the image).
 - Task 9: `USERNAME_TAKEN`, `LAST_MANAGER`, `STALE_VERSION` also shown inline (no snackbar); no paging UI in M0
   (first 50 + "refine the search" note); last login shown in `+0800` (Asia/Manila).
+- Task 10: backup retention deletes only `deploy/backups/dsdms-*.dump`; manual and `pre-upgrade-*` dumps are kept.
+  Backup on container start via `BACKUP_ON_START=true`. Volume has an explicit name `dsdms-pgdata`.
+  Frontend healthcheck uses `127.0.0.1` (nginx IPv4 only); Git Bash users set `MSYS_NO_PATHCONV=1` for `/backups/...`.
+- Task 11: upgrade proof uses a test-only V2 under `src/test/resources/db/upgrade-test/` (never shipped; checked in the image).
 - Task 10's browser check is done by the **user**; agents run smoke tests instead.
 - `v0.1.0` is tagged only after the final review passes.
 - Every framework error (bad JSON, 404, 405, invalid params) returns the problem format with a `code`.
@@ -87,7 +97,10 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 - ~57 minor findings are listed in the local ledger (`progress.md`, lines tagged `minor (deferred)`), for the Opus
   final review to triage. Notable: request records' `toString()` includes plaintext passwords (nothing logs them);
   `PasswordChangeRequiredFilter` would fail open if a servlet context path were ever set; editing a user who just
-  logged in can give a spurious 409 (`@Version` bumps on `lastLoginAt`).
+  logged in can give a spurious 409 (`@Version` bumps on `lastLoginAt`); a failed non-401 logout leaves the UI
+  thinking the user is logged in; upgrade rollback (`pg_restore --clean`) leaves tables a newer migration added —
+  fix or document before M1's first real migration; `entrypoint-certs.sh` overwrites a half-mounted cert pair.
+- Not yet executed: the PowerShell upgrade/rollback commands in `deploy/README.md` (syntax reviewed only).
 - **Proposed new business question:** login rate limiting / account lockout (none in M0). Add to
   `08-business-questions.md` with a default at wrap-up.
 - Docs sweep at wrap-up: 05-api.md note that `type` is omitted when `about:blank`; 03-data-model.md
