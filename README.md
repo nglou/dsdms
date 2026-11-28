@@ -18,12 +18,15 @@ cd backend
 For development, run PostgreSQL in Docker and the API with Maven. To run the full stack as in production
 (Docker Compose, HTTPS on https://localhost), see [deploy/README.md](deploy/README.md).
 
-**1. Start PostgreSQL 18** (once; afterwards `docker start dsdms-db`):
+**1. Start PostgreSQL 18** (once; afterwards `docker start dsdms-db`). Same command in Git Bash and PowerShell:
 
 ```sh
-docker run -d --name dsdms-db -p 5432:5432 \
-  -e POSTGRES_DB=dsdms -e POSTGRES_USER=dsdms -e POSTGRES_PASSWORD=dsdms postgres:18
+docker run -d --name dsdms-db -p 5432:5432 -v dsdms-dev-pgdata:/var/lib/postgresql -e POSTGRES_DB=dsdms -e POSTGRES_USER=dsdms -e POSTGRES_PASSWORD=dsdms postgres:18
 ```
+
+The data lives in the named volume `dsdms-dev-pgdata` (kept apart from the production volume `dsdms-pgdata`), so
+it survives removing and re-creating the container. Postgres 18 keeps its data under `/var/lib/postgresql/18/docker`,
+so the volume is mounted at `/var/lib/postgresql`, not the older `/var/lib/postgresql/data`.
 
 **2. Start the API** on http://localhost:8080. Flyway creates the schema on first start.
 
@@ -80,7 +83,8 @@ curl -s -c $J -b $J localhost:8080/api/v1/users
 Endpoints so far: `/api/v1/auth/{csrf,login,logout,me,change-password}` and `/api/v1/users` (list, create,
 `PUT /{id}`, `POST /{id}/reset-password`). See [docs/design/05-api.md](docs/design/05-api.md).
 
-To start over with an empty database: `docker rm -f dsdms-db` and repeat step 1.
+To start over with an empty database (this deletes all local data): `docker rm -f dsdms-db`, then
+`docker volume rm dsdms-dev-pgdata`, and repeat step 1.
 
 ## Running the front end
 
