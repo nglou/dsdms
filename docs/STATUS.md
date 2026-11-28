@@ -11,7 +11,7 @@ _Last updated: 2026-11-28_
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ⏸ **Built, final-reviewed and fixed** (2026-11-28). Waiting for the user's browser check, then tag `v0.1.0` and merge. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
-| Code / git repo | ✅ `main` = approved docs only (`2e50985`); `m0-foundation` = M0 work | — |
+| Code / git repo | ✅ `main` = approved docs only (`22e9f47`); `m0-foundation` = M0 work; both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
 ## M0 build progress
 
@@ -21,23 +21,23 @@ for the final whole-branch review.**
 
 | # | Task | State | Commits |
 |---|---|---|---|
-| 1 | Repository and backend skeleton | ✅ reviewed | `2e50985..03b6618` |
-| 2 | Baseline schema (V1) | ✅ reviewed | `03b6618..f23bc4e` |
-| 3 | Errors, business clock, audit service | ✅ reviewed | `f23bc4e..a77635f` |
-| 4 | User domain and admin bootstrap | ✅ reviewed | `a77635f..0fd4079` |
-| 5 | Authentication (login, sessions, CSRF, change password) | ✅ reviewed | `0fd4079..7d275bc` |
-| 6 | User management API | ✅ reviewed | `7d275bc..9e4493e` |
-| 7 | Angular skeleton, login and change-password screens | ✅ reviewed | `2f5162c..62265e7` |
-| 8 | App shell (role menu, footer version) | ✅ reviewed | `636c830..c95a356` |
-| 9 | Users screen (S2) | ✅ reviewed | `c95a356..81e5ec2` |
-| 10 | Docker images and Compose stack | ✅ reviewed | `f534bd0..c49b324` |
-| 11 | Upgrade path proven | ✅ reviewed | `c49b324..52bda26` |
-| — | Final whole-branch review (Opus) → fix wave (Sonnet) → scoped re-review | ✅ done 2026-11-28 | `5f8f02d..8c43051` |
+| 1 | Repository and backend skeleton | ✅ reviewed | `22e9f47..bc3e1be` |
+| 2 | Baseline schema (V1) | ✅ reviewed | `bc3e1be..e264ab5` |
+| 3 | Errors, business clock, audit service | ✅ reviewed | `e264ab5..6aeded1` |
+| 4 | User domain and admin bootstrap | ✅ reviewed | `6aeded1..6aee488` |
+| 5 | Authentication (login, sessions, CSRF, change password) | ✅ reviewed | `6aee488..de850e1` |
+| 6 | User management API | ✅ reviewed | `de850e1..fbdd950` |
+| 7 | Angular skeleton, login and change-password screens | ✅ reviewed | `c02e87a..77c8ff7` |
+| 8 | App shell (role menu, footer version) | ✅ reviewed | `84ef981..e540f2b` |
+| 9 | Users screen (S2) | ✅ reviewed | `e540f2b..9400ba8` |
+| 10 | Docker images and Compose stack | ✅ reviewed | `0fdd2a5..adb1739` |
+| 11 | Upgrade path proven | ✅ reviewed | `adb1739..9ba407a` |
+| — | Final whole-branch review (Opus) → fix wave (Sonnet) → scoped re-review | ✅ done 2026-11-28 | `3d504cc..b898206` |
 | — | User browser check → tag `v0.1.0` → merge to `main` | ⏳ next | — |
 
 Tests after the fix wave (2026-11-28): backend `./mvnw verify` green — 10 unit + 65 integration tests (Testcontainers,
 PostgreSQL 18); frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Images
-`dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt from `8c43051`; a fresh `docker compose up -d` on an empty
+`dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt from `b898206`; a fresh `docker compose up -d` on an empty
 Docker (no volumes) came up healthy with the backup service on by default; bash and PowerShell 5.1 smoke tests passed;
 nginx returns `Cache-Control: no-cache` on app pages, 404 for missing assets, and the security headers. Earlier (Tasks
 10–11): session survived a backend restart, backup dump written, image-level upgrade probe kept data.
@@ -59,7 +59,7 @@ Open `https://localhost` (accept the self-signed certificate warning), then:
 3. In a second browser (or private window) sign in as the new user → forced change-password page → **Sign out**
    works → sign in as someone else in that browser (final-review I1).
 4. `docker compose restart backend` → refresh → still signed in.
-5. Sign out and sign in again → works on the first click (CSRF fix `082f27a`).
+5. Sign out and sign in again → works on the first click (CSRF fix `66d0c40`).
 
 If a step fails: debug it on `m0-foundation` (`superpowers:systematic-debugging`), add a test, run both test suites,
 rebuild the images, rerun the smoke tests, then repeat the check.
@@ -123,7 +123,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 ### Final review outcome (2026-11-28)
 
 - Opus whole-branch review: 0 Critical, 6 Important, 21 Minor; all 6 Important and 17 Minor fixed in one wave
-  (`5f8f02d..8c43051`), confirmed by a scoped re-review. Highlights: a Sign out on the forced change-password page and
+  (`3d504cc..b898206`), confirmed by a scoped re-review. Highlights: a Sign out on the forced change-password page and
   login allowed while a change is pending; password change ends the user's other sessions (D25); nginx no-cache on
   `index.html` and real 404s for missing assets; release built and shipped as `dsdms-<version>.tar` (no registry);
   backups on by default via `COMPOSE_PROFILES=backup`; failed logins logged at WARN; M0 rules recorded in the design docs.
