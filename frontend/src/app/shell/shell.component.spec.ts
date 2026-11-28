@@ -7,6 +7,7 @@ import { ShellComponent } from './shell.component';
 import { AuthService } from '../core/auth.service';
 import { Me } from '../core/models';
 import { signal } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 const me: Me = {
   id: 1,
@@ -18,19 +19,24 @@ const me: Me = {
 
 describe('ShellComponent', () => {
   const logout = vi.fn();
+  const clear = vi.fn();
+  const open = vi.fn();
   const navigateByUrl = vi.fn();
   let fixture: ComponentFixture<ShellComponent>;
   let narrow$: BehaviorSubject<{ matches: boolean }>;
 
   async function setup(matchesNarrow = false) {
     logout.mockReset();
+    clear.mockReset();
+    open.mockReset();
     navigateByUrl.mockReset();
     narrow$ = new BehaviorSubject({ matches: matchesNarrow });
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { me: signal(me).asReadonly(), logout } },
+        { provide: AuthService, useValue: { me: signal(me).asReadonly(), logout, clear } },
+        { provide: MatSnackBar, useValue: { open } },
         { provide: BreakpointObserver, useValue: { observe: () => narrow$ } },
       ],
     });
@@ -65,12 +71,16 @@ describe('ShellComponent', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
-  it('navigates to /login even when logout fails', async () => {
+  it('navigates to /login, forgets the user and says so when logout fails', async () => {
     await setup();
     logout.mockReturnValue(throwError(() => new Error('gone')));
     button('Log out')!.click();
     await fixture.whenStable();
+    expect(clear).toHaveBeenCalled();
     expect(navigateByUrl).toHaveBeenCalledWith('/login');
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('Close the browser'), 'Dismiss', {
+      duration: 10000,
+    });
   });
 
   it('goes to /change-password from the top bar', async () => {

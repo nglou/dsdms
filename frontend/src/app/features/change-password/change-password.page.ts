@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -14,6 +14,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { AuthService } from '../../core/auth.service';
 import { Problem } from '../../core/models';
+import { finalize } from 'rxjs';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   return group.get('newPassword')?.value === group.get('confirmPassword')?.value
@@ -45,6 +46,7 @@ export class ChangePasswordPage {
     },
     { validators: passwordsMatch },
   );
+  protected readonly mustChange = computed(() => this.auth.me()?.mustChangePassword ?? false);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
 
@@ -73,6 +75,23 @@ export class ChangePasswordPage {
         }
       },
     });
+  }
+
+  protected cancel(): void {
+    void this.router.navigateByUrl('/');
+  }
+
+  /** The way out for someone who cannot (or should not) finish the change: end the session. */
+  protected signOut(): void {
+    this.auth
+      .logout()
+      .pipe(
+        finalize(() => {
+          this.auth.clear();
+          void this.router.navigateByUrl('/login');
+        }),
+      )
+      .subscribe({ error: () => undefined });
   }
 
   /** Marks the control invalid with the server's message until the user edits it. */

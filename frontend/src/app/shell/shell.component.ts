@@ -7,6 +7,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { VERSION } from '../../environments/version';
@@ -30,6 +31,7 @@ import { visibleMenu } from './menu';
 export class ShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
 
   protected readonly me = this.auth.me;
   protected readonly menu = computed(() => {
@@ -49,10 +51,25 @@ export class ShellComponent {
   }
 
   protected logout(): void {
-    // The session may already be gone, so go to the login page either way.
+    // The session may already be gone, so go to the login page either way, and never keep showing the
+    // app to the next person on a shared PC.
     this.auth
       .logout()
-      .pipe(finalize(() => void this.router.navigateByUrl('/login')))
-      .subscribe({ error: () => undefined });
+      .pipe(
+        finalize(() => {
+          this.auth.clear();
+          void this.router.navigateByUrl('/login');
+        }),
+      )
+      .subscribe({
+        error: () =>
+          this.snackBar.open(
+            'Could not sign out on the server. Close the browser to be safe.',
+            'Dismiss',
+            {
+              duration: 10000,
+            },
+          ),
+      });
   }
 }

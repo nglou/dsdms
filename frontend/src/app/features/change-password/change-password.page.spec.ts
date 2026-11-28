@@ -1,23 +1,37 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ChangePasswordPage } from './change-password.page';
 import { AuthService } from '../../core/auth.service';
+import { Me } from '../../core/models';
 
 describe('ChangePasswordPage', () => {
   const changePassword = vi.fn();
+  const logout = vi.fn();
+  const clear = vi.fn();
+  const me = signal<Me | null>(null);
   const navigateByUrl = vi.fn();
   let fixture: ComponentFixture<ChangePasswordPage>;
 
   beforeEach(async () => {
     changePassword.mockReset();
     navigateByUrl.mockReset();
+    logout.mockReset();
+    clear.mockReset();
+    me.set({
+      id: 1,
+      username: 'alice',
+      fullName: 'Alice Cruz',
+      roles: ['SALES'],
+      mustChangePassword: true,
+    });
     TestBed.configureTestingModule({
       imports: [ChangePasswordPage],
       providers: [
-        { provide: AuthService, useValue: { changePassword } },
+        { provide: AuthService, useValue: { changePassword, logout, clear, me: me.asReadonly() } },
         { provide: Router, useValue: { navigateByUrl } },
       ],
     });
@@ -26,6 +40,10 @@ describe('ChangePasswordPage', () => {
   });
 
   const el = () => fixture.nativeElement as HTMLElement;
+  const named = (text: string) =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes(text),
+    );
   const button = () => el().querySelector<HTMLButtonElement>('button[type=submit]')!;
 
   async function fill(current: string, next: string, confirm: string) {
@@ -75,5 +93,34 @@ describe('ChangePasswordPage', () => {
     await fixture.whenStable();
     expect(el().textContent).toContain(detail);
     expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('signs out, forgets the user and goes to /login', async () => {
+    logout.mockReturnValue(of(undefined));
+    named('Sign out')!.click();
+    await fixture.whenStable();
+    expect(logout).toHaveBeenCalled();
+    expect(clear).toHaveBeenCalled();
+    expect(navigateByUrl).toHaveBeenCalledWith('/login');
+  });
+
+  it('still goes to /login when the sign-out request fails', async () => {
+    logout.mockReturnValue(throwError(() => new Error('gone')));
+    named('Sign out')!.click();
+    await fixture.whenStable();
+    expect(clear).toHaveBeenCalled();
+    expect(navigateByUrl).toHaveBeenCalledWith('/login');
+  });
+
+  it('offers no Cancel while the change is required', () => {
+    expect(named('Cancel')).toBeUndefined();
+  });
+
+  it('offers Cancel back to / for a voluntary change', async () => {
+    me.set({ ...me()!, mustChangePassword: false });
+    await fixture.whenStable();
+    named('Cancel')!.click();
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
+    expect(named('Sign out')).toBeDefined();
   });
 });

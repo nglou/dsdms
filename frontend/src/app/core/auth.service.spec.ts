@@ -37,7 +37,10 @@ describe('AuthService', () => {
     await flushInit(() =>
       http
         .expectOne('/api/v1/auth/me')
-        .flush({ status: 401, code: 'UNAUTHENTICATED' }, { status: 401, statusText: 'Unauthorized' }),
+        .flush(
+          { status: 401, code: 'UNAUTHENTICATED' },
+          { status: 401, statusText: 'Unauthorized' },
+        ),
     );
     expect(service.me()).toBeNull();
   });
