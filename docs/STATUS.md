@@ -49,12 +49,10 @@ The user browser-checked the Compose stack (sign-in and forced password change, 
 change-password page, session kept across a backend restart, sign out and back in). `m0-foundation` was squash-merged
 into `main` as one commit, tagged `v0.1.0` (annotated) and pushed; the branch is kept on GitHub for its history.
 
-Left over from the release, not yet done:
+Cleanup done the same day: the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` was deleted (this file and
+git history are the record), and the local Compose test stack, its volume `dsdms-pgdata` and `deploy/.env` were
+removed. To run the stack again, follow `deploy/README.md` from a fresh `.env`.
 
-- Delete the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` (git-ignored scratch; this file and git
-  history are the record) once the user agrees.
-- The local test stack still runs from `deploy/` (project `dsdms`, volume `dsdms-pgdata`, git-ignored `deploy/.env`).
-  Ask the user before stopping it or removing that volume or `.env`. Never remove `dsdms-dev-pgdata`.
 Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
 `frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
 
@@ -136,7 +134,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 
 ## Next steps
 
-1. **M0 is done** (`v0.1.0`). Leftovers: see "Release" above.
+1. **M0 is done** (`v0.1.0`).
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
