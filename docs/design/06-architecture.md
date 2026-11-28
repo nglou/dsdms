@@ -67,7 +67,7 @@ Postgres creates an empty database → backend starts → Flyway sees no history
 Operator pulls new image tags, `docker compose up -d` → backend starts → Flyway applies only new scripts → app ready. Rules:
 - Migration scripts are never edited after release; fixes go in new scripts.
 - Migrations must be forward-compatible with existing data (backfill before NOT NULL).
-- **Backup before upgrade**: release notes include a `docker compose exec db pg_dump … -f /backups/…` step; the compose file includes a nightly backup container (D22): `pg_dump` at 01:00 `Asia/Manila` to `./backups`, files older than 30 days deleted (`BACKUP_RETENTION_DAYS`); the business copies `./backups` off-site.
+- **Backup before upgrade**: release notes include a `docker compose exec db pg_dump … -f /backups/…` step; the compose file includes a nightly backup container (D22): `pg_dump` at 01:00 `Asia/Manila` to `./backups`, files older than 30 days deleted (`BACKUP_RETENTION_DAYS`); the business copies `./backups` off-site. The backup container reuses the `postgres:18` image for `pg_dump` only, so it mounts a tmpfs at `/var/lib/postgresql` to stop Docker creating an empty anonymous volume (the image declares a `VOLUME` there).
 - If a migration fails, the backend refuses to start (Flyway default); restore from the pre-upgrade dump and roll back the image tag.
 
 ## 6. Versioning

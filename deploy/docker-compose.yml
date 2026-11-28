@@ -72,6 +72,10 @@ services:
       BACKUP_ON_START: ${BACKUP_ON_START:-false}
     volumes:
       - ./backups:/backups
+    # the postgres image declares a VOLUME here; this container only runs pg_dump,
+    # so mount an in-memory tmpfs to stop Docker creating an empty anonymous volume
+    tmpfs:
+      - /var/lib/postgresql
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
