@@ -58,6 +58,7 @@ Images: `dsdms-frontend:<version>`, `dsdms-backend:<version>`, plus official `po
 - `db`: postgres:18, named volume `dsdms-pgdata` (mounted at `/var/lib/postgresql`, as the 18 image expects), folder `./backups` mounted at `/backups`, healthcheck `pg_isready`.
 - `backend`: depends on healthy `db`; env `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_TIMEZONE`, admin bootstrap vars; healthcheck `/actuator/health`.
 - `frontend`: depends on `backend`; ports 80/443.
+- Project name fixed as `name: dsdms` in the file (D27), so containers are `dsdms-<service>-1` and the network `dsdms_default` whatever folder the file sits in.
 - Secrets via `.env` file (not in the image).
 
 ### First launch

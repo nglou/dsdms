@@ -1,3 +1,6 @@
+# Fixed project name, so containers show as dsdms-* whatever folder this file is in.
+name: dsdms
+
 # Rotate container logs so they cannot fill the disk.
 x-logging: &default-logging
   driver: json-file
