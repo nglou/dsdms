@@ -67,9 +67,10 @@ rebuild the images, rerun the smoke tests, then repeat the check.
 ### To resume (after the browser check passes)
 
 1. `CHANGELOG.md`: change `## 0.1.0 (unreleased)` to the release date; commit.
-2. Tag `v0.1.0` on `m0-foundation` (annotated tag).
-3. Ask the user how to merge `m0-foundation` into `main`: local merge or pull request (skill
-   `superpowers:finishing-a-development-branch`). Do not push or merge without that answer.
+2. Tag `v0.1.0` on `m0-foundation` (annotated tag); push it (`git push origin v0.1.0`).
+3. Ask the user how to merge `m0-foundation` into `main`: local merge then `git push`, or a pull request on GitHub
+   (skill `superpowers:finishing-a-development-branch`). The `gh` CLI is not installed, so a PR is opened in the
+   browser unless the user installs it. Do not merge without that answer.
 4. Delete the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` (git-ignored scratch; this file and git
    history are the record). Its decisions are already listed below under "Rulings made during the M0 build" and
    "Final review outcome".
@@ -95,6 +96,13 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
   18.20 is also installed) — npm refuses both. Prefix front-end commands with
   `export PATH=/d/PortableApps/node-v24.22.3-win-x64:$PATH;` (Git Bash). Docker images build with `node:24-alpine`.
 - git `core.autocrlf=true`; `.gitattributes` keeps `*.sh` and `mvnw` on LF.
+- **Git identity and GitHub (2026-11-28):** the repo commits as `nglou <48078676+nglou@users.noreply.github.com>` via
+  repo-local `git config`. The machine's global identity is the user's work account — never change it, and never
+  commit here under it. Check `git config user.email` before the first commit of a session.
+  Remote `origin` = `git@github-personal:nglou/dsdms.git` (private). `github-personal` is a host alias in
+  `~/.ssh/config` that uses the key `~/.ssh/id_ed25519_github_personal`; plain `git push` / `git pull` work.
+  History before 2026-11-28 was rewritten to this identity before the first push, so hashes in older notes or
+  plans (outside this file) may not exist anymore.
 
 ### Rulings made during the M0 build (beyond the plan)
 
@@ -160,5 +168,5 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Read in this order: this file → `docs/design/README.md` → the design file(s) for the milestone at hand → the milestone's plan.
 - Don't block on open business questions. Each has a stated default; build to the default and keep the code easy to change there.
 - New questions for the business go into `08-business-questions.md` in the right batch, with a default. Don't scatter them in other files.
-- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D25).
+- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D27).
 - Update this file whenever a phase changes state.

@@ -12,3 +12,4 @@ Rules:
 - Keep `docs/STATUS.md` current when a phase changes state.
 - Open business questions never block work: use the stated default; add new questions to `08-business-questions.md` with a default.
 - Record design changes in the relevant design file and in the decision log.
+- Commit as `nglou <48078676+nglou@users.noreply.github.com>` (repo-local git config); never under the machine's global (work) identity. Push to `origin` (GitHub `nglou/dsdms` via the `github-personal` SSH alias).
