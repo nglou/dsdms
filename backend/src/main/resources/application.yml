@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: dsdms-backend
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  session:
+    store-type: jdbc
+    # Inactivity timeout (D24). With Spring Session this property (not server.servlet.session.timeout) is the one used.
+    timeout: ${DSDMS_SESSION_TIMEOUT:2h}
+    jdbc:
+      initialize-schema: never
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  info:
+    build:
+      enabled: true
+
+app:
+  timezone: ${APP_TIMEZONE:Asia/Manila}
+  cookie-secure: ${DSDMS_COOKIE_SECURE:true}
+  admin:
+    username: ${DSDMS_ADMIN_USERNAME:}
+    password: ${DSDMS_ADMIN_PASSWORD:}
+
+server:
+  # nginx terminates TLS and sends X-Forwarded-Proto
+  forward-headers-strategy: native

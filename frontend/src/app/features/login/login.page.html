@@ -1,0 +1,30 @@
+<main class="login">
+  <mat-card appearance="outlined" class="card">
+    <mat-card-header>
+      <mat-card-title>DSDMS</mat-card-title>
+      <mat-card-subtitle>Sign in to continue</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <mat-form-field>
+          <mat-label>Username</mat-label>
+          <input matInput name="username" formControlName="username" autocomplete="username" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            type="password"
+            name="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+        </mat-form-field>
+        @if (error(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">Sign in</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</main>

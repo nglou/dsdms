@@ -1,0 +1,37 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
+import { roleGuard } from './core/role.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Sign in',
+    loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'change-password',
+    title: 'Change password',
+    loadComponent: () =>
+      import('./features/change-password/change-password.page').then((m) => m.ChangePasswordPage),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Home',
+        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+      },
+      {
+        path: 'users',
+        title: 'Users',
+        canActivate: [roleGuard(['MANAGEMENT'])],
+        loadComponent: () => import('./features/users/users.page').then((m) => m.UsersPage),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

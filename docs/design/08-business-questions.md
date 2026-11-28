@@ -100,3 +100,8 @@ Answer: **Default accepted** (user, 2026-11-26, D22): nightly dump at 01:00 (`As
 v1 is decided as one stock pool (D5). Do they expect to need per-depot stock in future, and roughly when?
 *Default:* one pool; data-model path to add depots exists (03-data-model §9).
 Answer:
+
+**Q-18 ☐ Login lockout and rate limiting.**
+Should repeated wrong passwords lock an account (or slow logins down)? A lockout stops guessing but lets anyone lock a colleague out, and the manager would have to unlock.
+*Default:* no lockout; every failed login is logged at WARN with the username and the remote address (never the password), so a manager or IT can look at the log.
+Answer:
