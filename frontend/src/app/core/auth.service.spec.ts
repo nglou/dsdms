@@ -59,9 +59,12 @@ describe('AuthService', () => {
     expect(service.hasRole('DELIVERY')).toBe(false);
   });
 
-  it('login posts credentials and stores me', () => {
+  it('login fetches a fresh CSRF token, then posts credentials and stores me', () => {
+    // Logout deletes the XSRF-TOKEN cookie, so login must not rely on the one primed at start-up.
     let result: Me | undefined;
     service.login('admin', 'secret').subscribe((m) => (result = m));
+    http.expectNone('/api/v1/auth/login');
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     const req = http.expectOne('/api/v1/auth/login');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ username: 'admin', password: 'secret' });

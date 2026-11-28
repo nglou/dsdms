@@ -24,10 +24,12 @@ export class AuthService {
     );
   }
 
+  /** Fetches a fresh CSRF cookie first: logout deletes it, and the start-up one may be gone. */
   login(username: string, password: string): Observable<Me> {
-    return this.http
-      .post<Me>(`${API}/login`, { username, password })
-      .pipe(tap((me) => this.meState.set(me)));
+    return this.http.get<void>(`${API}/csrf`).pipe(
+      switchMap(() => this.http.post<Me>(`${API}/login`, { username, password })),
+      tap((me) => this.meState.set(me)),
+    );
   }
 
   logout(): Observable<void> {
