@@ -41,12 +41,15 @@ Hand over `dsdms-<version>.tar` together with the `deploy/` folder. The operator
 
 Release checklist:
 
-1. Bump the version in all four places and check that they agree (this prints one line per place; all must show the
-   same version): `backend/pom.xml` (the project `<version>`), `frontend/package.json`,
+1. Bump the version in all four places and check that they agree (the commands below print one line per place; all must
+   show the same version): `backend/pom.xml` (the project `<version>`), `frontend/package.json`,
    `frontend/src/environments/version.ts` and `DSDMS_VERSION` in `deploy/.env.example`.
 
    ```sh
-   grep -E '^    <version>' backend/pom.xml; grep -m1 '"version"' frontend/package.json;      grep VERSION frontend/src/environments/version.ts; grep DSDMS_VERSION deploy/.env.example
+   grep -E '^    <version>' backend/pom.xml
+   grep '"version"' frontend/package.json | head -1
+   grep VERSION frontend/src/environments/version.ts
+   grep DSDMS_VERSION deploy/.env.example
    ```
 2. Write the CHANGELOG entry with its upgrade notes (template at the bottom of `CHANGELOG.md`) and set its date.
 3. Run `./mvnw verify` in `backend` and `npx ng test --watch=false` plus `npm run build` in `frontend`.

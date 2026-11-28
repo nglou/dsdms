@@ -6,6 +6,7 @@ Conventions (builder's call):
 - Money `numeric(14,2)`; unit prices `numeric(12,4)`; litres `integer`.
 - Business dates (`price_date`, delivery dates) are `date` in the business's time zone: `Asia/Manila` (config setting `APP_TIMEZONE`, D20).
 - Enums stored as `text` with `CHECK` constraints (easier to migrate than PG enum types).
+- Exemptions from the audit columns above: join and log tables (`user_role`, `audit_log`), the Spring Session tables, and `number_sequence` (a counter row updated inside the transaction that uses it; the owning order or payment carries the audit columns).
 
 ## 1. Overview
 
@@ -27,6 +28,8 @@ erDiagram
 ## 2. Users and roles
 
 **app_user**: `id`, `username` (unique), `password_hash` (bcrypt), `full_name`, `active bool`, `last_login_at`.
+
+Username rule (D24): 3 to 50 characters from `a-z 0-9 . _ -`; the app trims and lower-cases what is typed, so `" Admin "` and `admin` are the same user, and only the normalized form is stored (a `CHECK` enforces it). Passwords are at most 72 bytes (bcrypt's limit) as well as at least 8 characters.
 
 **user_role**: `user_id`, `role` ∈ {`SALES`, `DELIVERY`, `PAYMENTS`, `INVENTORY`, `MANAGEMENT`}; PK (`user_id`, `role`).
 

@@ -1,13 +1,13 @@
 # DSDMS — Project Status
 
-_Last updated: 2026-11-27_
+_Last updated: 2026-11-28_
 
 ## Where things stand
 
 | Phase | State | Location |
 |---|---|---|
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
-| Business questions | ⏳ 17 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
+| Business questions | ⏳ 18 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ⏸ **All 11 tasks built and reviewed** (2026-11-27). Paused before the final whole-branch review, fix wave and `v0.1.0` tag. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
@@ -104,10 +104,9 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
   thinking the user is logged in; upgrade rollback (`pg_restore --clean`) leaves tables a newer migration added —
   fix or document before M1's first real migration; `entrypoint-certs.sh` overwrites a half-mounted cert pair.
 - Not yet executed: the PowerShell upgrade/rollback commands in `deploy/README.md` (syntax reviewed only).
-- **Proposed new business question:** login rate limiting / account lockout (none in M0). Add to
-  `08-business-questions.md` with a default at wrap-up.
-- Docs sweep at wrap-up: 05-api.md note that `type` is omitted when `about:blank`; 03-data-model.md
-  `number_sequence` exemption.
+- Recorded in the design docs (fix wave, 2026-11-28): Q-18 (login lockout, default none + WARN log), D25 (session
+  endings), D26 (Playwright flows deferred to before M1's first feature), the D24 amendment, the error-code catalogue
+  and `/auth/csrf` in 05-api.md, the username rule and `number_sequence` exemption in 03-data-model.md.
 
 ## Key decisions so far
 

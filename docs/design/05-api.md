@@ -1,12 +1,13 @@
 # 05 — REST API Outline
 
-Base path `/api/v1`. JSON. Errors use RFC 7807 problem details (`type`, `title`, `detail`, plus `code` such as `INSUFFICIENT_STOCK`, `NO_BASE_PRICE`, `OVER_ALLOCATION`, `STALE_VERSION`). Lists support `page`, `size`, `sort`. Updates carry `version` for optimistic locking (409 on mismatch).
+Base path `/api/v1`. JSON. Errors use RFC 7807 problem details (`type`, `title`, `detail`, plus `code` such as `INSUFFICIENT_STOCK`, `NO_BASE_PRICE`, `OVER_ALLOCATION`, `STALE_VERSION`; see the catalogue below). `type` is omitted everywhere (it defaults to `about:blank`, which Spring leaves out): clients use `code`, not `type`. Lists support `page`, `size`, `sort`. Updates carry `version` for optimistic locking (409 on mismatch).
 
 The shape below is a guide; exact DTOs are the builder's call.
 
 ## Auth & users (M0)
 | Method | Path | Notes |
 |---|---|---|
+| GET | `/auth/csrf` | Public. 204 and sets the `XSRF-TOKEN` cookie; the SPA calls it before login (logout deletes the cookie). Send the cookie value back in `X-XSRF-TOKEN` on every POST/PUT |
 | POST | `/auth/login` | username, password → session cookie |
 | POST | `/auth/logout` | |
 | GET | `/auth/me` | user + roles |
@@ -14,6 +15,30 @@ The shape below is a guide; exact DTOs are the builder's call.
 | GET/POST | `/users` | Mgmt |
 | PUT | `/users/{id}` | roles, active, name |
 | POST | `/users/{id}/reset-password` | Mgmt |
+
+Sessions: a login rotates the session id and the CSRF token. A user whose `mustChangePassword` is true may call only `/auth/me`, `/auth/csrf`, `/auth/login`, `/auth/logout` and `/auth/change-password` (everything else is 403 `PASSWORD_CHANGE_REQUIRED`). Changing your own password ends your other sessions and gives the current one a new id (D25).
+
+### Error codes (M0)
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Bean validation failed; `errors` lists the fields |
+| 400 | `MALFORMED_REQUEST` | Body is not readable JSON |
+| 400 | `WEAK_PASSWORD` | Password policy (D24) failed; `detail` says which rule |
+| 400 | `BAD_CURRENT_PASSWORD` | Wrong current password on change-password |
+| 400 | `INVALID_USERNAME` | Username is not 3 to 50 of `a-z 0-9 . _ -` after trimming and lower-casing |
+| 401 | `BAD_CREDENTIALS` | Login failed (wrong password, unknown or inactive user: all identical) |
+| 401 | `UNAUTHENTICATED` | No session |
+| 403 | `FORBIDDEN` | Signed in, but the role does not allow it |
+| 403 | `CSRF_INVALID` | Missing or wrong `X-XSRF-TOKEN` |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | Must change the password first |
+| 404 | `USER_NOT_FOUND` | No such user id |
+| 409 | `USERNAME_TAKEN` | Username already in use |
+| 409 | `LAST_MANAGER` | Would leave no active user with the Management role |
+| 409 | `STALE_VERSION` | `version` does not match; reload and retry |
+| 500 | `INTERNAL_ERROR` | Unexpected error |
+
+Other framework errors (unknown path, wrong method, unsupported media type) use the HTTP status name as `code`.
 
 ## Prices (M1)
 | GET | `/prices?from=&to=` | |
