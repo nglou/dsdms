@@ -9,9 +9,9 @@ _Last updated: 2026-11-28_
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 18 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⏸ **Built, final-reviewed and fixed** (2026-11-28). Waiting for the user's browser check, then tag `v0.1.0` and merge. | branch `m0-foundation` — see "M0 build progress" below |
-| M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
-| Code / git repo | ✅ `main` = approved docs only (`22e9f47`); `m0-foundation` = M0 work; both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
+| M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
+| M1–M4 plans | ⛔ Not written; **M1 plan is next** | written one milestone at a time, after the previous one is built |
+| Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
 ## M0 build progress
 
@@ -33,51 +33,28 @@ for the final whole-branch review.**
 | 10 | Docker images and Compose stack | ✅ reviewed | `0fdd2a5..adb1739` |
 | 11 | Upgrade path proven | ✅ reviewed | `adb1739..9ba407a` |
 | — | Final whole-branch review (Opus) → fix wave (Sonnet) → scoped re-review | ✅ done 2026-11-28 | `3d504cc..b898206` |
-| — | User browser check → tag `v0.1.0` → merge to `main` | ⏳ next | — |
+| — | Compose fixes: backup tmpfs (no anonymous volume), project name `dsdms`; README tidy | ✅ done 2026-11-28 | `fbb20b8..89d8919` |
+| — | User browser check → squash-merge to `main` → tag `v0.1.0` | ✅ done 2026-11-28 | `main` |
 
-Tests after the fix wave (2026-11-28): backend `./mvnw verify` green — 10 unit + 65 integration tests (Testcontainers,
-PostgreSQL 18); frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Images
+Tests before the merge (2026-11-28, at `89d8919`): backend `./mvnw verify` green — 76 tests, unit + integration
+(Testcontainers, PostgreSQL 18); frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Images
 `dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt from `b898206`; a fresh `docker compose up -d` on an empty
 Docker (no volumes) came up healthy with the backup service on by default; bash and PowerShell 5.1 smoke tests passed;
 nginx returns `Cache-Control: no-cache` on app pages, 404 for missing assets, and the security headers. Earlier (Tasks
 10–11): session survived a backend restart, backup dump written, image-level upgrade probe kept data.
 
-### Browser check (next step — the user; may happen in a later session)
+### Release (2026-11-28)
 
-State left on 2026-11-28: the Compose stack runs from `deploy/` (project `deploy`, volume `dsdms-pgdata`) with a local,
-git-ignored `deploy/.env` made from `.env.example` for testing. The admin login is `DSDMS_ADMIN_USERNAME` /
-`DSDMS_ADMIN_PASSWORD` in that file. The dev database (`dsdms-db`, volume `dsdms-dev-pgdata`) is separate and untouched.
+The user browser-checked the Compose stack (sign-in and forced password change, Users screen, sign out from the
+change-password page, session kept across a backend restart, sign out and back in). `m0-foundation` was squash-merged
+into `main` as one commit, tagged `v0.1.0` (annotated) and pushed; the branch is kept on GitHub for its history.
 
-If the stack is not running: `cd deploy; docker compose up -d` (images `dsdms-*:0.1.0` must exist: `docker images`;
-if not, build them as in the root README "Building a release"). If `.env` is missing, copy `.env.example` and set the
-two passwords. To start the check from an empty database: `docker compose down`, `docker volume rm dsdms-pgdata`, `up -d`.
+Left over from the release, not yet done:
 
-Open `https://localhost` (accept the self-signed certificate warning), then:
-
-1. Sign in as the admin → forced to the change-password page → change it → home page; footer shows `v0.1.0`.
-2. **Users** screen: list, search, create a user, edit roles, reset a password.
-3. In a second browser (or private window) sign in as the new user → forced change-password page → **Sign out**
-   works → sign in as someone else in that browser (final-review I1).
-4. `docker compose restart backend` → refresh → still signed in.
-5. Sign out and sign in again → works on the first click (CSRF fix `66d0c40`).
-
-If a step fails: debug it on `m0-foundation` (`superpowers:systematic-debugging`), add a test, run both test suites,
-rebuild the images, rerun the smoke tests, then repeat the check.
-
-### To resume (after the browser check passes)
-
-1. `CHANGELOG.md`: change `## 0.1.0 (unreleased)` to the release date; commit.
-2. Tag `v0.1.0` on `m0-foundation` (annotated tag); push it (`git push origin v0.1.0`).
-3. Ask the user how to merge `m0-foundation` into `main`: local merge then `git push`, or a pull request on GitHub
-   (skill `superpowers:finishing-a-development-branch`). The `gh` CLI is not installed, so a PR is opened in the
-   browser unless the user installs it. Do not merge without that answer.
-4. Delete the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` (git-ignored scratch; this file and git
-   history are the record). Its decisions are already listed below under "Rulings made during the M0 build" and
-   "Final review outcome".
-5. Ask the user whether to stop the test stack (`cd deploy; docker compose down`) and remove its test volume
-   (`docker volume rm dsdms-pgdata`) and `deploy/.env`. Never remove `dsdms-dev-pgdata`.
-6. Update this file (M0 ✅, `main` contents) and the project memory; next is the M1 plan.
-
+- Delete the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` (git-ignored scratch; this file and git
+  history are the record) once the user agrees.
+- The local test stack still runs from `deploy/` (project `dsdms`, volume `dsdms-pgdata`, git-ignored `deploy/.env`).
+  Ask the user before stopping it or removing that volume or `.env`. Never remove `dsdms-dev-pgdata`.
 Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
 `frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
 
@@ -119,6 +96,9 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
   Frontend healthcheck uses `127.0.0.1` (nginx IPv4 only); Git Bash users set `MSYS_NO_PATHCONV=1` for `/backups/...`.
 - Task 11: upgrade proof uses a test-only V2 under `src/test/resources/db/upgrade-test/` (never shipped; checked in the image).
 - Task 10's browser check is done by the **user**; agents run smoke tests instead.
+- After the final review: the backup container mounts a tmpfs at `/var/lib/postgresql` (the postgres image declares a
+  `VOLUME` there, which left an empty anonymous volume); the Compose project is named `dsdms` in the file (D27).
+- Released as one squashed commit on `main`; the `v0.1.0` tag is on that commit, not on `m0-foundation`.
 - `v0.1.0` is tagged only after the final review passes.
 - Every framework error (bad JSON, 404, 405, invalid params) returns the problem format with a `code`.
 - Login failures of every kind return the same 401 `BAD_CREDENTIALS`; session id and CSRF token rotate on login.
@@ -147,7 +127,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 ## Key decisions so far
 
 - Milestone approach A: M0 Foundation → M1 Taking orders + price + inventory (incl. bare "Mark delivered") → M2 Delivery board → M3 Payments (with cutover date) → M4 Dashboard/reports. See `docs/design/07-milestones.md`.
-- Full decision log D1–D26: `docs/design/README.md` §7.
+- Full decision log D1–D27: `docs/design/README.md` §7.
 - M0 stack (D23): Java 25, Spring Boot 4.1.x (resolved 4.1.3), Angular 22.x, Node 24, PostgreSQL 18; base package `com.dsdms`.
 - Passwords and sessions (D24): min 8, ≤ 72 bytes, not the username, not on the bundled common-password list; 2 h inactivity logout.
 - Time zone: Philippines, `Asia/Manila` (D20). Q-01 otherwise still open (currency, decimals).
@@ -156,17 +136,17 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 
 ## Next steps
 
-1. **Finish M0:** the user does the browser check ("Browser check" above); then "To resume" steps 1–6.
+1. **M0 is done** (`v0.1.0`). Leftovers: see "Release" above.
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
    - Record answers in that file, then update the affected design files and the decision log.
-3. **After M0 is tagged `v0.1.0` and merged:** write the M1 plan with `superpowers:writing-plans` (include D26: 2–3 Playwright flows before M1's first feature).
+3. **Next:** write the M1 plan with `superpowers:writing-plans` (include D26: 2–3 Playwright flows before M1's first feature).
 
 ## Notes for an agent picking this up
 
 - Read in this order: this file → `docs/design/README.md` → the design file(s) for the milestone at hand → the milestone's plan.
 - Don't block on open business questions. Each has a stated default; build to the default and keep the code easy to change there.
 - New questions for the business go into `08-business-questions.md` in the right batch, with a default. Don't scatter them in other files.
-- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D27).
+- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D28).
 - Update this file whenever a phase changes state.
