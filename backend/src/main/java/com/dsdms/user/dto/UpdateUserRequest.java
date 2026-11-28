@@ -10,7 +10,7 @@ import java.util.Set;
 
 public record UpdateUserRequest(
         @NotBlank @Size(max = 200) String fullName,
-        @NotEmpty Set<Role> roles,
+        @NotEmpty Set<@NotNull Role> roles,
         @NotNull Boolean active,
         @NotNull Integer version) {
 }

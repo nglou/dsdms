@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -104,6 +105,18 @@ class UserManagementIT extends IntegrationTest {
         post("zed", "Z", List.of("SALES"), "short", 400, "WEAK_PASSWORD");
         post("zed", "Z", List.of("SALES"), "zed", 400, "WEAK_PASSWORD");
         post("!!", "Z", List.of("SALES"), "Diesel-Truck-42", 400, "INVALID_USERNAME");
+        assertThat(users.findByUsername("zed")).isEmpty();
+    }
+
+    @Test
+    void nullRoleElementIsA400OnCreateAndUpdate() {
+        // Jackson rejects the null element before bean validation sees it; either way it is a client error.
+        bossClient.post().uri("/api/v1/users").header("Content-Type", "application/json")
+                .body(Map.of("username", "zed", "fullName", "Z", "roles", Arrays.asList("SALES", null),
+                        "initialPassword", "Diesel-Truck-42"))
+                .exchange().expectStatus().isBadRequest();
+        update(bossClient, alice.getId(), "X", Arrays.asList("SALES", null), true, ver("alice"))
+                .expectStatus().isBadRequest();
         assertThat(users.findByUsername("zed")).isEmpty();
     }
 

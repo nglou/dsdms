@@ -69,7 +69,10 @@ public class UserService {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             // Two creates of the same name racing past the check above: the unique constraint decides.
-            throw usernameTaken();
+            if (isUsernameConflict(e)) {
+                throw usernameTaken();
+            }
+            throw e;
         }
         audit.record("USER", user.getId(), "CREATE", null, snapshot(user));
         return UserResponse.of(user);
@@ -128,16 +131,27 @@ public class UserService {
      * is already final when the sessions go.
      */
     private void endSessionsOf(String username) {
+        endSessionsOf(username, Set.of());
+    }
+
+    /** As above, but sessions whose id is in {@code keep} (the caller's own) survive. */
+    public void endSessionsOf(String username, Set<String> keep) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
-                    sessions.findByPrincipalName(username).keySet().forEach(sessions::deleteById);
+                    sessions.findByPrincipalName(username).keySet().stream()
+                            .filter(id -> !keep.contains(id)).forEach(sessions::deleteById);
                 } catch (RuntimeException e) {
                     log.error("Could not end sessions of user {} after commit", username, e);
                 }
             }
         });
+    }
+
+    private static boolean isUsernameConflict(DataIntegrityViolationException e) {
+        String message = e.getMostSpecificCause().getMessage();
+        return message != null && message.contains("app_user_username_key");
     }
 
     private AppUser find(long id) {

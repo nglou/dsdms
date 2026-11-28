@@ -76,4 +76,24 @@ class AdminBootstrapIT extends IntegrationTest {
                         + "to create the first Management user.");
         assertThat(users.count()).isZero();
     }
+
+    @Test
+    void invalidUsernameNamesTheVariable() {
+        AdminBootstrap bad = new AdminBootstrap(users, encoder, audit, new UsernameNormalizer(),
+                new AppProperties(null, false, new AppProperties.Admin("a!", "Start12345")), txManager);
+
+        assertThatThrownBy(() -> bad.run(null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DSDMS_ADMIN_USERNAME");
+    }
+
+    @Test
+    void overLongPasswordNamesTheVariable() {
+        AdminBootstrap bad = new AdminBootstrap(users, encoder, audit, new UsernameNormalizer(),
+                new AppProperties(null, false, new AppProperties.Admin("boss", "x".repeat(73))), txManager);
+
+        assertThatThrownBy(() -> bad.run(null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DSDMS_ADMIN_PASSWORD");
+    }
 }

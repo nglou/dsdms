@@ -6,6 +6,9 @@ import com.dsdms.user.AppUser;
 import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +23,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AuthIT extends IntegrationTest {
 
     @Autowired AppUserRepository users;
@@ -100,7 +104,8 @@ class AuthIT extends IntegrationTest {
     void meWithoutSessionIs401() {
         rest.get().uri("/api/v1/auth/me").exchange().expectStatus().isUnauthorized()
                 .expectHeader().contentTypeCompatibleWith("application/problem+json")
-                .expectBody().jsonPath("$.code").isEqualTo("UNAUTHENTICATED");
+                .expectBody().jsonPath("$.code").isEqualTo("UNAUTHENTICATED")
+                .jsonPath("$.type").doesNotExist();
     }
 
     @Test
@@ -194,9 +199,14 @@ class AuthIT extends IntegrationTest {
         alice.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.mustChangePassword").isEqualTo(true);
 
-        alice.post().uri("/api/v1/auth/change-password").header("Content-Type", "application/json")
+        HttpHeaders headers = alice.post().uri("/api/v1/auth/change-password")
+                .header("Content-Type", "application/json")
                 .body(Map.of("currentPassword", "Password1!", "newPassword", "Diesel-Truck-42"))
-                .exchange().expectStatus().isNoContent();
+                .exchange().expectStatus().isNoContent()
+                .expectBody().returnResult().getResponseHeaders();
+        // The session id rotates on a password change: carry on with the new one.
+        alice = LoginHelper.clientFor(rest, new LoginHelper.Session(
+                LoginHelper.cookieValue(headers, LoginHelper.SESSION_COOKIE), LoginHelper.fetchCsrf(rest)));
 
         alice.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.mustChangePassword").isEqualTo(false);
@@ -204,6 +214,78 @@ class AuthIT extends IntegrationTest {
         alice.get().uri("/api/v1/users").exchange().expectStatus().isForbidden()
                 .expectBody().jsonPath("$.code").isEqualTo("FORBIDDEN");
         LoginHelper.login(rest, "alice", "Diesel-Truck-42");
+    }
+
+    @Test
+    void mustChangeSessionCanSignInAsSomeoneElse() {
+        seed("alice", "Password1!", true, true);
+        AppUser bob = new AppUser("bob", encoder.encode("Password2!"), "Bob Reyes", Set.of(Role.SALES), false);
+        users.save(bob);
+        LoginHelper.Session s = LoginHelper.login(rest, "alice", "Password1!");
+        RestTestClient aliceBrowser = LoginHelper.clientFor(rest, s);
+        aliceBrowser.get().uri("/api/v1/users").exchange().expectStatus().isForbidden()
+                .expectBody().jsonPath("$.code").isEqualTo("PASSWORD_CHANGE_REQUIRED");
+
+        // Same browser (alice's cookies), now logging in as bob: must not be blocked.
+        HttpHeaders headers = aliceBrowser.post().uri("/api/v1/auth/login").header("Content-Type", "application/json")
+                .body(Map.of("username", "bob", "password", "Password2!"))
+                .exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.username").isEqualTo("bob")
+                .returnResult().getResponseHeaders();
+        RestTestClient bobBrowser = LoginHelper.clientFor(rest, new LoginHelper.Session(
+                LoginHelper.cookieValue(headers, LoginHelper.SESSION_COOKIE),
+                LoginHelper.cookieValueOrNull(headers, LoginHelper.XSRF_COOKIE) != null
+                        ? LoginHelper.cookieValueOrNull(headers, LoginHelper.XSRF_COOKIE) : s.xsrfToken()));
+        bobBrowser.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.username").isEqualTo("bob");
+    }
+
+    @Test
+    void changingPasswordEndsOtherSessionsAndRotatesTheCurrentOne() {
+        seed("alice", "Password1!", true, false);
+        LoginHelper.Session a = LoginHelper.login(rest, "alice", "Password1!");
+        LoginHelper.Session b = LoginHelper.login(rest, "alice", "Password1!");
+        RestTestClient clientA = LoginHelper.clientFor(rest, a);
+        RestTestClient clientB = LoginHelper.clientFor(rest, b);
+        clientB.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk();
+
+        HttpHeaders headers = clientA.post().uri("/api/v1/auth/change-password")
+                .header("Content-Type", "application/json")
+                .body(Map.of("currentPassword", "Password1!", "newPassword", "Diesel-Truck-42"))
+                .exchange().expectStatus().isNoContent()
+                .expectBody().returnResult().getResponseHeaders();
+        String rotated = LoginHelper.cookieValue(headers, LoginHelper.SESSION_COOKIE);
+        assertThat(rotated).isNotEqualTo(a.sessionId());
+
+        clientB.get().uri("/api/v1/auth/me").exchange().expectStatus().isUnauthorized();
+        clientA.get().uri("/api/v1/auth/me").exchange().expectStatus().isUnauthorized(); // old id is gone
+        RestTestClient newA = LoginHelper.clientFor(rest, new LoginHelper.Session(rotated, a.xsrfToken()));
+        newA.get().uri("/api/v1/auth/me").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.username").isEqualTo("alice");
+        assertThat(jdbc.queryForObject("select count(*) from spring_session", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void failedLoginIsLoggedWithoutThePassword(CapturedOutput output) {
+        seed("alice", "Password1!", true, false);
+        String xsrf = LoginHelper.fetchCsrf(rest);
+        rest.post().uri("/api/v1/auth/login")
+                .header("Cookie", "XSRF-TOKEN=" + xsrf).header("X-XSRF-TOKEN", xsrf)
+                .header("Content-Type", "application/json")
+                .body(Map.of("username", " ALICE ", "password", "Wrong-Secret-9"))
+                .exchange().expectStatus().isUnauthorized();
+        assertThat(output.getAll()).contains("Failed login for username 'alice' from ")
+                .doesNotContain("Wrong-Secret-9");
+    }
+
+    @Test
+    void loginDoesNotBumpTheUserVersion() {
+        seed("alice", "Password1!", true, false);
+        int before = users.findByUsername("alice").orElseThrow().getVersion();
+        LoginHelper.login(rest, "alice", "Password1!");
+        AppUser after = users.findByUsername("alice").orElseThrow();
+        assertThat(after.getLastLoginAt()).isNotNull();
+        assertThat(after.getVersion()).isEqualTo(before);
     }
 
     @Test

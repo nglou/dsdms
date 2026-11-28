@@ -18,7 +18,6 @@ final class ProblemResponses {
     static void write(JsonMapper mapper, HttpServletResponse response, HttpStatus status, String code, String detail)
             throws IOException {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("type", "about:blank");
         body.put("title", status.getReasonPhrase());
         body.put("status", status.value());
         body.put("detail", detail);

@@ -11,6 +11,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.OptimisticLock;
+
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
@@ -34,6 +36,8 @@ public class AppUser extends AuditableEntity {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
 
+    /** Excluded from optimistic locking: signing in must not make an admin's open edit look stale. */
+    @OptimisticLock(excluded = true)
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 

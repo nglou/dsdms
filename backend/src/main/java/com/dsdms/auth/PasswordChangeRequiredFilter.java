@@ -20,7 +20,7 @@ import java.util.Set;
 class PasswordChangeRequiredFilter extends OncePerRequestFilter {
 
     private static final Set<String> ALLOWED = Set.of("/api/v1/auth/me", "/api/v1/auth/logout",
-            "/api/v1/auth/change-password", "/api/v1/auth/csrf");
+            "/api/v1/auth/change-password", "/api/v1/auth/csrf", "/api/v1/auth/login");
 
     private final JsonMapper mapper;
 

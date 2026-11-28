@@ -11,6 +11,9 @@ import com.dsdms.user.PasswordPolicy;
 import com.dsdms.user.UsernameNormalizer;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.dsdms.user.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,9 +29,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final AuthenticationManager authenticationManager;
     private final AppUserRepository users;
@@ -39,10 +45,12 @@ public class AuthService {
     private final BusinessClock clock;
     private final SecurityContextRepository contextRepository;
     private final CookieCsrfTokenRepository csrfRepository;
+    private final UserService userService;
 
     public AuthService(AuthenticationManager authenticationManager, AppUserRepository users, PasswordEncoder encoder,
             PasswordPolicy passwordPolicy, UsernameNormalizer normalizer, AuditService audit, BusinessClock clock,
-            SecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfRepository) {
+            SecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfRepository,
+            UserService userService) {
         this.authenticationManager = authenticationManager;
         this.users = users;
         this.encoder = encoder;
@@ -52,11 +60,12 @@ public class AuthService {
         this.clock = clock;
         this.contextRepository = contextRepository;
         this.csrfRepository = csrfRepository;
+        this.userService = userService;
     }
 
     @Transactional
     public DsdmsPrincipal login(LoginRequest login, HttpServletRequest request, HttpServletResponse response) {
-        Authentication authenticated = authenticate(login);
+        Authentication authenticated = authenticate(login, request);
         DsdmsPrincipal principal = (DsdmsPrincipal) authenticated.getPrincipal();
 
         // Session fixation: never keep a session id the client may have chosen.
@@ -103,9 +112,16 @@ public class AuthService {
                 updated.getAuthorities());
         updated.eraseCredentials();
         establish(authentication, request, response);
+
+        // The usual reason to change a password is "someone may know it": end every other session of this
+        // user once this commits, and give the current session a new id. Spring Session saves the renamed
+        // session when the response is written, so until then it is stored under the old id; keep both.
+        String oldId = request.getSession().getId();
+        String newId = request.changeSessionId();
+        userService.endSessionsOf(user.getUsername(), Set.of(oldId, newId));
     }
 
-    private Authentication authenticate(LoginRequest login) {
+    private Authentication authenticate(LoginRequest login, HttpServletRequest request) {
         String username;
         try {
             username = normalizer.normalize(login.username());
@@ -114,14 +130,22 @@ public class AuthService {
             username = "";
         }
         if (tooLongForBcrypt(login.password())) {
+            logFailedLogin(username, request);
             throw badCredentials();
         }
         try {
             return authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(username, login.password()));
         } catch (AuthenticationException e) {
+            logFailedLogin(username, request);
             throw badCredentials();
         }
+    }
+
+    /** The password is never logged. Until lockout is decided (Q-18) this is the only trace of guessing. */
+    private static void logFailedLogin(String normalizedUsername, HttpServletRequest request) {
+        String name = normalizedUsername.isEmpty() ? "(invalid username)" : normalizedUsername;
+        log.warn("Failed login for username '{}' from {}", name, request.getRemoteAddr());
     }
 
     private void establish(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {

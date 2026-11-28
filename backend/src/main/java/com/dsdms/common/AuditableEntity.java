@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.OptimisticLock;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
@@ -32,10 +33,13 @@ public abstract class AuditableEntity {
     @Column(name = "created_by", updatable = false)
     private Long createdBy;
 
+    // Audit stamps never count as a conflicting edit (a login touches nothing else; see AppUser.lastLoginAt).
+    @OptimisticLock(excluded = true)
     @LastModifiedDate
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @OptimisticLock(excluded = true)
     @LastModifiedBy
     @Column(name = "updated_by")
     private Long updatedBy;
