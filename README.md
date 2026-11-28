@@ -15,7 +15,8 @@ cd backend
 
 ## Running the backend locally
 
-Until the Compose stack exists (M0 Task 10), run PostgreSQL in Docker and the API with Maven.
+For development, run PostgreSQL in Docker and the API with Maven. To run the full stack as in production
+(Docker Compose, HTTPS on https://localhost), see [deploy/README.md](deploy/README.md).
 
 **1. Start PostgreSQL 18** (once; afterwards `docker start dsdms-db`):
 
@@ -30,6 +31,7 @@ Git Bash:
 
 ```sh
 cd backend
+export JAVA_HOME=/d/tools/jdk-25 PATH=/d/tools/jdk-25/bin:$PATH
 export DB_URL=jdbc:postgresql://localhost:5432/dsdms DB_USER=dsdms DB_PASSWORD=dsdms \
        DSDMS_COOKIE_SECURE=false \
        DSDMS_ADMIN_USERNAME=admin DSDMS_ADMIN_PASSWORD='Change-me-now-1'
@@ -40,14 +42,17 @@ PowerShell:
 
 ```powershell
 cd backend
+$env:JAVA_HOME = 'D:\tools\jdk-25'; $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:DB_URL = 'jdbc:postgresql://localhost:5432/dsdms'; $env:DB_USER = 'dsdms'; $env:DB_PASSWORD = 'dsdms'
 $env:DSDMS_COOKIE_SECURE = 'false'
 $env:DSDMS_ADMIN_USERNAME = 'admin'; $env:DSDMS_ADMIN_PASSWORD = 'Change-me-now-1'
 .\mvnw.cmd spring-boot:run
 ```
 
-Maven needs `JAVA_HOME` pointing at JDK 25. On a machine whose default Java is older, set it first,
-e.g. `export JAVA_HOME=/d/tools/jdk-25 PATH=/d/tools/jdk-25/bin:$PATH`.
+Maven needs `JAVA_HOME` pointing at JDK 25; change `D:\tools\jdk-25` to wherever JDK 25 is installed on your
+machine. The settings last only for that terminal. To set `JAVA_HOME` once for your Windows user instead (new
+terminals only; affects every tool that reads `JAVA_HOME`):
+`[Environment]::SetEnvironmentVariable('JAVA_HOME', 'D:\tools\jdk-25', 'User')`.
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
