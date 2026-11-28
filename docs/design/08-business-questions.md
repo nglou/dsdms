@@ -96,12 +96,12 @@ Where should database backups go, how often, and how long kept?
 *Default:* nightly dump to a mounted folder, keep 30 days; business copies it off-site.
 Answer: **Default accepted** (user, 2026-11-26, D22): nightly dump at 01:00 (`Asia/Manila`) to `./backups` on the server, kept 30 days; the business copies that folder off-site. Plus a manual dump before every upgrade.
 
-**Q-18 ☐ Login lockout and rate limiting.**
-Should repeated wrong passwords lock an account (or slow logins down)? A lockout stops guessing but lets anyone lock a colleague out, and the manager would have to unlock.
-*Default:* no lockout; every failed login is logged at WARN with the username and the remote address (never the password), so a manager or IT can look at the log.
-Answer:
-
 **Q-16 ☐ Will separate stock per depot be needed later?**
 v1 is decided as one stock pool (D5). Do they expect to need per-depot stock in future, and roughly when?
 *Default:* one pool; data-model path to add depots exists (03-data-model §9).
+Answer:
+
+**Q-18 ☐ Login lockout and rate limiting.**
+Should repeated wrong passwords lock an account (or slow logins down)? A lockout stops guessing but lets anyone lock a colleague out, and the manager would have to unlock.
+*Default:* no lockout; every failed login is logged at WARN with the username and the remote address (never the password), so a manager or IT can look at the log.
 Answer:

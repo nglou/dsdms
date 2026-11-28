@@ -9,7 +9,7 @@ _Last updated: 2026-11-28_
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
 | Business questions | ⏳ 18 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
-| M0 build | ⏸ **All 11 tasks built and reviewed** (2026-11-27). Paused before the final whole-branch review, fix wave and `v0.1.0` tag. | branch `m0-foundation` — see "M0 build progress" below |
+| M0 build | ⏸ **Built, final-reviewed and fixed** (2026-11-28). Waiting for the user's browser check, then tag `v0.1.0` and merge. | branch `m0-foundation` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs only (`2e50985`); `m0-foundation` = M0 work | — |
 
@@ -32,27 +32,26 @@ for the final whole-branch review.**
 | 9 | Users screen (S2) | ✅ reviewed | `c95a356..81e5ec2` |
 | 10 | Docker images and Compose stack | ✅ reviewed | `f534bd0..c49b324` |
 | 11 | Upgrade path proven | ✅ reviewed | `c49b324..52bda26` |
-| — | Final whole-branch review (Opus) → fix wave → tag `v0.1.0` | ⏳ next | — |
+| — | Final whole-branch review (Opus) → fix wave (Sonnet) → scoped re-review | ✅ done 2026-11-28 | `5f8f02d..8c43051` |
+| — | User browser check → tag `v0.1.0` → merge to `main` | ⏳ next | — |
 
-Tests at pause: backend `./mvnw verify` green — 9 unit + 58 integration tests (Testcontainers, PostgreSQL 18);
-frontend `npx ng test --watch=false` green — 62 tests (Vitest); `ng build` ok. Auth and user-management API flows
+Tests after the fix wave (2026-11-28): backend `./mvnw verify` green — 10 unit + 65 integration tests (Testcontainers, PostgreSQL 18);
+frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Auth and user-management API flows
 smoke-tested through the `ng serve` proxy against the live backend. Compose stack (Task 10) came up healthy; bash and
 PowerShell 5.1 smoke tests passed over HTTPS; session survived a backend restart; backup dump written. Image-level upgrade
-probe (Task 11) kept data. Images `dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` are built locally.
+probe (Task 11) kept data. Images `dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt after the fix wave; fresh `docker compose up -d` on an empty
+Docker (no volumes) came up healthy with the backup service on by default; bash and PowerShell 5.1 smoke tests passed;
+nginx returns `Cache-Control: no-cache` on app pages, 404 for missing assets, and the security headers.
 **Browser check not yet done (user):** follow `deploy/README.md`, open `https://localhost`, log in, change password,
-see the Users screen and footer `v0.1.0`, refresh after `docker compose restart backend`.
+see the Users screen and footer `v0.1.0`, refresh after `docker compose restart backend`. Also: create a user, sign in as
+them in another browser, use **Sign out** on the forced change-password page, then sign in as someone else (I1).
 
 ### To resume
 
-1. Say "resume the M0 build" (or "continue"). The controller re-invokes `superpowers:subagent-driven-development`
-   on the plan; its workspace is `.superpowers/sdd/2026-11-26-m0-foundation/` (local, git-excluded). All 11 tasks
-   have a `Task N: complete` line in the ledger — **do not re-dispatch any task**. The next step is the skill's
-   final review (`references/final-review.md`): one Opus reviewer over `2e50985..HEAD`, given the ledger's
-   `minor (deferred)` lines to triage → one fix wave (Sonnet) → tag `v0.1.0` → wrap-up items below.
-2. That workspace holds the detailed ledger (`progress.md`), the shared context every subagent reads
-   (`shared-context.md`), reviewer instructions, task briefs, reports and per-task reviews (`task-N-review.md`).
-   If it is lost, recover from this file, `git log m0-foundation`, and the plan — every finished task is committed.
-3. Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
+1. After the user's browser check: set the `0.1.0` date in `CHANGELOG.md`, tag `v0.1.0`, then merge `m0-foundation`
+   into `main` (user decides how: local merge or pull request). The SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/`
+   is deleted after the merge; its final review (`final-review.md`), fix report and re-review are summarised here.
+2. Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
    `frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
 
 ### How to run what exists
@@ -95,23 +94,26 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 - `number_sequence` is a counter table without audit columns (per `03-data-model.md` §8) — note to add to the
   data-model conventions at the docs sweep.
 
-### Open items for the final review / later
+### Final review outcome (2026-11-28)
 
-- ~57 minor findings are listed in the local ledger (`progress.md`, lines tagged `minor (deferred)`), for the Opus
-  final review to triage. Notable: request records' `toString()` includes plaintext passwords (nothing logs them);
-  `PasswordChangeRequiredFilter` would fail open if a servlet context path were ever set; editing a user who just
-  logged in can give a spurious 409 (`@Version` bumps on `lastLoginAt`); a failed non-401 logout leaves the UI
-  thinking the user is logged in; upgrade rollback (`pg_restore --clean`) leaves tables a newer migration added —
-  fix or document before M1's first real migration; `entrypoint-certs.sh` overwrites a half-mounted cert pair.
+- Opus whole-branch review: 0 Critical, 6 Important, 21 Minor; all 6 Important and 17 Minor fixed in one wave
+  (`5f8f02d..8c43051`), confirmed by a scoped re-review. Highlights: a Sign out on the forced change-password page and
+  login allowed while a change is pending; password change ends the user's other sessions (D25); nginx no-cache on
+  `index.html` and real 404s for missing assets; release built and shipped as `dsdms-<version>.tar` (no registry);
+  backups on by default via `COMPOSE_PROFILES=backup`; failed logins logged at WARN; M0 rules recorded in the design docs.
+- Deferred by ruling: bundling fonts/icons locally (M1; icons show as words on an offline LAN), rare session edge cases
+  (a manager editing their own roles is logged out without warning), Playwright flows (D26: before M1's first feature),
+  the Users page's fixed `+0800` display zone.
+- Before M1's first real migration: nothing left open from the review (rollback restore now drops and recreates the schema).
 - Not yet executed: the PowerShell upgrade/rollback commands in `deploy/README.md` (syntax reviewed only).
-- Recorded in the design docs (fix wave, 2026-11-28): Q-18 (login lockout, default none + WARN log), D25 (session
-  endings), D26 (Playwright flows deferred to before M1's first feature), the D24 amendment, the error-code catalogue
-  and `/auth/csrf` in 05-api.md, the username rule and `number_sequence` exemption in 03-data-model.md.
+- Recorded in the design docs: Q-18 (login lockout, default none + WARN log), D25 (session endings), D26 (Playwright
+  flows deferred), the D24 amendment, the error-code catalogue and `/auth/csrf` in 05-api.md, the username rule and
+  `number_sequence` exemption in 03-data-model.md.
 
 ## Key decisions so far
 
 - Milestone approach A: M0 Foundation → M1 Taking orders + price + inventory (incl. bare "Mark delivered") → M2 Delivery board → M3 Payments (with cutover date) → M4 Dashboard/reports. See `docs/design/07-milestones.md`.
-- Full decision log D1–D24: `docs/design/README.md` §7.
+- Full decision log D1–D26: `docs/design/README.md` §7.
 - M0 stack (D23): Java 25, Spring Boot 4.1.x (resolved 4.1.3), Angular 22.x, Node 24, PostgreSQL 18; base package `com.dsdms`.
 - Passwords and sessions (D24): min 8, ≤ 72 bytes, not the username, not on the bundled common-password list; 2 h inactivity logout.
 - Time zone: Philippines, `Asia/Manila` (D20). Q-01 otherwise still open (currency, decimals).
@@ -120,8 +122,7 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 
 ## Next steps
 
-1. **Finish M0:** final whole-branch review on Opus (over `2e50985..HEAD`, triaging the ~57 deferred minors in the ledger),
-   one fix wave, then tag `v0.1.0`. The user does the browser check (see above).
+1. **Finish M0:** the user does the browser check (see above); then tag `v0.1.0` and merge to `main`.
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
