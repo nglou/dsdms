@@ -35,24 +35,50 @@ for the final whole-branch review.**
 | — | Final whole-branch review (Opus) → fix wave (Sonnet) → scoped re-review | ✅ done 2026-11-28 | `5f8f02d..8c43051` |
 | — | User browser check → tag `v0.1.0` → merge to `main` | ⏳ next | — |
 
-Tests after the fix wave (2026-11-28): backend `./mvnw verify` green — 10 unit + 65 integration tests (Testcontainers, PostgreSQL 18);
-frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Auth and user-management API flows
-smoke-tested through the `ng serve` proxy against the live backend. Compose stack (Task 10) came up healthy; bash and
-PowerShell 5.1 smoke tests passed over HTTPS; session survived a backend restart; backup dump written. Image-level upgrade
-probe (Task 11) kept data. Images `dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt after the fix wave; fresh `docker compose up -d` on an empty
+Tests after the fix wave (2026-11-28): backend `./mvnw verify` green — 10 unit + 65 integration tests (Testcontainers,
+PostgreSQL 18); frontend `npx ng test --watch=false` green — 67 tests (Vitest); `ng build` ok. Images
+`dsdms-backend:0.1.0` and `dsdms-frontend:0.1.0` rebuilt from `8c43051`; a fresh `docker compose up -d` on an empty
 Docker (no volumes) came up healthy with the backup service on by default; bash and PowerShell 5.1 smoke tests passed;
-nginx returns `Cache-Control: no-cache` on app pages, 404 for missing assets, and the security headers.
-**Browser check not yet done (user):** follow `deploy/README.md`, open `https://localhost`, log in, change password,
-see the Users screen and footer `v0.1.0`, refresh after `docker compose restart backend`. Also: create a user, sign in as
-them in another browser, use **Sign out** on the forced change-password page, then sign in as someone else (I1).
+nginx returns `Cache-Control: no-cache` on app pages, 404 for missing assets, and the security headers. Earlier (Tasks
+10–11): session survived a backend restart, backup dump written, image-level upgrade probe kept data.
 
-### To resume
+### Browser check (next step — the user; may happen in a later session)
 
-1. After the user's browser check: set the `0.1.0` date in `CHANGELOG.md`, tag `v0.1.0`, then merge `m0-foundation`
-   into `main` (user decides how: local merge or pull request). The SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/`
-   is deleted after the merge; its final review (`final-review.md`), fix report and re-review are summarised here.
-2. Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
-   `frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
+State left on 2026-11-28: the Compose stack runs from `deploy/` (project `deploy`, volume `dsdms-pgdata`) with a local,
+git-ignored `deploy/.env` made from `.env.example` for testing. The admin login is `DSDMS_ADMIN_USERNAME` /
+`DSDMS_ADMIN_PASSWORD` in that file. The dev database (`dsdms-db`, volume `dsdms-dev-pgdata`) is separate and untouched.
+
+If the stack is not running: `cd deploy; docker compose up -d` (images `dsdms-*:0.1.0` must exist: `docker images`;
+if not, build them as in the root README "Building a release"). If `.env` is missing, copy `.env.example` and set the
+two passwords. To start the check from an empty database: `docker compose down`, `docker volume rm dsdms-pgdata`, `up -d`.
+
+Open `https://localhost` (accept the self-signed certificate warning), then:
+
+1. Sign in as the admin → forced to the change-password page → change it → home page; footer shows `v0.1.0`.
+2. **Users** screen: list, search, create a user, edit roles, reset a password.
+3. In a second browser (or private window) sign in as the new user → forced change-password page → **Sign out**
+   works → sign in as someone else in that browser (final-review I1).
+4. `docker compose restart backend` → refresh → still signed in.
+5. Sign out and sign in again → works on the first click (CSRF fix `082f27a`).
+
+If a step fails: debug it on `m0-foundation` (`superpowers:systematic-debugging`), add a test, run both test suites,
+rebuild the images, rerun the smoke tests, then repeat the check.
+
+### To resume (after the browser check passes)
+
+1. `CHANGELOG.md`: change `## 0.1.0 (unreleased)` to the release date; commit.
+2. Tag `v0.1.0` on `m0-foundation` (annotated tag).
+3. Ask the user how to merge `m0-foundation` into `main`: local merge or pull request (skill
+   `superpowers:finishing-a-development-branch`). Do not push or merge without that answer.
+4. Delete the SDD workspace `.superpowers/sdd/2026-11-26-m0-foundation/` (git-ignored scratch; this file and git
+   history are the record). Its decisions are already listed below under "Rulings made during the M0 build" and
+   "Final review outcome".
+5. Ask the user whether to stop the test stack (`cd deploy; docker compose down`) and remove its test volume
+   (`docker volume rm dsdms-pgdata`) and `deploy/.env`. Never remove `dsdms-dev-pgdata`.
+6. Update this file (M0 ✅, `main` contents) and the project memory; next is the M1 plan.
+
+Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
+`frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
 
 ### How to run what exists
 
@@ -122,12 +148,12 @@ them in another browser, use **Sign out** on the forced change-password page, th
 
 ## Next steps
 
-1. **Finish M0:** the user does the browser check (see above); then tag `v0.1.0` and merge to `main`.
+1. **Finish M0:** the user does the browser check ("Browser check" above); then "To resume" steps 1–6.
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
    - Record answers in that file, then update the affected design files and the decision log.
-3. **After M0 is built, reviewed and tagged `v0.1.0`:** user does the browser check; then write the M1 plan with `superpowers:writing-plans`.
+3. **After M0 is tagged `v0.1.0` and merged:** write the M1 plan with `superpowers:writing-plans` (include D26: 2–3 Playwright flows before M1's first feature).
 
 ## Notes for an agent picking this up
 
