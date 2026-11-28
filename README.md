@@ -4,15 +4,6 @@ Diesel Sales and Distribution Management System: Angular front end, Spring Boot 
 
 Design documents: [docs/design/README.md](docs/design/README.md). Current status: [docs/STATUS.md](docs/STATUS.md).
 
-## Development quick start
-
-Requirements: JDK 25, Node 24, Docker (Testcontainers starts PostgreSQL for the tests).
-
-```sh
-cd backend
-./mvnw verify    # unit tests, integration tests (*IT), package
-```
-
 ## Building a release
 
 Images are built on a development machine and moved to the server as one file; there is no registry. Replace `0.1.0`
@@ -130,6 +121,11 @@ Endpoints so far: `/api/v1/auth/{csrf,login,logout,me,change-password}` and `/ap
 
 To start over with an empty database (this deletes all local data): `docker rm -f dsdms-db`, then
 `docker volume rm dsdms-dev-pgdata`, and repeat step 1.
+
+**Run the tests** with `./mvnw verify` (PowerShell: `.\mvnw.cmd verify`) in `backend`, in a terminal where
+`JAVA_HOME` is set as in step 2. It runs the unit tests and the integration tests (`*IT`) and packages the jar. Docker
+must be running: Testcontainers starts its own PostgreSQL for the integration tests, so the `dsdms-db` container from
+step 1 is not needed.
 
 ## Running the front end
 
