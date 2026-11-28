@@ -13,6 +13,48 @@ cd backend
 ./mvnw verify    # unit tests, integration tests (*IT), package
 ```
 
+## Building a release
+
+Images are built on a development machine and moved to the server as one file; there is no registry. Replace `0.1.0`
+with the release version.
+
+Git Bash:
+
+```sh
+VERSION=0.1.0
+docker build -t dsdms-backend:$VERSION backend
+docker build -t dsdms-frontend:$VERSION frontend
+docker save -o dsdms-$VERSION.tar dsdms-backend:$VERSION dsdms-frontend:$VERSION
+```
+
+PowerShell:
+
+```powershell
+$v = '0.1.0'
+docker build -t dsdms-backend:$v backend
+docker build -t dsdms-frontend:$v frontend
+docker save -o dsdms-$v.tar dsdms-backend:$v dsdms-frontend:$v
+```
+
+Hand over `dsdms-<version>.tar` together with the `deploy/` folder. The operator loads it with
+`docker load -i dsdms-<version>.tar` (see [deploy/README.md](deploy/README.md)).
+
+Release checklist:
+
+1. Bump the version in all four places and check that they agree (this prints one line per place; all must show the
+   same version): `backend/pom.xml` (the project `<version>`), `frontend/package.json`,
+   `frontend/src/environments/version.ts` and `DSDMS_VERSION` in `deploy/.env.example`.
+
+   ```sh
+   grep -E '^    <version>' backend/pom.xml; grep -m1 '"version"' frontend/package.json;      grep VERSION frontend/src/environments/version.ts; grep DSDMS_VERSION deploy/.env.example
+   ```
+2. Write the CHANGELOG entry with its upgrade notes (template at the bottom of `CHANGELOG.md`) and set its date.
+3. Run `./mvnw verify` in `backend` and `npx ng test --watch=false` plus `npm run build` in `frontend`.
+4. Build and save the images as above.
+5. On a clean machine or folder: `docker load`, `docker compose up -d`, run the smoke test; for an upgrade, follow the
+   Upgrade section of `deploy/README.md` on a copy of real data.
+6. Tag the release (`v<version>`).
+
 ## Running the backend locally
 
 For development, run PostgreSQL in Docker and the API with Maven. To run the full stack as in production

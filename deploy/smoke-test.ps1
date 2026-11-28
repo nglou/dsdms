@@ -30,7 +30,7 @@ $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 try {
     $health = Invoke-WebRequest -Uri "$BaseUrl/actuator/health" -UseBasicParsing -WebSession $session -TimeoutSec 15
     $healthText = if ($health.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($health.Content) } else { [string]$health.Content }
-    if ($healthText -notmatch '"status"s*:s*"UP"') { Fail "health is not UP: $healthText" }
+    if ($healthText -notmatch '"status"\s*:\s*"UP"') { Fail "health is not UP: $healthText" }
     Write-Host 'OK: health UP'
 
     $csrf = Invoke-WebRequest -Uri "$BaseUrl/api/v1/auth/csrf" -UseBasicParsing -WebSession $session -TimeoutSec 15
@@ -47,6 +47,13 @@ try {
     $me = Invoke-WebRequest -Uri "$BaseUrl/api/v1/auth/me" -UseBasicParsing -WebSession $session -TimeoutSec 15
     if ($me.StatusCode -ne 200) { Fail "me returned $($me.StatusCode)" }
     Write-Host 'OK: me 200'
+
+    # Log out again so the test leaves no session behind (login replaced the CSRF token, so read it again).
+    $cookie = $session.Cookies.GetCookies([Uri]$BaseUrl) | Where-Object { $_.Name -eq 'XSRF-TOKEN' } | Select-Object -First 1
+    $logout = Invoke-WebRequest -Uri "$BaseUrl/api/v1/auth/logout" -Method Post -UseBasicParsing -WebSession $session `
+        -Headers @{ 'X-XSRF-TOKEN' = $cookie.Value } -TimeoutSec 15
+    if ($logout.StatusCode -ne 204) { Fail "logout returned $($logout.StatusCode)" }
+    Write-Host 'OK: logout 204'
 }
 catch {
     Fail $_.Exception.Message

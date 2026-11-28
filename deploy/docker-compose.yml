@@ -1,5 +1,13 @@
+# Rotate container logs so they cannot fill the disk.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
+    logging: *default-logging
     image: postgres:18
     restart: unless-stopped
     environment:
@@ -17,6 +25,7 @@ services:
       retries: 10
 
   backend:
+    logging: *default-logging
     image: dsdms-backend:${DSDMS_VERSION}
     restart: unless-stopped
     depends_on:
@@ -33,6 +42,7 @@ services:
       DSDMS_ADMIN_PASSWORD: ${DSDMS_ADMIN_PASSWORD:-}
 
   frontend:
+    logging: *default-logging
     image: dsdms-frontend:${DSDMS_VERSION}
     restart: unless-stopped
     depends_on:
@@ -45,6 +55,7 @@ services:
       - ./certs:/etc/nginx/certs
 
   backup:
+    logging: *default-logging
     image: postgres:18
     profiles: ["backup"]
     restart: unless-stopped

@@ -18,7 +18,9 @@ TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' "$JAR" | tail -n1)
 [ -n "$TOKEN" ] || fail "no XSRF-TOKEN cookie"
 echo "OK: csrf cookie"
 
-body=$(printf '{"username":"%s","password":"%s"}' "$USER_NAME" "$PASS")
+# JSON-escape backslashes and double quotes so any password can be sent.
+json_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+body=$(printf '{"username":"%s","password":"%s"}' "$(json_escape "$USER_NAME")" "$(json_escape "$PASS")")
 code=$(curl -ksS --max-time 15 -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" \
   -H "X-XSRF-TOKEN: $TOKEN" -H 'Content-Type: application/json' -d "$body" "$BASE/api/v1/auth/login") || fail "login request failed"
 [ "$code" = "200" ] || fail "login returned $code"
@@ -27,4 +29,11 @@ echo "OK: login 200"
 code=$(curl -ksS --max-time 15 -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" "$BASE/api/v1/auth/me") || fail "me request failed"
 [ "$code" = "200" ] || fail "me returned $code"
 echo "OK: me 200"
+
+# Log out again so the test leaves no session behind (login replaced the CSRF token, so read it again).
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' "$JAR" | tail -n1)
+code=$(curl -ksS --max-time 15 -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" -X POST \
+  -H "X-XSRF-TOKEN: $TOKEN" "$BASE/api/v1/auth/logout") || fail "logout request failed"
+[ "$code" = "204" ] || fail "logout returned $code"
+echo "OK: logout 204"
 echo "SMOKE TEST PASSED"
