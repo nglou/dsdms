@@ -6,7 +6,7 @@ Design documents: [docs/design/README.md](docs/design/README.md). Current status
 
 ## Development quick start
 
-Requirements: JDK 25, Docker (Testcontainers starts PostgreSQL for the tests).
+Requirements: JDK 25, Node 24, Docker (Testcontainers starts PostgreSQL for the tests).
 
 ```sh
 cd backend
@@ -84,11 +84,28 @@ To start over with an empty database: `docker rm -f dsdms-db` and repeat step 1.
 
 ## Running the front end
 
-Needs the backend running (see the section above).
+Needs the backend running (see the section above) and Node 24 (`^24.15.0`). `frontend/.npmrc` sets
+`engine-strict=true`, so `npm ci` refuses to run on any other Node version.
 
-```
+Git Bash:
+
+```sh
 cd frontend
+export PATH=/d/PortableApps/node-v24.22.3-win-x64:$PATH
 npm ci
 npm start        # http://localhost:4200, proxies /api to localhost:8080
 npx ng test --watch=false
 ```
+
+PowerShell:
+
+```powershell
+cd frontend
+$env:Path = "D:\PortableApps\node-v24.22.3-win-x64;$env:Path"
+npm ci
+npm start        # http://localhost:4200, proxies /api to localhost:8080
+npx ng test --watch=false
+```
+
+Change `D:\PortableApps\node-v24.22.3-win-x64` to wherever Node 24 is installed on your machine; check with
+`node -v`. The setting lasts only for that terminal.

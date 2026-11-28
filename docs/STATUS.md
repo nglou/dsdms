@@ -52,7 +52,8 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 2. That workspace holds the detailed ledger (`progress.md`), the shared context every subagent reads
    (`shared-context.md`), reviewer instructions, task briefs, reports and per-task reviews (`task-N-review.md`).
    If it is lost, recover from this file, `git log m0-foundation`, and the plan — every finished task is committed.
-3. Node: Angular 22 accepts the local Node 22.23 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`); no portable Node needed.
+3. Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` with `engine-strict=true` in
+   `frontend/.npmrc`, so npm refuses other versions. Portable Node 24 is at `D:\PortableApps\node-v24.22.3-win-x64`.
 
 ### How to run what exists
 
@@ -65,7 +66,9 @@ see the Users screen and footer `v0.1.0`, refresh after `docker compose restart 
 - **JDK 25** portable at `D:\tools\jdk-25` (Temurin 25.0.5.1). System Java is 8 — never use it. Prefix Java/Maven
   commands with `export JAVA_HOME=/d/tools/jdk-25 PATH=/d/tools/jdk-25/bin:$PATH;` (Git Bash). Maven via `./mvnw`.
 - **Docker Desktop running** (backend tests use Testcontainers; Task 10 builds images).
-- Node 22.23 / npm 10.9 installed (accepted by Angular 22); Docker images build with `node:24-alpine`.
+- **Node 24.22.3 / npm 11.19.1** portable at `D:\PortableApps\node-v24.22.3-win-x64`. The Node on PATH is 22.23 (and
+  18.20 is also installed) — npm refuses both. Prefix front-end commands with
+  `export PATH=/d/PortableApps/node-v24.22.3-win-x64:$PATH;` (Git Bash). Docker images build with `node:24-alpine`.
 - git `core.autocrlf=true`; `.gitattributes` keeps `*.sh` and `mvnw` on LF.
 
 ### Rulings made during the M0 build (beyond the plan)
