@@ -10,9 +10,40 @@ _Last updated: 2026-11-29_
 | Business questions | ⏳ 18 total; Q-01, Q-02, Q-07, Q-08, Q-11, Q-15 answered; Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
-| M1 plan | 📝 Written 2026-11-29, **awaiting the user's review** (16 tasks; Task 15 CSV import optional) | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
+| M1 plan | ✅ Approved by the user 2026-11-29 (16 tasks; Task 15 CSV import optional) | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
+| M1 build | 🔨 **In progress**: Tasks 1–2 of 16 done and reviewed; **Task 3 next** (paused 2026-11-29 at the user's request) | branch `m1-orders` (pushed) — see "M1 build progress" below |
 | M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
+
+## M1 build progress
+
+Executed subagent-driven (skill `superpowers:subagent-driven-development`), same model split as M0 (CLAUDE.md):
+Sonnet implementers and per-task reviewers, Opus final whole-branch review. **The branch `m1-orders` is pushed to
+`origin` after every task that passes its review** (user, 2026-11-29); release still squash-merges to `main` and tags
+`v0.2.0` after the final review and the user's browser check.
+
+The SDD ledger (task-by-task record, rulings, parked minor findings, local dev credentials) is
+`.superpowers/sdd/2026-11-29-m1-orders-price-inventory/progress.md` (git-ignored, local only). To resume: read it,
+then dispatch Task 3 from the plan.
+
+| # | Task | State | Commits |
+|---|---|---|---|
+| 1 | Bundle fonts and icons; reload old tabs after an upgrade | ✅ reviewed | `644d682..4022dab` |
+| 2 | Playwright end-to-end flows (D26) | ✅ reviewed | `4022dab..d8cae6c` |
+| 3–16 | Prices, customers, stock, orders, dashboard, audit, CSV import, release prep | ⏳ not started | — |
+
+Results so far: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
+against the dev server (`E2E_BASE_URL=http://localhost:4200`). Backend untouched so far (M0's 76 tests).
+
+Parked minor findings for the final review: `chunk-reload.ts` doesn't guard against blocked `sessionStorage`;
+e2e "new user appears" assumes the user is on the first page of 50 (test users accumulate — search instead); no
+assertion that a chunk was actually 404'd in the stale-tab flow; `roles` typed `string[]` in `e2e/support.ts`;
+`e2e/` is not type-checked.
+
+Local dev state (2026-11-29): Docker container `dsdms-db` (volume `dsdms-dev-pgdata`) exists, **stopped**; start it
+with `docker start dsdms-db`. Its bootstrap `admin` password was changed for the e2e runs (value in the SDD ledger,
+not in git); it holds a few `e2e-*` test users. Docker Desktop was not running at session start; start it before
+backend tests or the dev stack.
 
 ## M0 build progress
 
@@ -142,7 +173,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults, with the customer CSV import as a droppable last task.
    - Record answers in that file, then update the affected design files and the decision log.
-3. **Next:** user reviews the M1 plan; then execute it on branch `m1-orders` (subagent-driven: Sonnet implementers and task reviewers, Opus final review).
+3. **Next:** continue the M1 build at **Task 3** (base prices backend) on branch `m1-orders`; see "M1 build progress".
 
 ## Notes for an agent picking this up
 
