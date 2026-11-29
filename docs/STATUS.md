@@ -10,7 +10,8 @@ _Last updated: 2026-11-29_
 | Business questions | ⏳ 18 total; Q-01, Q-02, Q-07, Q-08, Q-11, Q-15 answered; Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
-| M1–M4 plans | ⛔ Not written; **M1 plan is next** | written one milestone at a time, after the previous one is built |
+| M1 plan | 📝 Written 2026-11-29, **awaiting the user's review** (16 tasks; Task 15 CSV import optional) | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
+| M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
 ## M0 build progress
@@ -141,7 +142,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults, with the customer CSV import as a droppable last task.
    - Record answers in that file, then update the affected design files and the decision log.
-3. **Next:** write the M1 plan with `superpowers:writing-plans` (include D26: 2–3 Playwright flows before M1's first feature).
+3. **Next:** user reviews the M1 plan; then execute it on branch `m1-orders` (subagent-driven: Sonnet implementers and task reviewers, Opus final review).
 
 ## Notes for an agent picking this up
 
