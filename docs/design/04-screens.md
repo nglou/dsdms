@@ -45,7 +45,7 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 │ ALERTS         1 stock adjustment today · 0 voided payments           │
 └───────────────────────────────────────────────────────────────────────┘
 ```
-Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Currency symbol depends on **[Q-01]**.
+Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Money is shown in Philippine pesos with the ₱ symbol (Q-01, D28).
 
 ## S4 Base price calendar
 

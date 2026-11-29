@@ -78,7 +78,7 @@ The screen shows live: **available stock** and **quoted unit price** (today's ba
 An order number is assigned when the order is first saved (format in `03-data-model.md`).
 
 ### 3.2 New customers
-Sales can create a customer inline: name, contact person, phone, email, office address, at least one delivery address, default payment terms. A new customer gets a price adjustment of 0 unless Management sets one. **[Q-07]** whether Sales may set adjustments.
+Sales can create a customer inline: name, contact person, phone, email, office address, at least one delivery address, default payment terms. A new customer gets a price adjustment of 0 unless Management sets one. Only Management sets or changes adjustments (Q-07, D29).
 
 ### 3.3 Confirmed — price and stock locked
 On confirm, in one database transaction:
@@ -119,11 +119,11 @@ Allowed from NEW or CONFIRMED while not DELIVERED. Requires a reason. If CONFIRM
 ## 4. Pricing
 
 - **Base price**: one price per litre per calendar date, set by Management. Future dates can be set in advance.
-- **Customer adjustment**: a signed amount per litre (e.g. −0.50, +0.25). **[Q-08]** whether some customers need a percentage or a fixed price instead.
+- **Customer adjustment**: a signed amount per litre (e.g. −0.50, +0.25). This is the only form of preferential pricing: no percentage, contract or volume pricing (Q-08, D29).
 - **Unit price** = base price of the confirmation date + customer adjustment, locked at confirmation.
-- Editing a base price for a date that already has confirmed orders is allowed (logged), and does **not** change those orders. **[Q-02]** whether mid-day changes should be allowed at all.
+- Editing a base price for a date that already has confirmed orders, including today mid-day, is allowed (logged), and does **not** change those orders (Q-02, D29).
 - No base price for today → dashboard shows a red banner; Sales cannot confirm.
-- Precision (builder's call, pending **[Q-01]**): prices stored to 4 decimals, money to 2 decimals, quantity in whole litres. Rounding: `total = round_half_up(unit_price × quantity, 2)`.
+- Currency and precision (Q-01, D28): Philippine peso (PHP, shown as ₱); prices per litre stored to 4 decimals, money to 2 decimals, quantity in whole litres. Rounding: `total = round_half_up(unit_price × quantity, 2)`.
 
 ## 5. Payment terms and when an order is "collectible"
 

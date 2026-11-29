@@ -8,31 +8,31 @@ Status key: ☐ open · ◐ partly answered · ☑ answered
 
 ## Batch A — Owner / Management (needed before M1)
 
-**Q-01 ◐ Currency and number formats.** (time zone answered)
+**Q-01 ☑ Currency and number formats.**
 Which currency and symbol? Is the base price quoted per litre? How many decimals do they quote prices to?
 *Default:* local currency, 2 decimals for money, 4 for price per litre, whole litres.
 *Affects:* data model precision, all screens.
-Answer: Time zone = **Philippines, `Asia/Manila` (UTC+8, no daylight saving)**, set by the user on 2026-11-26 (D20). Currency, price unit and decimals still open.
+Answer: Time zone = **Philippines, `Asia/Manila` (UTC+8, no daylight saving)**, set by the user on 2026-11-26 (D20). Currency = **Philippine peso (PHP, ₱)**; base price quoted **per litre**; **2 decimals for money, 4 for price per litre, whole litres** (user, 2026-11-29, D28).
 
-**Q-02 ☐ Changing today's base price after orders are confirmed.**
+**Q-02 ☑ Changing today's base price after orders are confirmed.**
 Can the owner change today's price mid-day (e.g. supplier price change)? If so, do already-confirmed orders keep their price?
 *Default:* allowed and logged; confirmed orders keep their locked price.
-Answer:
+Answer: **Default accepted** (user, 2026-11-29, D29): mid-day changes allowed and logged; confirmed orders keep their locked price.
 
 **Q-03 ☐ Orders left in New at end of day.**
 What happens to orders entered but not confirmed by close of business? Cancel automatically, keep them, or re-price next day?
 *Default:* stay NEW; if confirmed later, priced at the confirmation day's base price.
-Answer:
+Answer: Left open by the user on 2026-11-29; M1 builds to the default.
 
-**Q-07 ☐ Who sets a customer's price adjustment?**
+**Q-07 ☑ Who sets a customer's price adjustment?**
 Can Sales set or change it, or only Management?
 *Default:* Management only; new customers start at 0.
-Answer:
+Answer: **Management only**; new customers start at 0 (user, 2026-11-29, D29).
 
-**Q-08 ☐ Form of preferential pricing.**
+**Q-08 ☑ Form of preferential pricing.**
 Is it always base ± a fixed amount per litre? Any customers on a percentage, a fixed contract price, or volume-based discounts?
 *Default:* fixed amount per litre only.
-Answer:
+Answer: **Default accepted** (user, 2026-11-29, D29): a fixed signed amount per litre only; no percentage, contract or volume pricing.
 
 **Q-13 ☐ Dashboard contents (for M4).**
 What does the owner want to see every morning besides the price? (sales volume, stock, receivables ageing, top customers, …)
@@ -68,17 +68,17 @@ Should delivery be blocked, or just warned?
 *Default:* warning only.
 Answer:
 
-**Q-11 ☐ What to record when fuel is received.**
+**Q-11 ☑ What to record when fuel is received.**
 Just litres and a delivery note number, or also supplier and cost per litre?
 *Default:* litres, reference, notes.
-Answer:
+Answer: **Default accepted** (user, 2026-11-29, D30): litres and a reference (e.g. the supplier's delivery note number), plus optional free-text notes. No supplier or cost per litre.
 
 ## Batch D — IT / setup (Q-14, Q-17 before M0 release; Q-12 before M1; Q-16 any time)
 
 **Q-12 ☐ Bringing data over from Excel.**
 Import existing customers (and delivery addresses)? Open orders and unpaid balances at go-live?
 *Default:* customer import via CSV in M1; opening balances in M3 if needed.
-Answer:
+Answer: Left open by the user on 2026-11-29, who noted the import **may turn out unnecessary**. M1 keeps the customer CSV import as a separate, last task that can be dropped without touching the rest.
 
 **Q-14 ◐ Where will it run?** (location and remote access answered; OS open)
 Office server, cloud VM, or other? Access from outside the office needed? Who provides the HTTPS certificate / domain?

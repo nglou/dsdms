@@ -157,7 +157,7 @@ Constraints worth enforcing in the database:
 
 Rules: `committed ≥ 0`; COMMIT refused if it would make committed > on hand (cannot promise what isn't there); RECEIPT and ADJUSTMENT may not take on hand below 0. DELIVERY is always accepted, even if on hand goes below 0, because the fuel has physically left; negative on hand, or on hand < committed, is flagged on the dashboard as "recount needed". No database CHECK on `on_hand ≥ 0` for that reason.
 
-Optional fields if the business wants them (**[Q-11]**): supplier, unit cost on RECEIPT.
+A RECEIPT records litres, a reference and optional notes only; no supplier or unit cost (Q-11, D30). Either can be added later by a migration; earlier receipts would have them empty.
 
 ## 8. Trucks, drivers, audit
 
@@ -178,6 +178,6 @@ One Flyway migration plus service changes; no data loss.
 
 ## 10. Data import from Excel
 
-Whether existing customers (and open orders / balances) are imported is **[Q-12]**. If yes: a one-off CSV import for customers + delivery addresses in M1, and opening balances in M3.
+Whether existing customers (and open orders / balances) are imported is **[Q-12]** (open; the user expects it may be unnecessary). If yes: a one-off CSV import for customers + delivery addresses in M1, and opening balances in M3.
 
 Opening balances (builder's call): stored as `sales_order` rows with `order_type = OPENING_BALANCE` (normal orders are `order_type = STANDARD`). They carry `total_amount` and a `payment_due_date` only; quantity, price and stock rules don't apply (CHECK constraints are conditional on `order_type`); `delivery_status = DELIVERED`, no stock movement. This lets the normal payment-allocation screens settle them.

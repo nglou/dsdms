@@ -1,13 +1,13 @@
 # DSDMS — Project Status
 
-_Last updated: 2026-11-28_
+_Last updated: 2026-11-29_
 
 ## Where things stand
 
 | Phase | State | Location |
 |---|---|---|
 | Design (all milestones) | ✅ Approved 2026-11-26 | `docs/design/` (start at `docs/design/README.md`) |
-| Business questions | ⏳ 18 total; Q-15 answered; Q-01, Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
+| Business questions | ⏳ 18 total; Q-01, Q-02, Q-07, Q-08, Q-11, Q-15 answered; Q-14 partly answered; rest open | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
 | M1–M4 plans | ⛔ Not written; **M1 plan is next** | written one milestone at a time, after the previous one is built |
@@ -128,7 +128,9 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Full decision log D1–D27: `docs/design/README.md` §7.
 - M0 stack (D23): Java 25, Spring Boot 4.1.x (resolved 4.1.3), Angular 22.x, Node 24, PostgreSQL 18; base package `com.dsdms`.
 - Passwords and sessions (D24): min 8, ≤ 72 bytes, not the username, not on the bundled common-password list; 2 h inactivity logout.
-- Time zone: Philippines, `Asia/Manila` (D20). Q-01 otherwise still open (currency, decimals).
+- Time zone: Philippines, `Asia/Manila` (D20). Currency PHP (₱); money 2 decimals, price per litre 4, whole litres (D28).
+- Pricing (D29): base price editable any time (logged), confirmed orders keep their price; adjustments Management-only; fixed per-litre adjustments only.
+- Fuel receipts (D30): litres, reference, optional notes; no supplier or cost.
 - Hosting (D21): office server, OS Linux or Windows not yet decided (Q-17), so install must work on both; remote access via VPN (Tailscale or similar), mainly Management.
 - Backups (D22): nightly 01:00 dump to `./backups`, kept 30 days, business copies off-site.
 
@@ -137,7 +139,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 1. **M0 is done** (`v0.1.0`).
 2. **User → business:** take the question batches in `docs/design/08-business-questions.md` to the business. Answers needed first:
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
-   - Before M1: Batch A (Q-01, Q-02, Q-03, Q-07, Q-08), Q-11, Q-12
+   - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults, with the customer CSV import as a droppable last task.
    - Record answers in that file, then update the affected design files and the decision log.
 3. **Next:** write the M1 plan with `superpowers:writing-plans` (include D26: 2–3 Playwright flows before M1's first feature).
 
@@ -146,5 +148,5 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Read in this order: this file → `docs/design/README.md` → the design file(s) for the milestone at hand → the milestone's plan.
 - Don't block on open business questions. Each has a stated default; build to the default and keep the code easy to change there.
 - New questions for the business go into `08-business-questions.md` in the right batch, with a default. Don't scatter them in other files.
-- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D28).
+- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D31).
 - Update this file whenever a phase changes state.

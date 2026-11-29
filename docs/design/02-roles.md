@@ -8,7 +8,7 @@ A user can hold several roles. Permissions are the union of their roles. **Manag
 | Set / edit base price | | | | | ✓ |
 | View base price | ✓ | ✓ | ✓ | ✓ | ✓ |
 | View / create / edit customers | ✓ | view | view | | ✓ |
-| Set customer price adjustment | [Q-07] | | | | ✓ |
+| Set customer price adjustment | | | | | ✓ |
 | Create / edit NEW orders | ✓ | | | | ✓ |
 | Confirm order | ✓ | | | | ✓ |
 | Cancel order | ✓ | | | | ✓ |
