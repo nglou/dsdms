@@ -9,7 +9,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "pretest": "node scripts/write-version.mjs",
-    "test": "ng test"
+    "test": "ng test",
+    "e2e": "playwright test"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -34,6 +35,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
