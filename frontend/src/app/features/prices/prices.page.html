@@ -1,5 +1,5 @@
 <div class="toolbar">
-  <h1>Base price</h1>
+  <h1>{{ canEdit ? 'Base price and cost' : 'Base price' }}</h1>
   @if (canEdit) {
     <button mat-flat-button type="button" (click)="change()">Change price</button>
   }
@@ -40,6 +40,10 @@
       }
     </div>
   }
+}
+
+@if (canEdit) {
+  <app-cost-panel [basePrice]="current()?.basePrice ?? null" />
 }
 
 <h2>Changes</h2>

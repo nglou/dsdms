@@ -64,4 +64,33 @@ describe('PricesApi', () => {
     expect(d.request.params.get('version')).toBe('2');
     d.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('review is null on 204 and the review otherwise', () => {
+    let got: unknown = 'unset';
+    api.review().subscribe((r) => (got = r));
+    ctrl.expectOne('/api/v1/prices/review').flush(null, { status: 204, statusText: 'No Content' });
+    expect(got).toBeNull();
+
+    api.review().subscribe((r) => (got = r));
+    ctrl.expectOne('/api/v1/prices/review').flush({ id: 3 });
+    expect(got).toEqual({ id: 3 });
+  });
+
+  it('keep posts to review/keep', () => {
+    api.keep().subscribe();
+    const r = ctrl.expectOne('/api/v1/prices/review/keep');
+    expect(r.request.method).toBe('POST');
+    r.flush({ id: 3 });
+  });
+
+  it('tolerance reads and writes with the version', () => {
+    api.tolerance().subscribe();
+    ctrl.expectOne('/api/v1/settings/oversell-tolerance').flush({ litres: 0, version: 0 });
+
+    api.setTolerance(500, 4).subscribe();
+    const r = ctrl.expectOne('/api/v1/settings/oversell-tolerance');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ litres: 500, version: 4 });
+    r.flush({ litres: 500, version: 5 });
+  });
 });

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +16,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { addDays, daysBetween, formatPrice, manilaToday } from '../../shared/format';
 import { HintComponent } from '../../shared/hint.component';
 import { ManilaDatePipe } from '../../shared/manila-date.pipe';
+import { CostPanelComponent } from './cost-panel.component';
 import { PriceChangeDialogComponent } from './price-change-dialog.component';
 import { PriceResponse, PricesApi } from './prices.api';
 
@@ -31,6 +32,7 @@ const MAX_DAYS = 92;
     MatInputModule,
     MatTableModule,
     HintComponent,
+    CostPanelComponent,
     ManilaDatePipe,
   ],
   templateUrl: './prices.page.html',
@@ -41,6 +43,7 @@ export class PricesPage {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly reload$ = new Subject<void>();
+  private readonly costPanel = viewChild(CostPanelComponent);
   private readonly today = manilaToday();
 
   protected readonly canEdit = inject(AuthService).hasRole('MANAGEMENT');
@@ -150,6 +153,8 @@ export class PricesPage {
         if (message) {
           this.snackBar.open(message, 'Dismiss', { duration: 4000 });
           this.reload$.next();
+          // An effective-now change closes the open review on the server.
+          this.costPanel()?.reload();
         }
       });
   }

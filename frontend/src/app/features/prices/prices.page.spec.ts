@@ -29,7 +29,21 @@ describe('PricesPage', () => {
   let fixture: ComponentFixture<PricesPage>;
   let ctrl: HttpTestingController;
 
+  let panelPending = false;
+
+  /** The cost panel's first load (Management only). */
+  function flushPanel() {
+    ctrl.expectOne('/api/v1/prices/review').flush(null, { status: 204, statusText: 'No Content' });
+    ctrl.expectOne('/api/v1/stock').flush({ avgCost: 58.0714, priceReviewOpen: false });
+    ctrl
+      .expectOne((r) => r.url === '/api/v1/stock/movements')
+      .flush({ content: [], totalElements: 0, number: 0, size: 50 });
+    ctrl.expectOne('/api/v1/settings/oversell-tolerance').flush({ litres: 0, version: 0 });
+    panelPending = false;
+  }
+
   async function setup(manager: boolean) {
+    panelPending = manager;
     TestBed.configureTestingModule({
       imports: [PricesPage],
       providers: [
@@ -60,6 +74,9 @@ describe('PricesPage', () => {
     expect(list.request.params.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(list.request.params.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     list.flush(opts.list ?? []);
+    if (panelPending) {
+      flushPanel();
+    }
   }
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -178,6 +195,35 @@ describe('PricesPage', () => {
         { status: 409, statusText: 'Conflict' },
       );
     expect(snack).toHaveBeenCalledWith('That change is already in force.', 'Dismiss', expect.anything());
+    flush({ current: price({ inForce: true }) });
+  });
+
+  it('managerSeesCostPanelAndSalesDoesNot', async () => {
+    await setup(true);
+    flush({ current: price({ basePrice: 62.5, inForce: true }) });
+    await fixture.whenStable();
+    expect(el().querySelector('app-cost-panel section')).toBeTruthy();
+    expect(el().textContent).toContain('4.4286');
+    TestBed.resetTestingModule();
+
+    await setup(false);
+    flush({ current: price({ inForce: true }) });
+    await fixture.whenStable();
+    expect(el().querySelector('app-cost-panel')).toBeNull();
+    expect(el().querySelector('h1')!.textContent).toBe('Base price');
+  });
+
+  it('reloadsCostPanelAfterPriceChange', async () => {
+    await setup(true);
+    flush({ current: price({ inForce: true }) });
+    await fixture.whenStable();
+    open.mockReturnValue({ afterClosed: () => of('Price changed.') });
+    button('Change price')!.click();
+    ctrl.expectOne('/api/v1/prices/review').flush(null, { status: 204, statusText: 'No Content' });
+    ctrl.expectOne('/api/v1/stock').flush({ avgCost: 58.0714, priceReviewOpen: false });
+    ctrl
+      .expectOne((r) => r.url === '/api/v1/stock/movements')
+      .flush({ content: [], totalElements: 0, number: 0, size: 50 });
     flush({ current: price({ inForce: true }) });
   });
 

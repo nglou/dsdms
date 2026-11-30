@@ -1,0 +1,109 @@
+@if (manager) {
+  <section class="cost-panel" aria-label="Cost and price review">
+    @if (review(); as r) {
+      <div class="banner" role="status">
+        <strong>Fuel received {{ manila(r.openedAt) }} ({{ r.receiptReference }}). Review the base price.</strong>
+        @if (r.uncostedLitres > 0) {
+          <p>
+            {{ litres(r.uncostedLitres) }} already in stock had no cost and were valued at this receipt's
+            cost. Use Set average cost (Inventory screen) if that is wrong.
+          </p>
+        }
+        <app-hint>
+          Fuel received: review the price. Until you do, Sales can sell only the litres that were in stock
+          before at the current price.
+        </app-hint>
+        <button mat-stroked-button type="button" [disabled]="keeping()" (click)="keep()">
+          Keep current price
+        </button>
+        @if (keepError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+      </div>
+    } @else if (keepError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    @if (loaded()) {
+      <dl class="figures">
+        <div>
+          <dt>Average cost</dt>
+          <dd>
+            {{ price(stock()?.avgCost ?? null) }}
+            @if (review(); as r) {
+              <span class="was">was {{ price(r.avgCostBefore) }}</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Base price</dt>
+          <dd>{{ price(basePrice()) }}</dd>
+        </div>
+        <div>
+          <dt>Margin per litre</dt>
+          <dd>{{ price(margin()) }}</dd>
+        </div>
+        @if (review(); as r) {
+          <div>
+            <dt>Old-price litres left</dt>
+            <dd>{{ litres(r.oldPriceLitresRemaining) }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    <form class="tolerance" (submit)="$event.preventDefault(); saveTolerance()">
+      <mat-form-field>
+        <mat-label>Oversell tolerance (litres)</mat-label>
+        <input matInput type="number" name="tolerance" min="0" max="1000000" [formControl]="tolerance" />
+        @if (tolerance.invalid) {
+          <mat-error>Enter whole litres from 0 to 1,000,000.</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="saving() || tolerance.invalid">Save</button>
+      @if (toleranceMessage(); as message) {
+        <span role="status">{{ message }}</span>
+      }
+      @if (toleranceError(); as message) {
+        <span class="error" role="alert">{{ message }}</span>
+      }
+    </form>
+
+    <h2>Cost history</h2>
+    <table mat-table [dataSource]="history()" class="table">
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef>Date</th>
+        <td mat-cell *matCellDef="let m">{{ m.createdAt | manilaDate }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Type</th>
+        <td mat-cell *matCellDef="let m">{{ typeLabel(m) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="litres">
+        <th mat-header-cell *matHeaderCellDef>Litres</th>
+        <td mat-cell *matCellDef="let m">{{ m.type === 'RECEIPT' ? litres(m.onHandDelta) : '' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="landedCost">
+        <th mat-header-cell *matHeaderCellDef>Landed cost</th>
+        <td mat-cell *matCellDef="let m">{{ m.landedCost === null ? '' : price(m.landedCost) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="avgCostAfter">
+        <th mat-header-cell *matHeaderCellDef>Average after</th>
+        <td mat-cell *matCellDef="let m">{{ price(m.avgCostAfter) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="note">
+        <th mat-header-cell *matHeaderCellDef>Reference / reason</th>
+        <td mat-cell *matCellDef="let m">{{ m.reference || m.reason }}</td>
+      </ng-container>
+      <ng-container matColumnDef="by">
+        <th mat-header-cell *matHeaderCellDef>By</th>
+        <td mat-cell *matCellDef="let m">{{ m.createdByName }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty" [attr.colspan]="columns.length">No receipts or cost resets yet.</td>
+      </tr>
+    </table>
+  </section>
+}

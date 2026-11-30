@@ -25,6 +25,9 @@ const INLINE_CODES = [
   'INVALID_ADJUSTMENT',
   'NEGATIVE_STOCK',
   'INVALID_RECEIPT',
+  // Shown inline by the price cost panel.
+  'NO_PRICE_REVIEW',
+  'NO_BASE_PRICE',
   // The prices screen turns this 404 into its empty state.
   'PRICE_NOT_FOUND',
 ];

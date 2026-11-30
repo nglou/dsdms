@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
 
 const API = '/api/v1/prices';
+const TOLERANCE = '/api/v1/settings/oversell-tolerance';
 
 export interface PriceResponse {
   id: number;
@@ -14,6 +15,27 @@ export interface PriceResponse {
   scheduled: boolean;
   createdAt: string;
   createdByName: string;
+  version: number;
+}
+
+/** Open review of the base price after fuel arrived (MANAGEMENT only). */
+export interface PriceReviewResponse {
+  id: number;
+  /** ISO instant, UTC. */
+  openedAt: string;
+  receiptReference: string;
+  avgCostBefore: number | null;
+  avgCostNow: number | null;
+  basePriceAtOpen: number | null;
+  basePriceNow: number | null;
+  marginNow: number | null;
+  oldPriceLitresStart: number;
+  oldPriceLitresRemaining: number;
+  uncostedLitres: number;
+}
+
+export interface Tolerance {
+  litres: number;
   version: number;
 }
 
@@ -67,5 +89,23 @@ export class PricesApi {
     return this.http.delete<void>(`${API}/${id}`, {
       params: new HttpParams().set('version', version),
     });
+  }
+
+  /** The open price review, or null (204) when none is open. MANAGEMENT only. */
+  review(): Observable<PriceReviewResponse | null> {
+    return this.http.get<PriceReviewResponse | null>(`${API}/review`);
+  }
+
+  /** Keeps the current price and closes the open review. */
+  keep(): Observable<PriceReviewResponse> {
+    return this.http.post<PriceReviewResponse>(`${API}/review/keep`, null);
+  }
+
+  tolerance(): Observable<Tolerance> {
+    return this.http.get<Tolerance>(TOLERANCE);
+  }
+
+  setTolerance(litres: number, version: number): Observable<Tolerance> {
+    return this.http.put<Tolerance>(TOLERANCE, { litres, version });
   }
 }
