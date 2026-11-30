@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -9,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, merge, startWith, switchMap, forkJoin } from 'rxjs';
+import { Problem } from '../../core/models';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { addDays, daysBetween, formatPrice, manilaToday } from '../../shared/format';
@@ -122,9 +124,19 @@ export class PricesPage {
       .afterClosed()
       .subscribe((ok) => {
         if (ok) {
-          this.api.delete(price.id, price.version).subscribe(() => {
-            this.snackBar.open('Scheduled change deleted.', 'Dismiss', { duration: 4000 });
-            this.reload$.next();
+          this.api.delete(price.id, price.version).subscribe({
+            next: () => {
+              this.snackBar.open('Scheduled change deleted.', 'Dismiss', { duration: 4000 });
+              this.reload$.next();
+            },
+            error: (e: HttpErrorResponse) => {
+              // These codes are inline-only in the interceptor, so tell the user here.
+              const detail = (e.error as Partial<Problem> | null)?.detail;
+              this.snackBar.open(detail || 'Could not delete the change. Please try again.', 'Dismiss', {
+                duration: 6000,
+              });
+              this.reload$.next();
+            },
           });
         }
       });

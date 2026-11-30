@@ -2,6 +2,7 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -24,6 +25,7 @@ const price = (over: Partial<PriceResponse>): PriceResponse => ({
 
 describe('PricesPage', () => {
   const open = vi.fn();
+  const snack = vi.fn();
   let fixture: ComponentFixture<PricesPage>;
   let ctrl: HttpTestingController;
 
@@ -40,6 +42,7 @@ describe('PricesPage', () => {
       ],
     });
     TestBed.overrideProvider(MatDialog, { useValue: { open } });
+    TestBed.overrideProvider(MatSnackBar, { useValue: { open: snack } });
     ctrl = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PricesPage);
     await fixture.whenStable();
@@ -65,6 +68,7 @@ describe('PricesPage', () => {
 
   beforeEach(() => {
     open.mockReset();
+    snack.mockReset();
     open.mockReturnValue({ afterClosed: () => of(undefined) });
   });
   afterEach(() => ctrl.verify());
@@ -134,5 +138,55 @@ describe('PricesPage', () => {
     await fixture.whenStable();
     expect(button('Apply')!.disabled).toBe(true);
     expect(el().textContent).toContain('at most 92 days');
+  });
+
+  const sched = () =>
+    price({ id: 3, basePrice: 64, effectiveFrom: '2026-12-05T00:00:00Z', scheduled: true, version: 4 });
+
+  async function setupWithScheduled() {
+    await setup(true);
+    flush({ current: price({ inForce: true }), scheduled: [sched()] });
+    await fixture.whenStable();
+  }
+
+  it('deletes after confirming and reloads', async () => {
+    await setupWithScheduled();
+    open.mockReturnValue({ afterClosed: () => of(true) });
+    button('Delete')!.click();
+    const del = ctrl.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/prices/3');
+    expect(del.request.params.get('version')).toBe('4');
+    del.flush(null, { status: 204, statusText: 'No Content' });
+    expect(snack).toHaveBeenCalledWith('Scheduled change deleted.', 'Dismiss', expect.anything());
+    flush({ current: price({ inForce: true }) });
+  });
+
+  it('does nothing when the delete is not confirmed', async () => {
+    await setupWithScheduled();
+    open.mockReturnValue({ afterClosed: () => of(undefined) });
+    button('Delete')!.click();
+    ctrl.expectNone((r) => r.method === 'DELETE');
+  });
+
+  it('tells the user and reloads when delete is refused', async () => {
+    await setupWithScheduled();
+    open.mockReturnValue({ afterClosed: () => of(true) });
+    button('Delete')!.click();
+    ctrl
+      .expectOne((r) => r.method === 'DELETE')
+      .flush(
+        { code: 'PRICE_ALREADY_EFFECTIVE', detail: 'That change is already in force.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    expect(snack).toHaveBeenCalledWith('That change is already in force.', 'Dismiss', expect.anything());
+    flush({ current: price({ inForce: true }) });
+  });
+
+  it('opens the dialog with the scheduled price on Edit', async () => {
+    await setupWithScheduled();
+    button('Edit')!.click();
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ data: { price: sched() } }),
+    );
   });
 });
