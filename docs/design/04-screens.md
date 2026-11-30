@@ -32,6 +32,8 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 │ DSDMS                                         Today: Thu 26 Nov 2026  │
 ├───────────────────────────────────────────────────────────────────────┤
 │ ⚠ No base price set for today.  [ Set today's price ]                 │  ← red banner when missing
+│ ⚠ Fuel received 30 Nov 10:15 (DN 55120). Average cost now 58.0714/L   │  ← price review open (Mgmt, D32)
+│   (was 57.0000). Review the base price.  [ Review price ]             │
 ├──────────────────────────┬────────────────────────────────────────────┤
 │ BASE PRICE               │ STOCK (litres)                             │
 │ Today     62.5000 /L     │ On hand     48,000                         │
@@ -42,10 +44,12 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 │ ORDERS TODAY   New 3 · Confirmed 7 · Delivered 4 · Cancelled 0        │
 │ DELIVERIES     Unscheduled 5 · Scheduled for today 6                  │  (M2)
 │ COLLECTIONS    Due today 4 (210,000) · Overdue 2 (95,500)         │  (M3)
+│ APPROVALS      2 orders awaiting approval                [ Open ]     │  (Mgmt, D33)
+│ OVERSOLD       4,000 L to procure                                     │  (D33)
 │ ALERTS         1 stock adjustment today · 0 voided payments           │
 └───────────────────────────────────────────────────────────────────────┘
 ```
-Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Money is shown in Philippine pesos with the ₱ symbol (Q-01, D28).
+Management also sees the average cost and margin under the base price (D31). Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Money is shown in Philippine pesos with the ₱ symbol (Q-01, D28).
 
 ## S4 Base price calendar
 
@@ -61,6 +65,20 @@ Other roles see the tiles for their own work (Sales: price + available stock + t
 │  [ Save ]    (also: [ Copy to next N days ])                        │
 │                                                                     │
 │  History for 26 Nov: set 62.50 by M. Cruz 07:02                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+Management additions (D31–D33; screen renamed "Base price and cost"):
+
+```
+┌ Cost and review (Management) ──────────────────────────────────────┐
+│ ⚠ Fuel received 30 Nov 10:15 (DN 55120). Review price.              │
+│ Average cost now   58.0714 /L   (was 57.0000)                       │
+│ Base price today   62.5000 /L   margin 4.4286 /L                    │
+│ Old-price litres left  9,000 L                                      │
+│ [ Keep current price ]   (or save today's price above)              │
+│ Oversell tolerance [ 0 ] L  [ Save ]                                │
+│ Cost history: receipts and cost resets, avg after each              │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -114,7 +132,7 @@ Stage filter uses the business names from `01-workflow.md` §1.
 │ [ Save as New ]                         [ Save and Confirm ]     │
 └──────────────────────────────────────────────────────────────────┘
 ```
-"Save and Confirm" is disabled with a reason if no base price today or quantity > available.
+"Save and Confirm" is disabled with a reason if no base price today. If Sales may not confirm alone (beyond the oversell tolerance, or beyond the old-price litres while a price review is open — D32, D33), the button becomes **"Submit for approval"** and the reason is shown in words (no cost figures).
 
 ## S9 Order detail
 
@@ -137,7 +155,7 @@ Stage filter uses the business names from `01-workflow.md` §1.
 │ [ Cancel order ]  [ Mark delivered ]  [ Record payment ]               │
 └────────────────────────────────────────────────────────────────────────┘
 ```
-Buttons shown per role and state.
+Buttons shown per role and state. An order awaiting approval shows Management an approval panel (quantity, available, shortfall, old-price litres left, average cost, base price, adjustment, quote; optional unit price + reason; **Approve** / **Return to Sales**) and Sales a **Withdraw** button (D33).
 
 ## S10 Inventory
 
@@ -154,7 +172,7 @@ Buttons shown per role and state.
 │ 25 Nov 17:00  ADJUSTMENT     -150          0      30,000   Dip check recount     K.Go │
 └─────────────────────────────────────────────────────────────────┘
 ```
-Receive dialog: litres, reference, notes. Adjust dialog: new counted on-hand **or** ± litres, mandatory reason.
+Receive dialog: litres, reference, notes, mode (**Delivered by supplier** / **Picked up**), purchase price per litre, pickup cost per litre (only for Picked up), and a live landed-cost line (D31). Adjust dialog: new counted on-hand **or** ± litres, mandatory reason. The totals bar adds **Oversold** (litres to procure) when committed > on hand; Management also sees average cost and stock value and has **Set average cost** (value + reason). The log shows receipt cost columns to Inventory and Management.
 
 ## S11 Delivery board (M2)
 

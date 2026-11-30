@@ -18,12 +18,13 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 **Scope**
 - Base price calendar + dashboard price tile and "no price today" banner (S3, S4).
 - Customers with delivery addresses (S5, S6); optional CSV import (Q-12).
-- Inventory: stock level, receive, adjust, log, verify (S10).
+- Inventory: stock level, receive (with purchase price and pickup cost), adjust, log, verify (S10); weighted average cost, Set average cost (D31).
+- Price review after each receipt, old-price litres, oversell tolerance, orders awaiting Management approval with optional unit-price override (D32, D33).
 - Orders: create NEW, edit, confirm (price lock + stock commit), cancel (release), invoice no. entry, list with stage filter, detail with timeline (S7–S9).
 - **Bare "Mark delivered"** button on the order detail (Delivery, Mgmt): no truck/driver; writes the `DELIVERY` stock movement so stock is right from M1. Undo Delivered (Mgmt). (Decision D14.)
 - Basic audit log viewer (S16).
 
-**Done when** Sales can take and confirm a day's orders with correct prices and committed stock; Inventory can record receipts and recounts; numbers match a parallel Excel run for one week.
+**Done when** Sales can take and confirm a day's orders with correct prices and committed stock; Inventory can record receipts and recounts; the average cost matches the owner's own calculation; numbers match a parallel Excel run for one week.
 
 **Retires:** stock spreadsheet, order intake spreadsheet.
 

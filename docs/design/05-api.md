@@ -43,7 +43,10 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 ## Prices (M1)
 | GET | `/prices?from=&to=` | |
 | GET | `/prices/today` | 404 → no price |
-| PUT | `/prices/{date}` | upsert, Mgmt |
+| PUT | `/prices/{date}` | upsert, Mgmt; for today, closes an open price review |
+| GET | `/prices/review` | Mgmt: open review or 204 (D32) |
+| POST | `/prices/review/keep` | Mgmt: keep current price, closes the review |
+| GET/PUT | `/settings/oversell-tolerance` | Mgmt (D33) |
 
 ## Customers (M1)
 | GET | `/customers?q=&active=` | |
@@ -59,7 +62,11 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 | GET | `/orders?stage=&customerId=&from=&to=` | `stage` = business names |
 | POST | `/orders` | create NEW (optional `confirm=true`) |
 | GET/PUT | `/orders/{id}` | edit only while NEW |
-| POST | `/orders/{id}/confirm` | M1 |
+| POST | `/orders/{id}/confirm` | M1; 409 `APPROVAL_REQUIRED` with reasons when Sales is beyond the selling limits |
+| POST | `/orders/{id}/submit` | NEW → AWAITING_APPROVAL (D33) |
+| POST | `/orders/{id}/approve` | Mgmt; optional unit price + reason |
+| POST | `/orders/{id}/return` | Mgmt; reason |
+| POST | `/orders/{id}/withdraw` | AWAITING_APPROVAL → NEW |
 | POST | `/orders/{id}/cancel` | reason |
 | PUT | `/orders/{id}/invoice` | invoice no/date |
 | PUT | `/orders/{id}/schedule` | date, truckId, driverId (M2) |
@@ -67,9 +74,10 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 | GET | `/orders/{id}/history` | audit timeline |
 
 ## Stock (M1)
-| GET | `/stock` | on hand, committed, available |
+| GET | `/stock` | on hand, committed, available, oversold, confirmable litres; Mgmt also average cost and stock value |
 | GET | `/stock/movements?type=&from=&to=` | |
-| POST | `/stock/receipts` | litres, reference, notes |
+| POST | `/stock/receipts` | litres, reference, notes, mode, purchase price, pickup cost (D31) |
+| POST | `/stock/cost-reset` | Mgmt: average cost, reason |
 | POST | `/stock/adjustments` | delta or counted value, reason |
 | GET | `/stock/verify` | Mgmt: recompute from log |
 

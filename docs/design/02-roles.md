@@ -10,7 +10,9 @@ A user can hold several roles. Permissions are the union of their roles. **Manag
 | View / create / edit customers | ✓ | view | view | | ✓ |
 | Set customer price adjustment | | | | | ✓ |
 | Create / edit NEW orders | ✓ | | | | ✓ |
-| Confirm order | ✓ | | | | ✓ |
+| Confirm order (Sales within the selling limits, D32/D33) | ✓ | | | | ✓ |
+| Submit / withdraw an order for approval | ✓ | | | | ✓ |
+| Approve or return orders awaiting approval; set an order's unit price | | | | | ✓ |
 | Cancel order | ✓ | | | | ✓ |
 | View orders | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schedule / assign truck & driver | | ✓ | | | ✓ |
@@ -22,7 +24,10 @@ A user can hold several roles. Permissions are the union of their roles. **Manag
 | Record invoice number | ✓ | | ✓ | | ✓ |
 | Record / allocate / void payment | | | ✓ | | ✓ |
 | View stock | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Record fuel receipt / adjustment | | | | ✓ | ✓ |
+| Record fuel receipt (incl. purchase price, pickup cost) / adjustment | | | | ✓ | ✓ |
+| See receipt prices in the stock log | | | | ✓ | ✓ |
+| See average cost, stock value, margin; set average cost | | | | | ✓ |
+| Price review (banner, keep current price); set oversell tolerance | | | | | ✓ |
 | Manage trucks & drivers | | ✓ | | | ✓ |
 | Manage users | | | | | ✓ |
 | View audit log | | | | | ✓ |

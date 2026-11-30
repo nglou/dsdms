@@ -60,6 +60,10 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 
 **daily_price**: `id`, `price_date date unique`, `base_price numeric(12,4)`, `notes`. Edits go to the audit log.
 
+**price_review** (D32; at most one open): `id`, `opened_at`, `opened_by_movement_id` (the first RECEIPT), `base_price_at_open`, `avg_cost_before`, `old_price_litres_start`, `old_price_litres_remaining`, `closed_at`, `closed_by`, `close_action` (`PRICE_SET` / `KEPT`).
+
+**app_setting** (D33): key/value, audited; `oversell_tolerance_litres` (default 0).
+
 ## 5. Orders
 
 **sales_order**
@@ -78,13 +82,17 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 | invoice_requested | bool | |
 | invoice_no | text null | from the business's booklet |
 | invoice_date | date null | |
-| order_status | text | `NEW` / `CONFIRMED` / `CANCELLED` / `COMPLETED` |
+| order_status | text | `NEW` / `AWAITING_APPROVAL` / `CONFIRMED` / `CANCELLED` / `COMPLETED` |
 | delivery_status | text | `UNSCHEDULED` / `SCHEDULED` / `DELIVERED` (null while NEW) |
 | payment_status | text | `UNPAID` / `PARTIAL` / `PAID` (stored, recomputed on every allocation change) |
 | price_date | date null | set on confirm |
 | base_price | numeric(12,4) null | snapshot on confirm |
 | price_adjustment | numeric(12,4) null | snapshot on confirm |
-| unit_price | numeric(12,4) null | base + adjustment |
+| unit_price | numeric(12,4) null | base + adjustment, unless `price_overridden` |
+| price_overridden / price_override_reason | bool / text null | Management typed the unit price on approval (D33) |
+| approval_reasons | text[] null | `OVERSELL`, `PRICE_REVIEW`; set on submit |
+| submitted_at / submitted_by, approved_at / approved_by | | approval trail |
+| review_id / old_price_litres_taken | bigint null / int | the open price review this order drew old-price litres from, and how many (for give-backs) |
 | total_amount | numeric(14,2) null | |
 | amount_paid | numeric(14,2) | Σ active allocations, maintained with payment_status |
 | payment_due_date | date null | see 01-workflow §5 |
@@ -151,13 +159,16 @@ Constraints worth enforcing in the database:
 | `RELEASE` | 0 | −q | Confirmed order cancelled |
 | `DELIVERY` | −q | −q | Order marked delivered |
 | `DELIVERY_REVERSAL` | +q | +q | Management undoes a Delivered mark |
+| `COST_RESET` | 0 | 0 | Management sets the average cost (go-live, repair); reason required (D31) |
 | `COMMIT` / `RELEASE` on edit | 0 | ±diff | Quantity of a confirmed order edited |
 
-**stock_level** (single row, cache + lock): `on_hand int`, `committed int`, `version`. Every stock change runs in a transaction that `SELECT … FOR UPDATE`s this row, validates, inserts the movement, and updates the row. This prevents two people committing the same litres. A management check ("recompute from log") verifies `stock_level` equals the sums of `stock_movement`.
+Cost columns (D31): every movement records `avg_cost_after numeric(12,4) null`; a RECEIPT also `receipt_mode` (`DELIVERED`/`PICKED_UP`), `purchase_price`, `pickup_cost`, `landed_cost` (numeric(12,4)).
 
-Rules: `committed ≥ 0`; COMMIT refused if it would make committed > on hand (cannot promise what isn't there); RECEIPT and ADJUSTMENT may not take on hand below 0. DELIVERY is always accepted, even if on hand goes below 0, because the fuel has physically left; negative on hand, or on hand < committed, is flagged on the dashboard as "recount needed". No database CHECK on `on_hand ≥ 0` for that reason.
+**stock_level** (single row, cache + lock): `on_hand int`, `committed int`, `avg_cost numeric(12,4) null` (D31), `version`. Every stock change runs in a transaction that `SELECT … FOR UPDATE`s this row, validates, inserts the movement, and updates the row. This prevents two people committing the same litres. A management check ("recompute from log") verifies `stock_level` equals the sums of `stock_movement`.
 
-A RECEIPT records litres, a reference and optional notes only; no supplier or unit cost (Q-11, D30). Either can be added later by a migration; earlier receipts would have them empty.
+Rules: `committed ≥ 0`; committed may exceed on hand only through the oversell tolerance or a Management approval, checked by the order service (D33); RECEIPT and ADJUSTMENT may not take on hand below 0. DELIVERY is always accepted, even if on hand goes below 0, because the fuel has physically left; negative on hand is flagged on the dashboard as "recount needed"; `committed − on hand` > 0 is shown as oversold litres to procure (D33). No database CHECK on `on_hand ≥ 0` for that reason.
+
+A RECEIPT records litres, a reference, optional notes, its mode and its cost (D31; supersedes the cost part of D30). Average cost: on a RECEIPT, `round_half_up((on_hand × avg + litres × landed) / (on_hand + litres), 4)` if on hand before > 0 and the average is set, else `landed`; COST_RESET sets it; nothing else changes it. Stock value = `on_hand × avg_cost`, derived. No supplier record.
 
 ## 8. Trucks, drivers, audit
 

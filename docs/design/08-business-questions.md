@@ -72,6 +72,17 @@ Answer:
 Just litres and a delivery note number, or also supplier and cost per litre?
 *Default:* litres, reference, notes.
 Answer: **Default accepted** (user, 2026-11-29, D30): litres and a reference (e.g. the supplier's delivery note number), plus optional free-text notes. No supplier or cost per litre.
+**Revised 2026-11-30 (owner, via the user; D31):** receipts also record whether the supplier delivered or the owner picked the fuel up, the purchase price per litre and, for pickups, a pickup cost per litre (₱1–2 typically); the system keeps a weighted average cost. Still no supplier record.
+
+**Q-19 ☐ Pickup cost: always known per litre at receipt?**
+Is the pickup cost always known as an amount per litre when the fuel is received, or sometimes only later, as a trip total?
+*Default:* per litre, entered with the receipt; a wrong figure is repaired by Management with Set average cost.
+Answer:
+
+**Q-20 ☐ May Inventory see the average cost?**
+Inventory enters purchase prices. Should they also see the average cost and stock value, or only Management?
+*Default:* Management only.
+Answer:
 
 ## Batch D — IT / setup (Q-14, Q-17 before M0 release; Q-12 before M1; Q-16 any time)
 
