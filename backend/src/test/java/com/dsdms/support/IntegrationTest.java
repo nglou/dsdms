@@ -51,6 +51,7 @@ public abstract class IntegrationTest {
     void truncateData() {
         clock.reset();
         cleanerJdbc.execute("TRUNCATE app_user, user_role, audit_log, spring_session, "
-                + "spring_session_attributes, base_price, customer_address, customer RESTART IDENTITY CASCADE");
+                + "spring_session_attributes, base_price, customer_address, customer, stock_movement RESTART IDENTITY CASCADE");
+        cleanerJdbc.update("UPDATE stock_level SET on_hand = 0, committed = 0, avg_cost = NULL");
     }
 }
