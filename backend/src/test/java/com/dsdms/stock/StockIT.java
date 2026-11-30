@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class StockIT extends IntegrationTest {
 
@@ -243,6 +244,38 @@ class StockIT extends IntegrationTest {
     void adjustBelowZero() {
         receive(100, 58);
         expect(postAdjust(manager, Map.of("deltaLitres", -101, "reason", "x")), 409, "NEGATIVE_STOCK");
+    }
+
+    // ---- bounds
+
+    @Test
+    void litresAreCapped() {
+        expect(postReceipt(manager, receipt(10_000_001, "R", "DELIVERED", 58, null)), 400, "VALIDATION_FAILED");
+        expect(postAdjust(manager, Map.of("deltaLitres", 10_000_001, "reason", "x")), 400, "VALIDATION_FAILED");
+        expect(postAdjust(manager, Map.of("deltaLitres", -10_000_001, "reason", "x")), 400, "VALIDATION_FAILED");
+        expect(postAdjust(manager, Map.of("countedOnHand", 10_000_001, "reason", "x")), 400, "VALIDATION_FAILED");
+        postReceipt(manager, receipt(10_000_000, "R", "DELIVERED", 58, null)).expectStatus().isCreated();
+    }
+
+    @Test
+    void oversizedLandedCostIsRejectedAndNothingWritten() {
+        expect(postReceipt(manager, receipt(100, "R", "PICKED_UP", 99999999.0000, 1.0000)), 400, "INVALID_RECEIPT");
+        stockAs(manager).jsonPath("$.onHand").isEqualTo(0).jsonPath("$.avgCost").isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_movement", Integer.class)).isZero();
+    }
+
+    @Test
+    void nonPositiveStockOperationsAreRejected() {
+        receive(1000, 58);
+        inTx(() -> stock.commit(1, 100));
+        assertThatThrownBy(() -> inTx(() -> stock.commit(1, 0))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> inTx(() -> stock.deliver(1, -5))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> inTx(() -> stock.release(1, 0))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> inTx(() -> stock.reverseDelivery(1, -1))).isInstanceOf(IllegalArgumentException.class);
+        StockResponse s = stock.current();
+        assertThat(s.onHand()).isEqualTo(1000);
+        assertThat(s.committed()).isEqualTo(100);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_movement", Integer.class)).isEqualTo(2);
     }
 
     // ---- service level

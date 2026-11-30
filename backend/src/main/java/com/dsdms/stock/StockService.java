@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
 public class StockService {
 
     static final int MAX_PAGE_SIZE = 200;
+    private static final BigDecimal MAX_LANDED = new BigDecimal("100000000");
     private static final Instant FAR_PAST = Instant.parse("1970-01-01T00:00:00Z");
     private static final Instant FAR_FUTURE = Instant.parse("3000-01-01T00:00:00Z");
 
@@ -98,9 +99,13 @@ public class StockService {
         BigDecimal avgBefore = l.getAvgCost();
         BigDecimal landed = r.purchasePrice().add(pickup == null ? BigDecimal.ZERO : pickup)
                 .setScale(4, RoundingMode.HALF_UP);
+        if (landed.compareTo(MAX_LANDED) >= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT",
+                    "Purchase price plus pickup cost must be below 100,000,000 per litre.");
+        }
 
         l.setAvgCost(WeightedAverage.next(onHandBefore, avgBefore, r.litres(), landed));
-        l.setOnHand(onHandBefore + r.litres());
+        l.setOnHand(Math.addExact(onHandBefore, r.litres()));
         StockMovement m = new StockMovement(MovementType.RECEIPT, r.litres(), 0, null, l, now(), userId());
         m.setReference(r.reference().trim());
         m.setNotes(blankToNull(r.notes()));
@@ -123,15 +128,16 @@ public class StockService {
             throw invalidAdjustment("The counted quantity cannot be negative.");
         }
         StockLevel l = levels.lockLevel();
-        int delta = r.deltaLitres() != null ? r.deltaLitres() : r.countedOnHand() - l.getOnHand();
+        int delta = r.deltaLitres() != null ? r.deltaLitres() : Math.subtractExact(r.countedOnHand(), l.getOnHand());
         if (delta == 0) {
             throw invalidAdjustment("The adjustment changes nothing.");
         }
-        if (l.getOnHand() + delta < 0) {
+        int newOnHand = Math.addExact(l.getOnHand(), delta);
+        if (newOnHand < 0) {
             throw new ApiException(HttpStatus.CONFLICT, "NEGATIVE_STOCK",
                     "An adjustment cannot take stock on hand below zero.");
         }
-        l.setOnHand(l.getOnHand() + delta);
+        l.setOnHand(newOnHand);
         StockMovement m = new StockMovement(MovementType.ADJUSTMENT, delta, 0, null, l, now(), userId());
         m.setReason(r.reason().trim());
         movements.saveAndFlush(m);
@@ -151,32 +157,43 @@ public class StockService {
     /** Reserves litres for an order. Always accepted: selling limits are the order service's job (D33). */
     @Transactional
     public void commit(long orderId, int litres) {
+        requirePositive(litres);
         change(MovementType.COMMIT, orderId, 0, litres);
     }
 
     @Transactional
     public void release(long orderId, int litres) {
+        requirePositive(litres);
         change(MovementType.RELEASE, orderId, 0, -litres);
     }
 
     /** Litres leave the tank and are no longer committed. Always accepted, even below zero (D17). */
     @Transactional
     public void deliver(long orderId, int litres) {
+        requirePositive(litres);
         change(MovementType.DELIVERY, orderId, -litres, -litres);
     }
 
     @Transactional
     public void reverseDelivery(long orderId, int litres) {
+        requirePositive(litres);
         change(MovementType.DELIVERY_REVERSAL, orderId, litres, litres);
     }
 
-    private void change(MovementType type, long orderId, int onHandDelta, int committedDelta) {
-        StockLevel l = levels.lockLevel();
-        if (l.getCommitted() + committedDelta < 0) {
+    /** Internal API guard: a zero or negative quantity would silently act as the opposite operation. */
+    private static void requirePositive(int litres) {
+        if (litres <= 0) {
+            throw new IllegalArgumentException("litres must be positive: " + litres);
+        }
+    }
+
+    private void change(MovementType type, long orderId, int onHandDelta, int committedDelta) {        StockLevel l = levels.lockLevel();
+        int newCommitted = Math.addExact(l.getCommitted(), committedDelta);
+        if (newCommitted < 0) {
             throw new IllegalStateException("Committed litres cannot go below zero (" + type + ", order " + orderId + ").");
         }
-        l.setOnHand(l.getOnHand() + onHandDelta);
-        l.setCommitted(l.getCommitted() + committedDelta);
+        l.setOnHand(Math.addExact(l.getOnHand(), onHandDelta));
+        l.setCommitted(newCommitted);
         movements.saveAndFlush(new StockMovement(type, onHandDelta, committedDelta, orderId, l, now(), userId()));
     }
 
