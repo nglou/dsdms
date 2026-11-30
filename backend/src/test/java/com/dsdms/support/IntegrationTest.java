@@ -51,7 +51,7 @@ public abstract class IntegrationTest {
     void truncateData() {
         clock.reset();
         cleanerJdbc.execute("TRUNCATE app_user, user_role, audit_log, spring_session, "
-                + "spring_session_attributes, base_price, customer_address, customer, stock_movement, price_review RESTART IDENTITY CASCADE");
+                + "spring_session_attributes, base_price, customer_address, customer, stock_movement, price_review, sales_order, number_sequence RESTART IDENTITY CASCADE");
         cleanerJdbc.update("UPDATE stock_level SET on_hand = 0, committed = 0, avg_cost = NULL");
         // TRUNCATE ... CASCADE reaches app_setting through its audit-column FKs to app_user, so put the seed row back.
         cleanerJdbc.update("INSERT INTO app_setting (key, value) VALUES ('oversell_tolerance_litres', '0') "

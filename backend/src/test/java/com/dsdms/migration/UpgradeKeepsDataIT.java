@@ -93,7 +93,7 @@ class UpgradeKeepsDataIT {
     @Test
     void migratingTwiceIsANoOp() {
         Flyway upgraded = flyway(SHIPPED, UPGRADE);
-        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(6);
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(7);
         assertThat(upgraded.migrate().migrationsExecuted).isZero();
     }
 }

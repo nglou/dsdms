@@ -5,6 +5,8 @@ import com.dsdms.common.ApiException;
 import com.dsdms.common.AppProperties;
 import com.dsdms.common.BusinessClock;
 import com.dsdms.common.PageResponse;
+import com.dsdms.order.SalesOrder;
+import com.dsdms.order.SalesOrderRepository;
 import com.dsdms.price.PriceReviewRepository;
 import com.dsdms.stock.dto.CostResetRequest;
 import com.dsdms.stock.dto.MovementResponse;
@@ -57,10 +59,12 @@ public class StockService {
     private final ApplicationEventPublisher events;
     private final PriceReviewRepository reviews;
     private final SellingLimitService limits;
+    private final SalesOrderRepository orders;
 
     public StockService(StockLevelRepository levels, StockMovementRepository movements, AppUserRepository users,
             CurrentUserProvider currentUser, BusinessClock clock, AppProperties props,
-            ApplicationEventPublisher events, PriceReviewRepository reviews, SellingLimitService limits) {
+            ApplicationEventPublisher events, PriceReviewRepository reviews, SellingLimitService limits,
+            SalesOrderRepository orders) {
         this.levels = levels;
         this.movements = movements;
         this.users = users;
@@ -70,6 +74,7 @@ public class StockService {
         this.events = events;
         this.reviews = reviews;
         this.limits = limits;
+        this.orders = orders;
     }
 
     /** The locked level row, for callers that must check a limit before they commit litres (Task 11). */
@@ -216,7 +221,8 @@ public class StockService {
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         var result = movements.search(wanted, start, end, pageable);
         Map<Long, String> names = names(result.getContent());
-        return PageResponse.of(result, m -> toResponse(m, names));
+        Map<Long, String> orderNos = orderNos(result.getContent());
+        return PageResponse.of(result, m -> toResponse(m, names, orderNos));
     }
 
     /** Recomputes on hand and committed from the log and compares them with the level row. */
@@ -230,7 +236,7 @@ public class StockService {
     }
 
     private MovementResponse response(StockMovement m) {
-        return toResponse(m, names(List.of(m)));
+        return toResponse(m, names(List.of(m)), orderNos(List.of(m)));
     }
 
     private Map<Long, String> names(List<StockMovement> rows) {
@@ -243,9 +249,20 @@ public class StockService {
         return names;
     }
 
-    private static MovementResponse toResponse(StockMovement m, Map<Long, String> names) {
+    private Map<Long, String> orderNos(List<StockMovement> rows) {
+        Set<Long> ids = rows.stream().map(StockMovement::getOrderId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> numbers = new HashMap<>();
+        for (SalesOrder o : orders.findAllById(ids)) {
+            numbers.put(o.getId(), o.getOrderNo());
+        }
+        return numbers;
+    }
+
+    private static MovementResponse toResponse(StockMovement m, Map<Long, String> names, Map<Long, String> orderNos) {
         return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getOnHandDelta(),
-                m.getCommittedDelta(), m.getOnHandAfter(), m.getCommittedAfter(), m.getOrderId(), null,
+                m.getCommittedDelta(), m.getOnHandAfter(), m.getCommittedAfter(), m.getOrderId(),
+                m.getOrderId() == null ? null : orderNos.get(m.getOrderId()),
                 m.getReference(), m.getReason(), m.getNotes(), m.getReceiptMode(), m.getPurchasePrice(),
                 m.getPickupCost(), m.getLandedCost(), m.getAvgCostAfter(),
                 m.getCreatedBy() == null ? null : names.get(m.getCreatedBy()));

@@ -42,6 +42,12 @@ class StockIT extends IntegrationTest {
         manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
         inventory = LoginHelper.loggedIn(rest, "ivy", "Ivy-Password-1");
         sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        // stock_movement.order_id references sales_order, and the service-level tests below use order 1.
+        jdbc.update("INSERT INTO customer (code, name, default_payment_term) VALUES ('C-STOCK', 'Stock Test', 'COD')");
+        jdbc.update("INSERT INTO customer_address (customer_id, label, address) SELECT id, 'Yard', '1 Road' FROM customer");
+        jdbc.update("INSERT INTO sales_order (order_no, customer_id, delivery_address_id, quantity_litres, "
+                + "requested_delivery_date, payment_term, expected_payment_method) "
+                + "SELECT 'SO-STOCK-0001', c.id, a.id, 1, current_date, 'COD', 'CASH' FROM customer c, customer_address a");
     }
 
     // ---- helpers
