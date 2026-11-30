@@ -35,10 +35,10 @@ then dispatch the next task it names (now Task 8).
 | 4 | Base price screen (S4), shared formatting, screen hints | ✅ reviewed | `0b179ed..35ed873` |
 | 5 | Customers backend (S5/S6 API) | ✅ reviewed | `1e49147..5155cf5` |
 | 6 | Customers front end (S5/S6) | ✅ reviewed | `c8e4eb3..a7e3de4` |
-| 7 | Stock backend with weighted average cost (S10 API) | ✅ reviewed | `e984f6c..9a79782` |
+| 7 | Stock backend with weighted average cost (S10 API) | ✅ reviewed | `e984f6c..9a79782`, fixes `2c1b59f` |
 | 8–19 | price review and selling limits, stock screen, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
 
-Results so far (after Task 7): backend `./mvnw clean verify` green, 111 tests (Task 7 added V4 stock tables, `StockIT`, `StockConcurrencyIT`, `WeightedAverageTest`). After Task 6: front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget, Angular's default; the user chose 2026-11-30 to leave it for the final review, which either trims `main` or raises the warning to ~600 kB); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
+Results so far (after Task 7): backend `./mvnw clean verify` green, 114 tests (Task 7 added V4 stock tables, `StockIT`, `StockConcurrencyIT`, `WeightedAverageTest`; a fix round then capped litres at 10,000,000 per request, rejected landed cost ≥ 100,000,000 with `INVALID_RECEIPT`, and guarded non-positive litres in the internal stock operations — Task 9 must cap order litres in its DTO). After Task 6: front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget, Angular's default; the user chose 2026-11-30 to leave it for the final review, which either trims `main` or raises the warning to ~600 kB); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
 against the dev server (`E2E_BASE_URL=http://localhost:4200`). Backend untouched so far (M0's 76 tests).
 
 Parked minor findings for the final review: `chunk-reload.ts` doesn't guard against blocked `sessionStorage`;
