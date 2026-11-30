@@ -12,6 +12,7 @@ const ALL_ROLES: Role[] = ['SALES', 'DELIVERY', 'PAYMENTS', 'INVENTORY', 'MANAGE
 /** Later milestones append entries here. */
 export const MENU: MenuItem[] = [
   { label: 'Home', path: '/', icon: 'home', roles: ALL_ROLES },
+  { label: 'Prices', path: '/prices', icon: 'sell', roles: ALL_ROLES },
   { label: 'Users', path: '/users', icon: 'group', roles: ['MANAGEMENT'] },
 ];
 

@@ -18,6 +18,11 @@ const INLINE_CODES = [
   'INVALID_USERNAME',
   'LAST_MANAGER',
   'STALE_VERSION',
+  'PRICE_IN_PAST',
+  'PRICE_TIME_TAKEN',
+  'PRICE_ALREADY_EFFECTIVE',
+  // The prices screen turns this 404 into its empty state.
+  'PRICE_NOT_FOUND',
 ];
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {

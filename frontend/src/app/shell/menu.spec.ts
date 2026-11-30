@@ -11,14 +11,14 @@ const user = (roles: Me['roles']): Me => ({
 
 describe('visibleMenu', () => {
   it('shows only Home to a SALES user', () => {
-    expect(visibleMenu(user(['SALES'])).map((i) => i.label)).toEqual(['Home']);
+    expect(visibleMenu(user(['SALES'])).map((i) => i.label)).toEqual(['Home', 'Prices']);
   });
 
-  it('shows Home and Users to MANAGEMENT', () => {
-    expect(visibleMenu(user(['MANAGEMENT'])).map((i) => i.label)).toEqual(['Home', 'Users']);
+  it('shows Home, Prices and Users to MANAGEMENT', () => {
+    expect(visibleMenu(user(['MANAGEMENT'])).map((i) => i.label)).toEqual(['Home', 'Prices', 'Users']);
   });
 
-  it('defines Home at / and Users at /users', () => {
-    expect(MENU.map((i) => i.path)).toEqual(['/', '/users']);
+  it('defines Home, Prices and Users', () => {
+    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/users']);
   });
 });

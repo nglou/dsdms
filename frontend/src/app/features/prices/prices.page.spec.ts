@@ -1,0 +1,138 @@
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { AuthService } from '../../core/auth.service';
+import { PricesPage } from './prices.page';
+import { PriceResponse } from './prices.api';
+
+const price = (over: Partial<PriceResponse>): PriceResponse => ({
+  id: 1,
+  effectiveFrom: '2026-11-01T00:00:00Z',
+  basePrice: 60,
+  notes: null,
+  inForce: false,
+  scheduled: false,
+  createdAt: '2026-10-30T00:00:00Z',
+  createdByName: 'Boss',
+  version: 0,
+  ...over,
+});
+
+describe('PricesPage', () => {
+  const open = vi.fn();
+  let fixture: ComponentFixture<PricesPage>;
+  let ctrl: HttpTestingController;
+
+  async function setup(manager: boolean) {
+    TestBed.configureTestingModule({
+      imports: [PricesPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: { me: signal(null), hasRole: (...r: string[]) => manager && r.includes('MANAGEMENT') },
+        },
+      ],
+    });
+    TestBed.overrideProvider(MatDialog, { useValue: { open } });
+    ctrl = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(PricesPage);
+    await fixture.whenStable();
+  }
+
+  function flush(opts: { current: PriceResponse | null; scheduled?: PriceResponse[]; list?: PriceResponse[] }) {
+    const cur = ctrl.expectOne('/api/v1/prices/current');
+    if (opts.current) {
+      cur.flush(opts.current);
+    } else {
+      cur.flush({ code: 'PRICE_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+    }
+    ctrl.expectOne('/api/v1/prices/scheduled').flush(opts.scheduled ?? []);
+    const list = ctrl.expectOne((r) => r.url === '/api/v1/prices');
+    expect(list.request.params.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(list.request.params.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    list.flush(opts.list ?? []);
+  }
+
+  const el = () => fixture.nativeElement as HTMLElement;
+  const button = (text: string) =>
+    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes(text));
+
+  beforeEach(() => {
+    open.mockReset();
+    open.mockReturnValue({ afterClosed: () => of(undefined) });
+  });
+  afterEach(() => ctrl.verify());
+
+  it('showsCurrentAndList', async () => {
+    await setup(false);
+    const current = price({ id: 2, basePrice: 62.5, effectiveFrom: '2026-11-10T00:00:00Z', inForce: true });
+    flush({ current, list: [price({}), current] });
+    await fixture.whenStable();
+    expect(el().querySelector('.current')!.textContent).toContain('62.5000');
+    const rows = el().querySelectorAll('tr.mat-mdc-row');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('62.5000');
+    expect(rows[1].textContent).toContain('60.0000');
+  });
+
+  it('scheduledRowHasEditForManager', async () => {
+    await setup(true);
+    const sched = price({ id: 3, basePrice: 64, effectiveFrom: '2026-12-05T00:00:00Z', scheduled: true });
+    flush({ current: price({ inForce: true }), scheduled: [sched] });
+    await fixture.whenStable();
+    const next = el().querySelector('.scheduled')!;
+    expect(next.textContent).toContain('Next');
+    expect(next.textContent).toContain('64.0000');
+    expect(next.textContent).toContain('Scheduled');
+    expect(next.textContent).toContain('Edit');
+    expect(next.textContent).toContain('Delete');
+    expect(button('Change price')).toBeTruthy();
+  });
+
+  it('salesSeesNoChangeButton', async () => {
+    await setup(false);
+    const sched = price({ id: 3, basePrice: 64, effectiveFrom: '2026-12-05T00:00:00Z', scheduled: true });
+    flush({ current: price({ inForce: true }), scheduled: [sched] });
+    await fixture.whenStable();
+    expect(button('Change price')).toBeUndefined();
+    expect(el().textContent).not.toContain('Edit');
+    expect(el().textContent).not.toContain('Delete');
+    expect(el().querySelector('.scheduled')!.textContent).toContain('64.0000');
+  });
+
+  it('noPriceShowsEmptyState', async () => {
+    await setup(true);
+    flush({ current: null });
+    await fixture.whenStable();
+    expect(el().textContent).toContain('No base price has been set yet.');
+  });
+
+  it('showsCarryOverHint', async () => {
+    await setup(false);
+    flush({ current: null });
+    await fixture.whenStable();
+    expect(el().textContent).toContain(
+      'A price stays in force until you change it. Change it after fuel arrives, or schedule a change ahead.',
+    );
+  });
+
+  it('refuses a range over 92 days', async () => {
+    await setup(false);
+    flush({ current: null });
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '2026-01-01';
+    from.dispatchEvent(new Event('input'));
+    const to = el().querySelector<HTMLInputElement>('input[name=to]')!;
+    to.value = '2026-06-01';
+    to.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(button('Apply')!.disabled).toBe(true);
+    expect(el().textContent).toContain('at most 92 days');
+  });
+});
