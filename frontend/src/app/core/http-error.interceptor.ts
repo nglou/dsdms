@@ -22,6 +22,9 @@ const INLINE_CODES = [
   'PRICE_TIME_TAKEN',
   'PRICE_ALREADY_EFFECTIVE',
   'POSTPAID_DAYS_REQUIRED',
+  'INVALID_ADJUSTMENT',
+  'NEGATIVE_STOCK',
+  'INVALID_RECEIPT',
   // The prices screen turns this 404 into its empty state.
   'PRICE_NOT_FOUND',
 ];

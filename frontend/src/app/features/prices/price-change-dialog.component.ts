@@ -1,12 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,26 +9,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { startWith } from 'rxjs';
 import { Problem } from '../../core/models';
+import { decimalValidator } from '../../shared/decimal.validator';
 import { manilaDateOf, manilaTimeOf, manilaToInstant } from '../../shared/format';
 import { PriceResponse, PricesApi } from './prices.api';
 
 export interface PriceChangeDialogData {
   /** Present when editing a scheduled change; absent when creating. */
   price?: PriceResponse;
-}
-
-function priceValidator(c: AbstractControl): ValidationErrors | null {
-  const text = String(c.value ?? '').trim();
-  if (text === '') {
-    return { required: true };
-  }
-  if (!/^\d{1,8}(\.\d+)?$/.test(text)) {
-    return { format: true };
-  }
-  if (!/^\d{1,8}(\.\d{1,4})?$/.test(text)) {
-    return { decimals: true };
-  }
-  return Number(text) > 0 ? null : { format: true };
 }
 
 @Component({
@@ -84,7 +66,9 @@ export class PriceChangeDialogComponent {
     this.state();
     const v = this.form.getRawValue();
     return (
-      this.form.controls.basePrice.valid && (!this.later() || (!!v.date && !!v.time)) && !this.busy()
+      this.form.controls.basePrice.valid &&
+      (!this.later() || (!!v.date && !!v.time)) &&
+      !this.busy()
     );
   });
   protected readonly priceError = computed(() => {
@@ -96,14 +80,16 @@ export class PriceChangeDialogComponent {
     if (c.hasError('decimals')) {
       return 'At most 4 decimal places.';
     }
-    return c.hasError('required') ? 'Enter a price.' : 'Enter a price greater than zero, e.g. 62.5.';
+    return c.hasError('required')
+      ? 'Enter a price.'
+      : 'Enter a price greater than zero, e.g. 62.5.';
   });
 
   private buildForm() {
     const fb = inject(FormBuilder).nonNullable;
     const p = this.price;
     return fb.group({
-      basePrice: [p ? String(p.basePrice) : '', priceValidator],
+      basePrice: [p ? String(p.basePrice) : '', decimalValidator({ nonZero: true })],
       when: [(p ? 'later' : 'now') as 'now' | 'later'],
       date: [p ? manilaDateOf(p.effectiveFrom) : ''],
       time: [p ? manilaTimeOf(p.effectiveFrom) : ''],

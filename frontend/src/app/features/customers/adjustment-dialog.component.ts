@@ -1,34 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { startWith } from 'rxjs';
 import { Problem } from '../../core/models';
+import { decimalValidator } from '../../shared/decimal.validator';
 import { CustomerResponse, CustomersApi } from './customers.api';
 
 export interface AdjustmentDialogData {
   customer: Pick<CustomerResponse, 'id' | 'priceAdjustment' | 'version'>;
-}
-
-/** Signed, at most 4 decimals; more decimals are rejected, never rounded. */
-function adjustmentValidator(c: AbstractControl): ValidationErrors | null {
-  const text = String(c.value ?? '').trim();
-  if (text === '') {
-    return { required: true };
-  }
-  if (!/^[+-]?\d{1,8}(\.\d+)?$/.test(text)) {
-    return { format: true };
-  }
-  return /^[+-]?\d{1,8}(\.\d{1,4})?$/.test(text) ? null : { decimals: true };
 }
 
 /** Closes with the updated `CustomerResponse`. */
@@ -62,7 +46,7 @@ export class AdjustmentDialogComponent {
   private readonly customer = inject<AdjustmentDialogData>(MAT_DIALOG_DATA).customer;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    priceAdjustment: [String(this.customer.priceAdjustment), adjustmentValidator],
+    priceAdjustment: [String(this.customer.priceAdjustment), decimalValidator({ signed: true })],
   });
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);

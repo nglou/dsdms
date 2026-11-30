@@ -11,11 +11,20 @@ const user = (roles: Me['roles']): Me => ({
 
 describe('visibleMenu', () => {
   it('shows Home, Prices and Customers to a SALES user', () => {
-    expect(visibleMenu(user(['SALES'])).map((i) => i.label)).toEqual(['Home', 'Prices', 'Customers']);
+    expect(visibleMenu(user(['SALES'])).map((i) => i.label)).toEqual([
+      'Home',
+      'Prices',
+      'Customers',
+      'Inventory',
+    ]);
   });
 
   it('hides Customers from INVENTORY', () => {
-    expect(visibleMenu(user(['INVENTORY'])).map((i) => i.label)).toEqual(['Home', 'Prices']);
+    expect(visibleMenu(user(['INVENTORY'])).map((i) => i.label)).toEqual([
+      'Home',
+      'Prices',
+      'Inventory',
+    ]);
   });
 
   it('shows everything to MANAGEMENT', () => {
@@ -23,11 +32,12 @@ describe('visibleMenu', () => {
       'Home',
       'Prices',
       'Customers',
+      'Inventory',
       'Users',
     ]);
   });
 
-  it('defines Home, Prices, Customers and Users', () => {
-    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/users']);
+  it('defines Home, Prices, Customers, Inventory and Users', () => {
+    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/inventory', '/users']);
   });
 });

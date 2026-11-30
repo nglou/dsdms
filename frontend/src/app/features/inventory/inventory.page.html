@@ -1,0 +1,146 @@
+<div class="toolbar">
+  <h1>Inventory</h1>
+  <div class="actions">
+    @if (canReceive) {
+      <button mat-flat-button type="button" (click)="receive()">Receive fuel</button>
+      <button mat-stroked-button type="button" (click)="adjust()">Adjust</button>
+    }
+    @if (isManagement) {
+      <button mat-stroked-button type="button" (click)="resetCost()">Set average cost</button>
+      <button mat-stroked-button type="button" (click)="check()">Check against log</button>
+    }
+  </div>
+</div>
+
+@if (stock(); as s) {
+  <section class="totals" aria-label="Stock totals">
+    <div>
+      <span class="label">On hand</span><span class="value">{{ s.onHand | litres }}</span>
+    </div>
+    <div>
+      <span class="label">Committed</span><span class="value">{{ s.committed | litres }}</span>
+    </div>
+    <div>
+      <span class="label">Available</span><span class="value">{{ s.available | litres }}</span>
+    </div>
+    @if (s.avgCost !== null) {
+      <div>
+        <span class="label">Average cost</span
+        ><span class="value">{{ fmtPrice(s.avgCost) }} /L</span>
+      </div>
+    }
+    @if (s.stockValue !== null) {
+      <div>
+        <span class="label">Stock value</span><span class="value">{{ s.stockValue | peso }}</span>
+      </div>
+    }
+    @if (s.oversold > 0 || s.recountNeeded) {
+      <mat-chip-set aria-label="Warnings">
+        @if (s.oversold > 0) {
+          <mat-chip class="oversold">Oversold {{ s.oversold | litres }}</mat-chip>
+        }
+        @if (s.recountNeeded) {
+          <mat-chip class="recount">Recount needed</mat-chip>
+        }
+      </mat-chip-set>
+    }
+  </section>
+}
+
+@if (verified(); as v) {
+  <p class="verify" [class.bad]="!v.matches" role="status">
+    @if (v.matches) {
+      Stock matches the movement log ({{ v.onHand | litres }} on hand,
+      {{ v.committed | litres }} committed).
+    } @else {
+      Stock does not match the movement log. Stock shows {{ v.onHand | litres }} on hand and
+      {{ v.committed | litres }} committed; the log adds up to {{ v.logOnHand | litres }} and
+      {{ v.logCommitted | litres }}.
+    }
+  </p>
+}
+
+<h2>Log</h2>
+<div class="filters">
+  <mat-form-field>
+    <mat-label>Type</mat-label>
+    <select matNativeControl name="type" [formControl]="typeFilter">
+      <option value="">All</option>
+      @for (t of types; track t) {
+        <option [value]="t">{{ typeLabel(t) }}</option>
+      }
+    </select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>From</mat-label>
+    <input matInput type="date" name="from" [formControl]="from" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>To</mat-label>
+    <input matInput type="date" name="to" [formControl]="to" />
+  </mat-form-field>
+</div>
+@if (rangeError(); as message) {
+  <p class="range-error" role="alert">{{ message }}</p>
+}
+
+<div class="table-wrap">
+  <table mat-table [dataSource]="log()?.content ?? []" class="table">
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>When</th>
+      <td mat-cell *matCellDef="let m">{{ m.createdAt | manilaDate }}</td>
+    </ng-container>
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef>Type</th>
+      <td mat-cell *matCellDef="let m">{{ typeLabel(m.type) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="onHandDelta">
+      <th mat-header-cell *matHeaderCellDef class="num">On hand Δ</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ signed(m.onHandDelta) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="committedDelta">
+      <th mat-header-cell *matHeaderCellDef class="num">Committed Δ</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ signed(m.committedDelta) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="onHandAfter">
+      <th mat-header-cell *matHeaderCellDef class="num">On hand</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ fmtLitres(m.onHandAfter) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="detail">
+      <th mat-header-cell *matHeaderCellDef>Ref / order / reason</th>
+      <td mat-cell *matCellDef="let m">{{ m.orderNo || m.reference || m.reason }}</td>
+    </ng-container>
+    <ng-container matColumnDef="purchasePrice">
+      <th mat-header-cell *matHeaderCellDef class="num">Purchase</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ fmtPrice(m.purchasePrice) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="pickupCost">
+      <th mat-header-cell *matHeaderCellDef class="num">Pickup</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ fmtPrice(m.pickupCost) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="landedCost">
+      <th mat-header-cell *matHeaderCellDef class="num">Landed</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ fmtPrice(m.landedCost) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="avgCostAfter">
+      <th mat-header-cell *matHeaderCellDef class="num">Average cost after</th>
+      <td mat-cell *matCellDef="let m" class="num">{{ fmtPrice(m.avgCostAfter) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="createdByName">
+      <th mat-header-cell *matHeaderCellDef>By</th>
+      <td mat-cell *matCellDef="let m">{{ m.createdByName }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns().length">No stock movements found.</td>
+    </tr>
+  </table>
+</div>
+<div class="pager">
+  <button mat-button type="button" [disabled]="pageIndex() === 0" (click)="go(-1)">Previous</button>
+  <span>Page {{ pageIndex() + 1 }} of {{ pageCount() }}</span>
+  <button mat-button type="button" [disabled]="pageIndex() + 1 >= pageCount()" (click)="go(1)">
+    Next
+  </button>
+</div>

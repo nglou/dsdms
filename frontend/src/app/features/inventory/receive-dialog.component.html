@@ -1,0 +1,72 @@
+<h2 mat-dialog-title>Receive fuel</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <app-hint>
+      Enter the price per litre on the supplier's document. For fuel you picked up, also enter the
+      pickup cost per litre.
+    </app-hint>
+    <mat-radio-group formControlName="mode" class="mode" aria-label="How the fuel arrived">
+      <mat-radio-button value="DELIVERED">Delivered by supplier</mat-radio-button>
+      <mat-radio-button value="PICKED_UP">Picked up</mat-radio-button>
+    </mat-radio-group>
+    <mat-form-field>
+      <mat-label>Litres</mat-label>
+      <input
+        matInput
+        name="litres"
+        formControlName="litres"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    @if (litresError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <mat-form-field>
+      <mat-label>Reference (delivery note)</mat-label>
+      <input matInput name="reference" formControlName="reference" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Purchase price per litre (₱)</mat-label>
+      <input
+        matInput
+        name="purchasePrice"
+        formControlName="purchasePrice"
+        inputmode="decimal"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    @if (purchaseError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (pickedUp()) {
+      <mat-form-field>
+        <mat-label>Pickup cost per litre (₱)</mat-label>
+        <input
+          matInput
+          name="pickupCost"
+          formControlName="pickupCost"
+          inputmode="decimal"
+          autocomplete="off"
+        />
+      </mat-form-field>
+      @if (pickupMessage(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+    }
+    @if (landed(); as cost) {
+      <p class="landed">Landed cost {{ cost }} /L</p>
+    }
+    <mat-form-field>
+      <mat-label>Notes (optional)</mat-label>
+      <input matInput name="notes" formControlName="notes" autocomplete="off" />
+    </mat-form-field>
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="!canSave()">Save</button>
+  </mat-dialog-actions>
+</form>
