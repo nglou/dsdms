@@ -24,7 +24,7 @@ class BaselineSchemaIT extends IntegrationTest {
                 String.class);
         assertThat(tables).containsExactlyInAnyOrder(
                 "app_user", "user_role", "audit_log", "number_sequence",
-                "spring_session", "spring_session_attributes", "base_price");
+                "spring_session", "spring_session_attributes", "base_price", "customer", "customer_address");
     }
 
     @Test
