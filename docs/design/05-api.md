@@ -43,6 +43,7 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 ## Prices (M1)
 | GET | `/prices?from=&to=` | price changes in the range plus the one in force at its start (D34) |
 | GET | `/prices/current` | 404 → no price yet |
+| GET | `/prices/scheduled` | all scheduled (future) changes, oldest first; empty list when none (D36) |
 | POST | `/prices` | Mgmt; price, `effectiveFrom` (null = now), notes; effective now closes an open price review |
 | PUT/DELETE | `/prices/{id}` | Mgmt; scheduled (future) changes only |
 | GET | `/prices/review` | Mgmt: open review or 204 (D32) |
