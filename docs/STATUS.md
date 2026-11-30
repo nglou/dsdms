@@ -11,8 +11,8 @@ _Last updated: 2026-11-30_
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
 | Fuel cost / oversell design | ✅ Approved by the user 2026-11-30 (D31–D33: weighted average cost, price review, oversell tolerance + Management approval); same day D34 (base price as a timeline of changes, no daily price) and D35 (per-role user guide + screen hints) | `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` |
-| M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D35 (now 19 tasks; Task 18 CSV import optional); revision awaiting the user's read | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
-| M1 build | 🔨 **In progress**: Tasks 1–2 of 19 done and reviewed; **Task 3 next**, not started (user, 2026-11-30: wait) | branch `m1-orders` (pushed) — see "M1 build progress" below |
+| M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D35 (now 19 tasks; Task 18 CSV import optional); ⏸ **revision under the user's offline review** (2026-11-30); build resumes only after their go-ahead | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
+| M1 build | ⏸ **Paused**: Tasks 1–2 of 19 done and reviewed; **Task 3 next**, not started; waiting for the user's review of the revised plan (2026-11-30) | branch `m1-orders` (pushed) — see "M1 build progress" below |
 | M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
@@ -177,7 +177,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults, with the customer CSV import as a droppable last task.
    - Record answers in that file, then update the affected design files and the decision log.
-3. **Next:** the user reads the revised M1 plan, then the build continues at **Task 3** (base prices backend) on branch `m1-orders`; see "M1 build progress". Not started yet at the user's request (2026-11-30).
+3. **Next:** the user is reviewing the revised M1 plan offline (2026-11-30). Apply any changes they bring back (design changes → design files + decision log, next D36), then continue at **Task 3** (base price timeline backend) on branch `m1-orders` once they say go; see "M1 build progress".
 
 ## Notes for an agent picking this up
 
