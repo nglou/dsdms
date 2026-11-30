@@ -12,7 +12,7 @@ _Last updated: 2026-11-30_
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
 | Fuel cost / oversell design | ✅ Approved by the user 2026-11-30 (D31–D33: weighted average cost, price review, oversell tolerance + Management approval); same day D34 (base price as a timeline of changes, no daily price) and D35 (per-role user guide + screen hints) | `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` |
 | M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D35 (now 19 tasks; Task 18 CSV import optional); revision approved by the user 2026-11-30 with D36 (`GET /prices/scheduled`) added | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
-| M1 build | ▶ **In progress**: Tasks 1–2 of 19 done and reviewed; Task 3 under way (2026-11-30) | branch `m1-orders` (pushed) — see "M1 build progress" below |
+| M1 build | ▶ **In progress**: Tasks 1–3 of 19 done and reviewed; Task 4 under way (2026-11-30) | branch `m1-orders` (pushed) — see "M1 build progress" below |
 | M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
@@ -31,7 +31,8 @@ then dispatch Task 3 from the plan.
 |---|---|---|---|
 | 1 | Bundle fonts and icons; reload old tabs after an upgrade | ✅ reviewed | `644d682..4022dab` |
 | 2 | Playwright end-to-end flows (D26) | ✅ reviewed | `4022dab..d8cae6c` |
-| 3–19 | Prices, customers, costed stock, price review and selling limits, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
+| 3 | Base price timeline backend (D34, D36) | ✅ reviewed | `9e6fdff..fdbbb66` |
+| 4–19 | Price screen, customers, costed stock, price review and selling limits, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
 
 Results so far: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
 against the dev server (`E2E_BASE_URL=http://localhost:4200`). Backend untouched so far (M0's 76 tests).
