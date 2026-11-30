@@ -10,8 +10,8 @@ _Last updated: 2026-11-30_
 | Business questions | ⏳ 20 total; Q-01, Q-02, Q-07, Q-08, Q-11 (revised 2026-11-30), Q-15 answered; Q-14 partly answered; rest open (new: Q-19 pickup cost, Q-20 who sees average cost) | `docs/design/08-business-questions.md` |
 | M0 Foundation plan | ✅ Choices confirmed 2026-11-26 | `docs/superpowers/plans/2026-11-26-m0-foundation.md` |
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
-| Fuel cost / oversell design | ✅ Approved by the user 2026-11-30 (D31–D33: weighted average cost, price review, oversell tolerance + Management approval) | `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` |
-| M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D33 (now 19 tasks; Task 18 CSV import optional); revision awaiting the user's read | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
+| Fuel cost / oversell design | ✅ Approved by the user 2026-11-30 (D31–D33: weighted average cost, price review, oversell tolerance + Management approval); same day D34 (base price as a timeline of changes, no daily price) and D35 (per-role user guide + screen hints) | `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` |
+| M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D35 (now 19 tasks; Task 18 CSV import optional); revision awaiting the user's read | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
 | M1 build | 🔨 **In progress**: Tasks 1–2 of 19 done and reviewed; **Task 3 next**, not started (user, 2026-11-30: wait) | branch `m1-orders` (pushed) — see "M1 build progress" below |
 | M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
@@ -164,6 +164,8 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Time zone: Philippines, `Asia/Manila` (D20). Currency PHP (₱); money 2 decimals, price per litre 4, whole litres (D28).
 - Pricing (D29): base price editable any time (logged), confirmed orders keep their price; adjustments Management-only; fixed per-litre adjustments only.
 - Fuel cost (D31, supersedes D30's "no cost"): receipts record delivered/picked up, purchase price and pickup cost per litre; weighted average cost kept by the system, Management-only.
+- Base price (D34): a timeline of changes, each in force until the next (effective now or scheduled); no daily re-entry.
+- Training (D35): a per-role user guide in `docs/user-guide/` plus one-line screen hints, written in M1's release task.
 - Price review and selling limits (D32, D33): each receipt asks Management to review the base price; Sales sells at the old price only up to the old-price litres; overselling up to a tolerance (starts at 0), beyond that Management approves and may set the order's price.
 - Hosting (D21): office server, OS Linux or Windows not yet decided (Q-17), so install must work on both; remote access via VPN (Tailscale or similar), mainly Management.
 - Backups (D22): nightly 01:00 dump to `./backups`, kept 30 days, business copies off-site.
@@ -182,5 +184,5 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Read in this order: this file → `docs/design/README.md` → the design file(s) for the milestone at hand → the milestone's plan.
 - Don't block on open business questions. Each has a stated default; build to the default and keep the code easy to change there.
 - New questions for the business go into `08-business-questions.md` in the right batch, with a default. Don't scatter them in other files.
-- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D34).
+- Design changes go into the relevant `docs/design/*.md` file and the decision log in `docs/design/README.md` (next number: D36).
 - Update this file whenever a phase changes state.

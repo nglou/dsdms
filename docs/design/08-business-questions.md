@@ -21,7 +21,7 @@ Answer: **Default accepted** (user, 2026-11-29, D29): mid-day changes allowed an
 
 **Q-03 ☐ Orders left in New at end of day.**
 What happens to orders entered but not confirmed by close of business? Cancel automatically, keep them, or re-price next day?
-*Default:* stay NEW; if confirmed later, priced at the confirmation day's base price.
+*Default:* stay NEW; if confirmed later, priced at the base price in force at confirmation (D34).
 Answer: Left open by the user on 2026-11-29; M1 builds to the default.
 
 **Q-07 ☑ Who sets a customer's price adjustment?**

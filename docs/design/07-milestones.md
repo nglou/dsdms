@@ -16,7 +16,8 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 
 ## M1 — Taking orders, price, inventory (`0.2.0`)
 **Scope**
-- Base price calendar + dashboard price tile and "no price today" banner (S3, S4).
+- Base price as a timeline of changes (effective now or scheduled) + dashboard price tile and "no price yet" banner (S3, S4; D34).
+- User guide per role and screen hints (D35).
 - Customers with delivery addresses (S5, S6); optional CSV import (Q-12).
 - Inventory: stock level, receive (with purchase price and pickup cost), adjust, log, verify (S10); weighted average cost, Set average cost (D31).
 - Price review after each receipt, old-price litres, oversell tolerance, orders awaiting Management approval with optional unit-price override (D32, D33).

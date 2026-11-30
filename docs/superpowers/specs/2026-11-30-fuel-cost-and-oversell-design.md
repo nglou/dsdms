@@ -1,6 +1,6 @@
 # Fuel cost (weighted average), price review and overselling — design
 
-_Date: 2026-11-30. Status: **approved by the user 2026-11-30**; recorded as D31–D33. Changes M1 (`docs/design/07-milestones.md`) before Task 3._
+_Date: 2026-11-30. Status: **approved by the user 2026-11-30**; recorded as D31–D33. **Amended the same day by D34:** the base price is a timeline of changes (each in force until the next), not one price per date; below, "today's base price" means the price in force now, and "saving today's price" means a change effective now. Changes M1 (`docs/design/07-milestones.md`) before Task 3._
 
 ## 1. Why
 
@@ -108,10 +108,10 @@ Go-live order (recommended, not enforced): enter opening stock (recount), then S
 
 ### 4.4 Base price and price review (Management)
 
-The base price stays as designed (D29): one price per litre per calendar date, set by Management, editable any time
-(logged), confirmed orders keep their locked price, future dates may be set ahead. What changes:
+The base price stays a Management decision (D29); since D34 it is a timeline of changes, each in force until the
+next, effective now or scheduled ahead; confirmed orders keep their locked price. What changes:
 
-- The price screen (S4) shows **average cost**, **today's base price** and **margin per litre** (base − average).
+- The price screen (S4) shows **average cost**, **the base price in force now** and **margin per litre** (base − average).
 - Each RECEIPT opens a **price review** if none is open. The review records when it opened, the receipt that opened
   it, the base price in force then, and the **old-price litres**:
   `max(0, on_hand − committed)` just **before** that receipt.
@@ -119,8 +119,8 @@ The base price stays as designed (D29): one price per litre per calendar date, s
   Average cost now ₱X/L (was ₱Y). Review the base price."*
 - A second receipt while a review is open updates the average and the banner, but **not** the old-price litres
   (those are still the only litres bought before any unpriced fuel).
-- The review closes when Management **saves today's base price** (any value, same or new) or presses **Keep current
-  price**. Both are logged. Setting a future date's price does not close it.
+- The review closes when Management **sets a price effective now** (any value, same or new) or presses **Keep current
+  price**. Both are logged. Scheduling a future change does not close it.
 - A review stays open across midnight; only a Management action closes it.
 
 ### 4.5 Confirming orders — what Sales can do alone
@@ -128,8 +128,8 @@ The base price stays as designed (D29): one price per litre per calendar date, s
 `available = on_hand − committed` (may be negative). An order of `q` litres can be confirmed **by Sales** only if all
 of these hold:
 
-1. Today has a base price (unchanged rule). This is a hard block for **everyone**, Management included, and is not an
-   approval reason: set today's price first, then confirm or approve.
+1. A base price is in force (unchanged rule). This is a hard block for **everyone**, Management included, and is not an
+   approval reason: set a price first, then confirm or approve.
 2. **Oversell tolerance:** `committed + q ≤ on_hand + tolerance`, where `tolerance` is a single Management setting in
    litres (default **0**). It bounds the **total** oversold position of the depot, not each order — so several orders
    can't stack past it.
@@ -147,10 +147,10 @@ beyond stock"* / *"…: fuel received, new price not set"*).
 ### 4.6 Management approval
 
 On an `AWAITING_APPROVAL` order, Management sees: quantity, available stock, the shortfall, old-price litres left,
-average cost, today's base price, the customer's adjustment and the resulting quoted unit price, and the reasons.
+average cost, the current base price, the customer's adjustment and the resulting quoted unit price, and the reasons.
 
 - **Approve** — confirms the order exactly like a normal confirmation (price lock, COMMIT, status `CONFIRMED`), with
-  none of the limits 2–3 in 4.5 (today must still have a base price). The unit price is the quoted one (base + adjustment) or a **unit price Management types for
+  none of the limits 2–3 in 4.5 (a base price must still be in force). The unit price is the quoted one (base + adjustment) or a **unit price Management types for
   this order**, with a mandatory reason; the order then records `price_overridden = true` and the reason.
   Base price and adjustment are still snapshotted for reference.
 - **Return to Sales** — back to `NEW` with a reason (e.g. reduce quantity, wait for the truck).
@@ -211,7 +211,7 @@ The API enforces this: cost fields are left out of responses for roles that may 
 - `POST /stock/cost-reset`: `avgCost`, `reason` (Mgmt).
 - `GET /stock`: adds `oversold`, and for Management `avgCost`, `stockValue`.
 - `GET /prices/review` (Mgmt): open review or 204; `POST /prices/review/keep` (Mgmt).
-- `PUT /prices/{date}` for today closes an open review.
+- `POST /prices` effective now closes an open review (D34).
 - `GET/PUT /settings/oversell-tolerance` (Mgmt).
 - `POST /orders/{id}/submit`, `/approve` (`unitPrice?`, `reason?`), `/return` (`reason`), `/withdraw`.
 - `POST /orders/{id}/confirm`: on a failed check returns 409 `APPROVAL_REQUIRED` with the reasons.

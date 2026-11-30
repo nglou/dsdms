@@ -41,9 +41,10 @@ Sessions: a login rotates the session id and the CSRF token. A user whose `mustC
 Other framework errors (unknown path, wrong method, unsupported media type) use the HTTP status name as `code`.
 
 ## Prices (M1)
-| GET | `/prices?from=&to=` | |
-| GET | `/prices/today` | 404 → no price |
-| PUT | `/prices/{date}` | upsert, Mgmt; for today, closes an open price review |
+| GET | `/prices?from=&to=` | price changes in the range plus the one in force at its start (D34) |
+| GET | `/prices/current` | 404 → no price yet |
+| POST | `/prices` | Mgmt; price, `effectiveFrom` (null = now), notes; effective now closes an open price review |
+| PUT/DELETE | `/prices/{id}` | Mgmt; scheduled (future) changes only |
 | GET | `/prices/review` | Mgmt: open review or 204 (D32) |
 | POST | `/prices/review/keep` | Mgmt: keep current price, closes the review |
 | GET/PUT | `/settings/oversell-tolerance` | Mgmt (D33) |
@@ -54,7 +55,7 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 | GET/PUT | `/customers/{id}` | |
 | POST | `/customers/{id}/addresses` | |
 | PUT | `/customers/{id}/addresses/{addrId}` | |
-| GET | `/customers/{id}/quote` | today's unit price for this customer |
+| GET | `/customers/{id}/quote` | current unit price for this customer |
 | GET | `/customers/{id}/credit` | M3 |
 | GET | `/customers/{id}/statement?from=&to=` | M3 |
 

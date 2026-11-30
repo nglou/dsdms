@@ -4,7 +4,7 @@ Conventions (builder's call):
 - Table names singular snake_case; `id bigint generated always as identity` primary keys.
 - Every table has `created_at timestamptz`, `created_by bigint → app_user`, `updated_at`, `updated_by`, and `version int` (optimistic locking).
 - Money `numeric(14,2)`; unit prices `numeric(12,4)`; litres `integer`.
-- Business dates (`price_date`, delivery dates) are `date` in the business's time zone: `Asia/Manila` (config setting `APP_TIMEZONE`, D20).
+- Business dates (delivery dates, due dates) are `date` in the business's time zone: `Asia/Manila` (config setting `APP_TIMEZONE`, D20).
 - Enums stored as `text` with `CHECK` constraints (easier to migrate than PG enum types).
 - Exemptions from the audit columns above: join and log tables (`user_role`, `audit_log`), the Spring Session tables, and `number_sequence` (a counter row updated inside the transaction that uses it; the owning order or payment carries the audit columns).
 
@@ -17,7 +17,7 @@ erDiagram
     CUSTOMER ||--o{ SALES_ORDER : places
     CUSTOMER ||--o{ PAYMENT : makes
     CUSTOMER_ADDRESS ||--o{ SALES_ORDER : "delivered to"
-    DAILY_PRICE ||--o{ SALES_ORDER : "priced by"
+    BASE_PRICE ||--o{ SALES_ORDER : "priced by"
     TRUCK ||--o{ SALES_ORDER : carries
     DRIVER ||--o{ SALES_ORDER : drives
     SALES_ORDER ||--o{ PAYMENT_ALLOCATION : "paid by"
@@ -58,7 +58,7 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 
 ## 4. Pricing
 
-**daily_price**: `id`, `price_date date unique`, `base_price numeric(12,4)`, `notes`. Edits go to the audit log.
+**base_price** (D34, replaces the per-date `daily_price`): `id`, `effective_from timestamptz unique`, `base_price numeric(12,4)`, `notes`. The price in force at time *t* is the row with the latest `effective_from ≤ t`. Rows in the past are never changed; future rows may be edited or deleted. Changes go to the audit log.
 
 **price_review** (D32; at most one open): `id`, `opened_at`, `opened_by_movement_id` (the first RECEIPT), `base_price_at_open`, `avg_cost_before`, `old_price_litres_start`, `old_price_litres_remaining`, `closed_at`, `closed_by`, `close_action` (`PRICE_SET` / `KEPT`).
 
@@ -85,7 +85,7 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 | order_status | text | `NEW` / `AWAITING_APPROVAL` / `CONFIRMED` / `CANCELLED` / `COMPLETED` |
 | delivery_status | text | `UNSCHEDULED` / `SCHEDULED` / `DELIVERED` (null while NEW) |
 | payment_status | text | `UNPAID` / `PARTIAL` / `PAID` (stored, recomputed on every allocation change) |
-| price_date | date null | set on confirm |
+| base_price_id | bigint null | the `base_price` change in force at confirmation (D34) |
 | base_price | numeric(12,4) null | snapshot on confirm |
 | price_adjustment | numeric(12,4) null | snapshot on confirm |
 | unit_price | numeric(12,4) null | base + adjustment, unless `price_overridden` |
@@ -107,7 +107,7 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 Balance = `total_amount − amount_paid` (computed, not stored).
 
 Constraints worth enforcing in the database:
-- `unit_price`, `total_amount`, `price_date` not null when status ≠ NEW/CANCELLED-from-NEW.
+- `unit_price`, `total_amount`, `base_price_id` not null once confirmed.
 - `amount_paid ≤ total_amount`.
 - `delivered_at` not null ⇔ `delivery_status = DELIVERED`.
 
