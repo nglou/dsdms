@@ -37,7 +37,7 @@ then dispatch Task 3 from the plan.
 | 6 | Customers front end (S5/S6) | ✅ reviewed | `c8e4eb3..a7e3de4` |
 | 7–19 | costed stock, price review and selling limits, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
 
-Results so far (after Task 6): front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget; left for the final review); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
+Results so far (after Task 6): front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget, Angular's default; the user chose 2026-11-30 to leave it for the final review, which either trims `main` or raises the warning to ~600 kB); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
 against the dev server (`E2E_BASE_URL=http://localhost:4200`). Backend untouched so far (M0's 76 tests).
 
 Parked minor findings for the final review: `chunk-reload.ts` doesn't guard against blocked `sessionStorage`;
@@ -45,7 +45,7 @@ e2e "new user appears" assumes the user is on the first page of 50 (test users a
 assertion that a chunk was actually 404'd in the stale-tab flow; `roles` typed `string[]` in `e2e/support.ts`;
 `e2e/` is not type-checked.
 
-Local dev state (2026-11-29): Docker container `dsdms-db` (volume `dsdms-dev-pgdata`) exists, **stopped**; start it
+Local dev state (2026-11-30: Docker Desktop was started for Tasks 3–6 and left running; `dsdms-db` still stopped, Testcontainers needs no dev DB) (2026-11-29): Docker container `dsdms-db` (volume `dsdms-dev-pgdata`) exists, **stopped**; start it
 with `docker start dsdms-db`. Its bootstrap `admin` password was changed for the e2e runs (value in the SDD ledger,
 not in git); it holds a few `e2e-*` test users. Docker Desktop was not running at session start; start it before
 backend tests or the dev stack.
