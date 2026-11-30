@@ -3,9 +3,11 @@ package com.dsdms.price;
 import com.dsdms.common.ApiException;
 import com.dsdms.price.dto.PriceChangeRequest;
 import com.dsdms.price.dto.PriceResponse;
+import com.dsdms.price.dto.PriceReviewResponse;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +28,11 @@ import java.util.List;
 public class PriceController {
 
     private final PriceService service;
+    private final PriceReviewService reviews;
 
-    public PriceController(PriceService service) {
+    public PriceController(PriceService service, PriceReviewService reviews) {
         this.service = service;
+        this.reviews = reviews;
     }
 
     @GetMapping
@@ -46,6 +50,18 @@ public class PriceController {
     @GetMapping("/scheduled")
     public List<PriceResponse> scheduled() {
         return service.scheduled();
+    }
+
+    @GetMapping("/review")
+    @PreAuthorize("hasRole('MANAGEMENT')")
+    public ResponseEntity<PriceReviewResponse> review() {
+        return reviews.current().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/review/keep")
+    @PreAuthorize("hasRole('MANAGEMENT')")
+    public PriceReviewResponse keepReview() {
+        return reviews.keep();
     }
 
     @PostMapping

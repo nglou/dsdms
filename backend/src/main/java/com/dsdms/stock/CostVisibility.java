@@ -14,7 +14,8 @@ public final class CostVisibility {
         if (has(a, "ROLE_MANAGEMENT")) {
             return s;
         }
-        return new StockResponse(s.onHand(), s.committed(), s.available(), s.oversold(), s.recountNeeded(), null, null);
+        return new StockResponse(s.onHand(), s.committed(), s.available(), s.oversold(), s.recountNeeded(), null, null,
+                s.confirmableLitres(), s.priceReviewOpen());
     }
 
     public static MovementResponse forCaller(MovementResponse m, Authentication a) {

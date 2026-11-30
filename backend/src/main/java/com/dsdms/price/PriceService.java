@@ -39,14 +39,16 @@ public class PriceService {
     private final BusinessClock clock;
     private final ZoneId zone;
     private final AuditService audit;
+    private final PriceReviewService reviews;
 
     public PriceService(BasePriceRepository prices, AppUserRepository users, BusinessClock clock,
-            AppProperties props, AuditService audit) {
+            AppProperties props, AuditService audit, PriceReviewService reviews) {
         this.prices = prices;
         this.users = users;
         this.clock = clock;
         this.zone = props.timezone();
         this.audit = audit;
+        this.reviews = reviews;
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +113,9 @@ public class PriceService {
         BasePrice price = new BasePrice(effectiveFrom, req.basePrice().setScale(4), blankToNull(req.notes()));
         saveAndFlush(price);
         audit.record(ENTITY, price.getId(), "CREATE", null, snapshot(price));
+        if (effectiveFrom.equals(now)) {
+            reviews.closeIfOpen(CloseAction.PRICE_SET);
+        }
         return responses(List.of(price), now).getFirst();
     }
 

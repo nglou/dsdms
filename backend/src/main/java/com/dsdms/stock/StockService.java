@@ -5,6 +5,7 @@ import com.dsdms.common.ApiException;
 import com.dsdms.common.AppProperties;
 import com.dsdms.common.BusinessClock;
 import com.dsdms.common.PageResponse;
+import com.dsdms.price.PriceReviewRepository;
 import com.dsdms.stock.dto.CostResetRequest;
 import com.dsdms.stock.dto.MovementResponse;
 import com.dsdms.stock.dto.ReceiptRequest;
@@ -54,10 +55,12 @@ public class StockService {
     private final BusinessClock clock;
     private final ZoneId zone;
     private final ApplicationEventPublisher events;
+    private final PriceReviewRepository reviews;
+    private final SellingLimitService limits;
 
     public StockService(StockLevelRepository levels, StockMovementRepository movements, AppUserRepository users,
             CurrentUserProvider currentUser, BusinessClock clock, AppProperties props,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, PriceReviewRepository reviews, SellingLimitService limits) {
         this.levels = levels;
         this.movements = movements;
         this.users = users;
@@ -65,6 +68,8 @@ public class StockService {
         this.clock = clock;
         this.zone = props.timezone();
         this.events = events;
+        this.reviews = reviews;
+        this.limits = limits;
     }
 
     /** The locked level row, for callers that must check a limit before they commit litres (Task 11). */
@@ -76,10 +81,12 @@ public class StockService {
     @Transactional(readOnly = true)
     public StockResponse current() {
         StockLevel l = levels.level();
+        var open = reviews.findOpen();
         BigDecimal value = l.getAvgCost() == null ? null
                 : l.getAvgCost().multiply(BigDecimal.valueOf(l.getOnHand())).setScale(2, RoundingMode.HALF_UP);
         return new StockResponse(l.getOnHand(), l.getCommitted(), l.getOnHand() - l.getCommitted(),
-                Math.max(0, l.getCommitted() - l.getOnHand()), l.getOnHand() < 0, l.getAvgCost(), value);
+                Math.max(0, l.getCommitted() - l.getOnHand()), l.getOnHand() < 0, l.getAvgCost(), value,
+                limits.confirmableLitres(l, open), open.isPresent());
     }
 
     @Transactional
