@@ -3,7 +3,7 @@ package com.dsdms.user;
 import com.dsdms.audit.AuditService;
 import com.dsdms.common.ApiException;
 import com.dsdms.user.dto.CreateUserRequest;
-import com.dsdms.user.dto.PageResponse;
+import com.dsdms.common.PageResponse;
 import com.dsdms.user.dto.ResetPasswordRequest;
 import com.dsdms.user.dto.UpdateUserRequest;
 import com.dsdms.user.dto.UserResponse;

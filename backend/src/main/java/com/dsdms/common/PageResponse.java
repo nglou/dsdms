@@ -1,4 +1,4 @@
-package com.dsdms.user.dto;
+package com.dsdms.common;
 
 import org.springframework.data.domain.Page;
 

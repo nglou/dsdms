@@ -125,7 +125,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
 - Task 10: backup retention deletes only `deploy/backups/dsdms-*.dump`; manual and `pre-upgrade-*` dumps are kept.
   Backup on container start via `BACKUP_ON_START=true`. Volume has an explicit name `dsdms-pgdata`.
   Frontend healthcheck uses `127.0.0.1` (nginx IPv4 only); Git Bash users set `MSYS_NO_PATHCONV=1` for `/backups/...`.
-- Task 11: upgrade proof uses a test-only V2 under `src/test/resources/db/upgrade-test/` (never shipped; checked in the image).
+- Task 11: upgrade proof uses a test-only V999 under `src/test/resources/db/upgrade-test/` (never shipped; checked in the image).
 - Task 10's browser check is done by the **user**; agents run smoke tests instead.
 - After the final review: the backup container mounts a tmpfs at `/var/lib/postgresql` (the postgres image declares a
   `VOLUME` there, which left an empty anonymous volume); the Compose project is named `dsdms` in the file (D27).

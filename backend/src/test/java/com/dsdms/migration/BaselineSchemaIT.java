@@ -17,14 +17,14 @@ class BaselineSchemaIT extends IntegrationTest {
     JdbcTemplate jdbc;
 
     @Test
-    void allBaselineTablesExist() {
+    void allTablesExist() {
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables "
                         + "where table_schema = 'public' and table_name <> 'flyway_schema_history'",
                 String.class);
         assertThat(tables).containsExactlyInAnyOrder(
                 "app_user", "user_role", "audit_log", "number_sequence",
-                "spring_session", "spring_session_attributes");
+                "spring_session", "spring_session_attributes", "base_price");
     }
 
     @Test

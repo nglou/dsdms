@@ -4,7 +4,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -16,6 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"app.admin.username=testadmin", "app.admin.password=Start12345"})
 @AutoConfigureRestTestClient
+@Import(IntegrationTest.ClockTestConfig.class)
 public abstract class IntegrationTest {
 
     @ServiceConnection
@@ -25,15 +29,28 @@ public abstract class IntegrationTest {
         POSTGRES.start();
     }
 
+    /** One shared clock bean (ClockConfig backs off), so every IT reuses one Spring context. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ClockTestConfig {
+        @Bean
+        MutableClock clock() {
+            return new MutableClock();
+        }
+    }
+
     @Autowired
     protected RestTestClient rest;
+
+    @Autowired
+    protected MutableClock clock;
 
     @Autowired
     private JdbcTemplate cleanerJdbc;
 
     @BeforeEach
     void truncateData() {
+        clock.reset();
         cleanerJdbc.execute("TRUNCATE app_user, user_role, audit_log, spring_session, "
-                + "spring_session_attributes RESTART IDENTITY CASCADE");
+                + "spring_session_attributes, base_price RESTART IDENTITY CASCADE");
     }
 }

@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Proves an upgrade keeps data: migrates a fresh database with the shipped migrations only, inserts rows,
- * then migrates again with an extra test-only V2 and checks the rows are untouched.
+ * then migrates again with an extra test-only V999 and checks the rows are untouched.
  * Drives Flyway directly and uses its own container, so the shared test database is left alone.
  */
 class UpgradeKeepsDataIT {
@@ -80,7 +80,7 @@ class UpgradeKeepsDataIT {
         Flyway upgraded = flyway(SHIPPED, UPGRADE);
         upgraded.migrate();
 
-        assertThat(upgraded.info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion("2"));
+        assertThat(upgraded.info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion("999"));
         assertThat(jdbc.queryForList(USER_SQL)).isEqualTo(users);
         assertThat(jdbc.queryForList(ROLE_SQL)).isEqualTo(roles);
         assertThat(jdbc.queryForList(AUDIT_SQL)).isEqualTo(audit);
@@ -93,7 +93,7 @@ class UpgradeKeepsDataIT {
     @Test
     void migratingTwiceIsANoOp() {
         Flyway upgraded = flyway(SHIPPED, UPGRADE);
-        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
         assertThat(upgraded.migrate().migrationsExecuted).isZero();
     }
 }
