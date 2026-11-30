@@ -12,7 +12,7 @@ _Last updated: 2026-11-30_
 | M0 build | ✅ **Released `v0.1.0`** (2026-11-28): browser-checked by the user, squash-merged into `main`, tag `v0.1.0` on that commit | `main` — see "M0 build progress" below |
 | Fuel cost / oversell design | ✅ Approved by the user 2026-11-30 (D31–D33: weighted average cost, price review, oversell tolerance + Management approval); same day D34 (base price as a timeline of changes, no daily price) and D35 (per-role user guide + screen hints) | `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` |
 | M1 plan | ✅ Approved 2026-11-29; **revised 2026-11-30** for D31–D35 (now 19 tasks; Task 18 CSV import optional); revision approved by the user 2026-11-30 with D36 (`GET /prices/scheduled`) added | `docs/superpowers/plans/2026-11-29-m1-orders-price-inventory.md` |
-| M1 build | ⏸ **Paused by the user** (2026-11-30): Tasks 1–7 of 19 done and reviewed; **Task 8 next** (price review and selling limits), not started | branch `m1-orders` (pushed) — see "M1 build progress" below |
+| M1 build | ⏸ **Paused by the user** (2026-11-30): Tasks 1–8 of 19 done and reviewed; **Task 9 next** (inventory screen, S10), not started | branch `m1-orders` (pushed) — see "M1 build progress" below |
 | M2–M4 plans | ⛔ Not written | written one milestone at a time, after the previous one is built |
 | Code / git repo | ✅ `main` = approved docs + M0 as one squashed commit (tag `v0.1.0`); branch `m0-foundation` kept for its 43-commit history (the commit hashes in this file refer to it); both on GitHub `nglou/dsdms` (private, SSH alias `github-personal`) | — |
 
@@ -25,7 +25,7 @@ Sonnet implementers and per-task reviewers, Opus final whole-branch review. **Th
 
 The SDD ledger (task-by-task record, rulings, parked minor findings, local dev credentials) is
 `.superpowers/sdd/2026-11-29-m1-orders-price-inventory/progress.md` (git-ignored, local only). To resume: read it,
-then dispatch the next task it names (now Task 8).
+then dispatch the next task it names (now Task 9).
 
 | # | Task | State | Commits |
 |---|---|---|---|
@@ -36,9 +36,10 @@ then dispatch the next task it names (now Task 8).
 | 5 | Customers backend (S5/S6 API) | ✅ reviewed | `1e49147..5155cf5` |
 | 6 | Customers front end (S5/S6) | ✅ reviewed | `c8e4eb3..a7e3de4` |
 | 7 | Stock backend with weighted average cost (S10 API) | ✅ reviewed | `e984f6c..9a79782`, fixes `2c1b59f` |
-| 8–19 | price review and selling limits, stock screen, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
+| 8 | Price review, oversell tolerance and selling limits (backend) | ✅ reviewed | `3711501..7102bfc` |
+| 9–19 | inventory and cost screens, orders with approval, dashboard, audit, CSV import, release prep (renumbered 2026-11-30) | ⏳ not started | — |
 
-Results so far (after Task 7): backend `./mvnw clean verify` green, 114 tests (Task 7 added V4 stock tables, `StockIT`, `StockConcurrencyIT`, `WeightedAverageTest`; a fix round then capped litres at 10,000,000 per request, rejected landed cost ≥ 100,000,000 with `INVALID_RECEIPT`, and guarded non-positive litres in the internal stock operations — Task 9 must cap order litres in its DTO). After Task 6: front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget, Angular's default; the user chose 2026-11-30 to leave it for the final review, which either trims `main` or raises the warning to ~600 kB); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
+Results so far (after Task 8): backend `./mvnw clean verify` green, 139 tests (Task 8: V5 `price_review` + `app_setting`, `PriceReviewIT`, `SettingIT`, `SellingLimitIT`). After Task 7: 114 tests (Task 7 added V4 stock tables, `StockIT`, `StockConcurrencyIT`, `WeightedAverageTest`; a fix round then capped litres at 10,000,000 per request, rejected landed cost ≥ 100,000,000 with `INVALID_RECEIPT`, and guarded non-positive litres in the internal stock operations — Task 11 (orders backend) must cap order litres in its DTO). After Task 6: front end 126 Vitest tests green, `ng build` ok but warns the initial bundle is 502.76 kB (> 500 kB warning budget, Angular's default; the user chose 2026-11-30 to leave it for the final review, which either trims `main` or raises the warning to ~600 kB); backend `./mvnw clean verify` green (90 tests; run `clean` once — stale `target` keeps the old V2 probe). Before Task 3: front end 71 Vitest tests green, `ng build` ok, no external font/icon requests; Playwright 3/3 green
 against the dev server (`E2E_BASE_URL=http://localhost:4200`). Backend untouched so far (M0's 76 tests).
 
 Parked minor findings for the final review: `chunk-reload.ts` doesn't guard against blocked `sessionStorage`;
@@ -182,7 +183,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults, with the customer CSV import as a droppable last task.
    - Record answers in that file, then update the affected design files and the decision log.
-3. **Next:** the M1 build is paused after Task 7 at the user's request (2026-11-30). On their go, continue at **Task 8** (price review and selling limits) on branch `m1-orders`; see "M1 build progress".
+3. **Next:** the M1 build is paused after Task 8 at the user's request (2026-11-30). On their go, continue at **Task 9** (inventory screen, S10) on branch `m1-orders`; see "M1 build progress".
 
 ## Notes for an agent picking this up
 
