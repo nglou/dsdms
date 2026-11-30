@@ -21,6 +21,7 @@ const INLINE_CODES = [
   'PRICE_IN_PAST',
   'PRICE_TIME_TAKEN',
   'PRICE_ALREADY_EFFECTIVE',
+  'POSTPAID_DAYS_REQUIRED',
   // The prices screen turns this 404 into its empty state.
   'PRICE_NOT_FOUND',
 ];

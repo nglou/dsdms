@@ -75,3 +75,8 @@ export function addDays(date: string, days: number): string {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
+
+/** Signed price per litre with an explicit `+` from zero up: `+0.0000`, `-0.5000`. */
+export function formatSignedPrice(v: number): string {
+  return `${v >= 0 ? '+' : ''}${formatPrice(v)}`;
+}

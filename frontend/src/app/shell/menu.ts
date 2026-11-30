@@ -13,6 +13,12 @@ const ALL_ROLES: Role[] = ['SALES', 'DELIVERY', 'PAYMENTS', 'INVENTORY', 'MANAGE
 export const MENU: MenuItem[] = [
   { label: 'Home', path: '/', icon: 'home', roles: ALL_ROLES },
   { label: 'Prices', path: '/prices', icon: 'sell', roles: ALL_ROLES },
+  {
+    label: 'Customers',
+    path: '/customers',
+    icon: 'business',
+    roles: ['SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT'],
+  },
   { label: 'Users', path: '/users', icon: 'group', roles: ['MANAGEMENT'] },
 ];
 

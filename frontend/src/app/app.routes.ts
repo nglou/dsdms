@@ -32,6 +32,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/prices/prices.page').then((m) => m.PricesPage),
       },
       {
+        path: 'customers',
+        title: 'Customers',
+        canActivate: [roleGuard(['SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT'])],
+        loadComponent: () =>
+          import('./features/customers/customers.page').then((m) => m.CustomersPage),
+      },
+      {
+        path: 'customers/:id',
+        title: 'Customer',
+        canActivate: [roleGuard(['SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT'])],
+        loadComponent: () =>
+          import('./features/customers/customer-detail.page').then((m) => m.CustomerDetailPage),
+      },
+      {
         path: 'users',
         title: 'Users',
         canActivate: [roleGuard(['MANAGEMENT'])],

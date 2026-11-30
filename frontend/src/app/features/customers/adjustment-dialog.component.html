@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>Change price adjustment</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <mat-form-field>
+      <mat-label>Adjustment per litre (₱)</mat-label>
+      <input
+        matInput
+        name="priceAdjustment"
+        formControlName="priceAdjustment"
+        inputmode="decimal"
+        autocomplete="off"
+      />
+      <mat-hint>Negative for a discount, positive for a surcharge.</mat-hint>
+    </mat-form-field>
+    @if (adjustmentError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">Save</button>
+  </mat-dialog-actions>
+</form>

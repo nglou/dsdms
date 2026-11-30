@@ -1,0 +1,58 @@
+<div class="toolbar">
+  <h1>Customers</h1>
+  @if (canCreate) {
+    <button mat-flat-button type="button" (click)="create()">+ New customer</button>
+  }
+</div>
+
+<div class="filters">
+  <mat-form-field class="search">
+    <mat-label>Search</mat-label>
+    <input matInput type="search" name="search" [formControl]="search" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field class="terms">
+    <mat-label>Terms</mat-label>
+    <mat-select [formControl]="term" aria-label="Terms">
+      <mat-option value="">All</mat-option>
+      @for (t of termOptions; track t) {
+        <mat-option [value]="t">{{ t }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-checkbox [formControl]="activeOnly">Active</mat-checkbox>
+</div>
+
+@if (result(); as page) {
+  <table mat-table [dataSource]="page.content" class="table">
+    <ng-container matColumnDef="code">
+      <th mat-header-cell *matHeaderCellDef>Code</th>
+      <td mat-cell *matCellDef="let c">{{ c.code }}</td>
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Name</th>
+      <td mat-cell *matCellDef="let c">{{ c.name }}</td>
+    </ng-container>
+    <ng-container matColumnDef="terms">
+      <th mat-header-cell *matHeaderCellDef>Terms</th>
+      <td mat-cell *matCellDef="let c">{{ termsLabel(c.defaultPaymentTerm, c.defaultPostpaidDays) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="adjustment">
+      <th mat-header-cell *matHeaderCellDef class="num">Adj/L</th>
+      <td mat-cell *matCellDef="let c" class="num">{{ adjustment(c.priceAdjustment) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>Active</th>
+      <td mat-cell *matCellDef="let c">{{ c.active ? 'Yes' : 'No' }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns.length">No customers found.</td>
+    </tr>
+  </table>
+  @if (page.totalElements > page.content.length) {
+    <p class="truncated">
+      Showing first {{ page.content.length }} of {{ page.totalElements }} &mdash; refine the search.
+    </p>
+  }
+}

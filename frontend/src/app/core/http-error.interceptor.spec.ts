@@ -81,7 +81,13 @@ describe('httpErrorInterceptor', () => {
     );
   });
 
-  it.each(['USERNAME_TAKEN', 'LAST_MANAGER', 'STALE_VERSION', 'INVALID_USERNAME'])(
+  it.each([
+    'USERNAME_TAKEN',
+    'LAST_MANAGER',
+    'STALE_VERSION',
+    'INVALID_USERNAME',
+    'POSTPAID_DAYS_REQUIRED',
+  ])(
     'leaves %s to the dialog that sent the request',
     (code) => {
       fail('/api/v1/users/1', 409, { status: 409, code, detail: 'Conflict' });
