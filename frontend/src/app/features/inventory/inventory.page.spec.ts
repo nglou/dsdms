@@ -221,4 +221,26 @@ describe('InventoryPage', () => {
     expect(r.request.params.get('page')).toBe('1');
     r.flush({ content: [], totalElements: 120, number: 1, size: 50 });
   });
+
+  it('inventoryKeepsCostColumnsOnPageWithoutReceipts', async () => {
+    await setup(['INVENTORY']);
+    flush(stock(), [
+      movement({ id: 2, type: 'COMMIT', reference: null, orderNo: 'SO-1' }),
+      movement({ id: 3, type: 'DELIVERY', reference: null, orderNo: 'SO-1' }),
+    ]);
+    await fixture.whenStable();
+    const headers = Array.from(el().querySelectorAll('th')).map((h) => h.textContent?.trim());
+    expect(headers).toEqual(expect.arrayContaining(['Purchase', 'Pickup', 'Landed']));
+    expect(headers).not.toContain('Average cost after');
+  });
+
+  it('salesNeverSeesCostColumnHeaders', async () => {
+    await setup(['SALES']);
+    flush(stock(), [movement({ purchasePrice: 58, pickupCost: 0, landedCost: 58 })]);
+    await fixture.whenStable();
+    const headers = Array.from(el().querySelectorAll('th')).map((h) => h.textContent?.trim());
+    expect(headers).not.toContain('Purchase');
+    expect(headers).not.toContain('Pickup');
+    expect(headers).not.toContain('Landed');
+  });
 });
