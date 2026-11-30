@@ -268,4 +268,46 @@ class OrderApprovalIT extends OrderITBase {
         assertThat(content).hasSize(1);
         assertThat(((Map<?, ?>) content.get(0)).get("id")).isEqualTo(a.get("id"));
     }
+
+    // ---- during an open price review: 4,000 committed, 11,000 on hand, 6,000 L left at the old price
+
+    private static final int OLD_PRICE_LEFT = 6000;
+
+    private Map<?, ?> submittedDuringReview() {
+        stockAt(10000, 4000);
+        receive(1000, 59);
+        assertThat(reviewRemaining()).isEqualTo(OLD_PRICE_LEFT);
+        return submitted(OLD_PRICE_LEFT + 1);
+    }
+
+    @Test
+    void submitDuringReviewGivesPriceReviewReason() {
+        Map<?, ?> o = submittedDuringReview();
+        assertThat(o.get("orderStatus")).isEqualTo("AWAITING_APPROVAL");
+        assertThat((List<?>) o.get("approvalReasons")).isEqualTo(List.of("PRICE_REVIEW"));
+        assertThat(reviewRemaining()).isEqualTo(OLD_PRICE_LEFT);
+        assertThat(committed()).isEqualTo(4000);
+    }
+
+    @Test
+    void managerApprovesDuringReviewTakesWhatIsLeft() {
+        Map<?, ?> o = submittedDuringReview();
+        Map<?, ?> r = json(approve(manager, o, 62.0, null, null).expectStatus().isOk());
+        assertThat(r.get("orderStatus")).isEqualTo("CONFIRMED");
+        assertThat(committed()).isEqualTo(4000 + OLD_PRICE_LEFT + 1);
+        assertThat(reviewRemaining()).isZero();
+        assertThat(count("SELECT old_price_litres_taken FROM sales_order WHERE id = ?", o.get("id")))
+                .isEqualTo(OLD_PRICE_LEFT);
+    }
+
+    @Test
+    void cancelApprovedOrderGivesBackOldPriceLitres() {
+        Map<?, ?> o = submittedDuringReview();
+        Map<?, ?> approved = json(approve(manager, o, 62.0, null, null).expectStatus().isOk());
+        assertThat(reviewRemaining()).isZero();
+        post(sales, "/orders/" + o.get("id") + "/cancel",
+                Map.of("reason", "Customer left", "version", approved.get("version"))).expectStatus().isOk();
+        assertThat(reviewRemaining()).isEqualTo(OLD_PRICE_LEFT);
+        assertThat(committed()).isEqualTo(4000);
+    }
 }
