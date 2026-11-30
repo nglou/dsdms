@@ -92,9 +92,6 @@ class OrderIT extends OrderITBase {
         b.put("expectedUnitPrice", 62.0);
         b.put("submit", true);
         post(sales, "/orders", b).expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
-        b = body(100);
-        b.put("submit", true);
-        post(sales, "/orders", b).expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
         assertThat(count("SELECT count(*) FROM sales_order")).isZero();
     }
 

@@ -12,12 +12,14 @@ import com.dsdms.customer.CustomerAddressRepository;
 import com.dsdms.customer.CustomerRepository;
 import com.dsdms.customer.CustomerService;
 import com.dsdms.customer.PaymentTerm;
+import com.dsdms.order.dto.ApproveRequest;
 import com.dsdms.order.dto.ConfirmRequest;
 import com.dsdms.order.dto.InvoiceRequest;
 import com.dsdms.order.dto.OrderRequest;
 import com.dsdms.order.dto.OrderResponse;
 import com.dsdms.order.dto.OrderSummary;
 import com.dsdms.order.dto.ReasonRequest;
+import com.dsdms.order.dto.VersionRequest;
 import com.dsdms.price.BasePrice;
 import com.dsdms.price.PriceReview;
 import com.dsdms.price.PriceReviewService;
@@ -56,7 +58,7 @@ import java.util.stream.Collectors;
 /**
  * Orders from entry to confirmation, cancellation and invoicing. Every change takes the order row lock first,
  * then {@code stock_level}, then the open price review, so concurrent changes cannot deadlock. An order is never
- * locked while another is held. Create and update with {@code confirm} run in one transaction: a refused
+ * locked while another is held. Create and update with {@code confirm} or {@code submit} run in one transaction: a refused
  * confirmation (an {@link ApiException}, which is a RuntimeException) rolls the whole request back.
  */
 @Service
@@ -169,11 +171,13 @@ public class OrderService {
         audit.record(ENTITY, o.getId(), "CREATE", null, snapshot(o));
         if (req.confirm()) {
             confirmLocked(o, req.expectedUnitPrice(), management);
+        } else if (req.submit()) {
+            submitLocked(o);
         }
         return response(o);
     }
 
-    /** Edits a NEW order (the customer is fixed). With {@code confirm} it then confirms, all or nothing. */
+    /** Edits a NEW order (the customer is fixed). With {@code confirm} or {@code submit} it then confirms or submits, all or nothing. */
     @Transactional
     public OrderResponse update(long id, OrderRequest req, boolean management) {
         checkFlags(req);
@@ -192,6 +196,8 @@ public class OrderService {
         audit.record(ENTITY, o.getId(), "UPDATE", before, snapshot(o));
         if (req.confirm()) {
             confirmLocked(o, req.expectedUnitPrice(), management);
+        } else if (req.submit()) {
+            submitLocked(o);
         }
         return response(o);
     }
@@ -253,23 +259,120 @@ public class OrderService {
         return response(o);
     }
 
+    // ---- approval
+
+    @Transactional
+    public OrderResponse submit(long id, VersionRequest req) {
+        SalesOrder o = lock(id);
+        requireStatus(o, OrderStatus.NEW);
+        checkVersion(req.version(), o);
+        submitLocked(o);
+        return response(o);
+    }
+
+    @Transactional
+    public OrderResponse approve(long id, ApproveRequest req) {
+        SalesOrder o = lock(id);
+        if (o.getOrderStatus() != OrderStatus.NEW && o.getOrderStatus() != OrderStatus.AWAITING_APPROVAL) {
+            throw invalidState("The order is " + o.getOrderStatus() + ", so it cannot be approved.");
+        }
+        checkVersion(req.version(), o);
+        BigDecimal ownPrice = req.unitPrice();
+        String reason = req.reason() == null ? "" : req.reason().trim();
+        if (ownPrice != null && reason.isEmpty()) {
+            throw validation("reason is required when approving at your own unit price.");
+        }
+        if (ownPrice == null && req.expectedUnitPrice() == null) {
+            throw validation("Give either unitPrice (with a reason) or expectedUnitPrice.");
+        }
+        commitLocked(o, ownPrice == null ? req.expectedUnitPrice() : null, ownPrice, reason, true, true);
+        return response(o);
+    }
+
+    @Transactional
+    public OrderResponse returnToSales(long id, ReasonRequest req) {
+        SalesOrder o = lock(id);
+        requireStatus(o, OrderStatus.AWAITING_APPROVAL);
+        checkVersion(req.version(), o);
+        reopen(o, "RETURN", req.reason().trim());
+        return response(o);
+    }
+
+    @Transactional
+    public OrderResponse withdraw(long id, VersionRequest req) {
+        SalesOrder o = lock(id);
+        requireStatus(o, OrderStatus.AWAITING_APPROVAL);
+        checkVersion(req.version(), o);
+        reopen(o, "WITHDRAW", null);
+        return response(o);
+    }
+
+    /** AWAITING_APPROVAL back to NEW, forgetting the submission. */
+    private void reopen(SalesOrder o, String action, String reason) {
+        Map<String, Object> before = snapshot(o);
+        o.setOrderStatus(OrderStatus.NEW);
+        o.setApprovalReasons(null);
+        o.setSubmittedAt(null);
+        o.setSubmittedBy(null);
+        orders.saveAndFlush(o);
+        Map<String, Object> after = snapshot(o);
+        if (reason != null) {
+            after.put("reason", reason);
+        }
+        audit.record(ENTITY, o.getId(), action, before, after);
+    }
+
     /**
-     * Confirms an order whose row this transaction already holds locked (or has just inserted). Takes the stock
-     * level, then the open price review. Nothing is changed unless every check passes.
+     * Sends a NEW order (row already locked, or just inserted) to Management. Locks the stock level, then the open
+     * review, only to work out why approval is needed; no stock and no price is taken.
      */
+    private void submitLocked(SalesOrder o) {
+        prices.requireCurrent();
+        int litres = o.getQuantityLitres();
+        StockLevel level = stock.lockLevel();
+        Optional<PriceReview> open = reviews.lockOpen();
+        Set<ApprovalReason> reasons = limits.check(litres, level, open);
+        if (reasons.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "APPROVAL_NOT_NEEDED", "This order can be confirmed now.");
+        }
+        Map<String, Object> before = snapshot(o);
+        o.setApprovalReasons(reasons.stream().map(ApprovalReason::name).toArray(String[]::new));
+        o.setOrderStatus(OrderStatus.AWAITING_APPROVAL);
+        o.setSubmittedAt(now());
+        o.setSubmittedBy(userId());
+        orders.saveAndFlush(o);
+        Map<String, Object> after = snapshot(o);
+        after.put("approvalReasons", List.of(o.getApprovalReasons()));
+        audit.record(ENTITY, o.getId(), "SUBMIT", before, after);
+    }
+
+    /** Confirm at the quoted price; Sales is held to the selling limits, Management is not. */
     private void confirmLocked(SalesOrder o, BigDecimal expectedUnitPrice, boolean management) {
         if (expectedUnitPrice == null) {
             throw validation("expectedUnitPrice is required to confirm.");
         }
+        commitLocked(o, expectedUnitPrice, null, null, management, false);
+    }
+
+    /**
+     * The one path that turns an order (row already locked or just inserted) into a CONFIRMED one: price it, take
+     * the stock level, then the open price review, check the limits unless {@code management}, commit, take and
+     * snapshot. Nothing is changed unless every check passes. {@code expectedUnitPrice} is the quote to check; it
+     * is null when Management brings {@code ownPrice} (base price and adjustment are still snapshotted).
+     * {@code approve} also records the approval; any submission is cleared because the order is no longer waiting.
+     */
+    private void commitLocked(SalesOrder o, BigDecimal expectedUnitPrice, BigDecimal ownPrice, String overrideReason,
+            boolean management, boolean approve) {
         BasePrice price = prices.requireCurrent();
         Customer customer = customerRepository.findById(o.getCustomerId()).orElseThrow();
         BigDecimal adjustment = customer.getPriceAdjustment().setScale(4, RoundingMode.HALF_UP);
         BigDecimal basePrice = price.getBasePrice().setScale(4, RoundingMode.HALF_UP);
-        BigDecimal unitPrice = basePrice.add(adjustment);
-        if (unitPrice.compareTo(expectedUnitPrice) != 0) {
+        BigDecimal quoted = basePrice.add(adjustment);
+        if (expectedUnitPrice != null && quoted.compareTo(expectedUnitPrice) != 0) {
             throw new ApiException(HttpStatus.CONFLICT, "PRICE_CHANGED", "The price is now %s per litre (was %s). "
-                    .formatted(money4(unitPrice), money4(expectedUnitPrice)) + "Check and confirm again.");
+                    .formatted(money4(quoted), money4(expectedUnitPrice)) + "Check and confirm again.");
         }
+        BigDecimal unitPrice = ownPrice == null ? quoted : ownPrice.setScale(4, RoundingMode.HALF_UP);
 
         int litres = o.getQuantityLitres();
         StockLevel level = stock.lockLevel();
@@ -292,16 +395,26 @@ public class OrderService {
         o.setBasePrice(basePrice);
         o.setPriceAdjustment(adjustment);
         o.setUnitPrice(unitPrice);
+        o.setPriceOverridden(ownPrice != null);
+        o.setPriceOverrideReason(ownPrice == null ? null : overrideReason);
         o.setTotalAmount(unitPrice.multiply(BigDecimal.valueOf(litres)).setScale(2, RoundingMode.HALF_UP));
         o.setDeliveryStatus(DeliveryStatus.UNSCHEDULED);
         o.setOrderStatus(OrderStatus.CONFIRMED);
-        o.setConfirmedAt(now());
+        Instant now = now();
+        o.setConfirmedAt(now);
         o.setConfirmedBy(userId());
+        // The CHECK allows submitted_at only while AWAITING_APPROVAL; the SUBMIT audit row keeps who and when.
+        o.setSubmittedAt(null);
+        o.setSubmittedBy(null);
+        if (approve) {
+            o.setApprovedAt(now);
+            o.setApprovedBy(userId());
+        }
         if (o.getPaymentTerm() == PaymentTerm.PREPAID) {
             o.setPaymentDueDate(o.getRequestedDeliveryDate());
         }
         orders.saveAndFlush(o);
-        audit.record(ENTITY, o.getId(), "CONFIRM", before, snapshot(o));
+        audit.record(ENTITY, o.getId(), approve ? "APPROVE" : "CONFIRM", before, snapshot(o));
     }
 
     /** The reasons in words, never with a cost figure (Sales sees this message). */
@@ -347,9 +460,6 @@ public class OrderService {
     private static void checkFlags(OrderRequest req) {
         if (req.confirm() && req.submit()) {
             throw validation("Choose either confirm or submit, not both.");
-        }
-        if (req.submit()) {
-            throw validation("Submitting for approval is not available yet.");
         }
         if (req.confirm() && req.expectedUnitPrice() == null) {
             throw validation("expectedUnitPrice is required to confirm.");
@@ -435,6 +545,8 @@ public class OrderService {
         m.put("basePrice", o.getBasePrice());
         m.put("priceAdjustment", o.getPriceAdjustment());
         m.put("unitPrice", o.getUnitPrice());
+        m.put("priceOverridden", o.isPriceOverridden());
+        m.put("priceOverrideReason", o.getPriceOverrideReason());
         m.put("totalAmount", o.getTotalAmount());
         m.put("paymentDueDate", Objects.toString(o.getPaymentDueDate(), null));
         m.put("cancelReason", o.getCancelReason());

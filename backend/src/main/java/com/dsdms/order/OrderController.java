@@ -1,12 +1,14 @@
 package com.dsdms.order;
 
 import com.dsdms.common.PageResponse;
+import com.dsdms.order.dto.ApproveRequest;
 import com.dsdms.order.dto.ConfirmRequest;
 import com.dsdms.order.dto.InvoiceRequest;
 import com.dsdms.order.dto.OrderRequest;
 import com.dsdms.order.dto.OrderResponse;
 import com.dsdms.order.dto.OrderSummary;
 import com.dsdms.order.dto.ReasonRequest;
+import com.dsdms.order.dto.VersionRequest;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -81,6 +83,30 @@ public class OrderController {
     @PreAuthorize(WRITE)
     public OrderResponse cancel(@PathVariable long id, @Valid @RequestBody ReasonRequest request) {
         return service.cancel(id, request);
+    }
+
+    @PostMapping("/{id}/submit")
+    @PreAuthorize(WRITE)
+    public OrderResponse submit(@PathVariable long id, @Valid @RequestBody VersionRequest request) {
+        return service.submit(id, request);
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @PreAuthorize(WRITE)
+    public OrderResponse withdraw(@PathVariable long id, @Valid @RequestBody VersionRequest request) {
+        return service.withdraw(id, request);
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('MANAGEMENT')")
+    public OrderResponse approve(@PathVariable long id, @Valid @RequestBody ApproveRequest request) {
+        return service.approve(id, request);
+    }
+
+    @PostMapping("/{id}/return")
+    @PreAuthorize("hasRole('MANAGEMENT')")
+    public OrderResponse returnToSales(@PathVariable long id, @Valid @RequestBody ReasonRequest request) {
+        return service.returnToSales(id, request);
     }
 
     @PutMapping("/{id}/invoice")

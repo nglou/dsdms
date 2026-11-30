@@ -12,7 +12,7 @@ import java.time.LocalDate;
 
 /**
  * Create and edit. {@code version} is required on edit only; {@code expectedUnitPrice} when {@code confirm} is true.
- * {@code submit} is reserved for Task 12 and is rejected for now.
+ * {@code submit} sends the saved order to Management; {@code confirm} and {@code submit} are exclusive.
  */
 public record OrderRequest(
         @NotNull Long customerId,
