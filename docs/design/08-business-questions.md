@@ -89,7 +89,7 @@ Answer:
 **Q-12 ☐ Bringing data over from Excel.**
 Import existing customers (and delivery addresses)? Open orders and unpaid balances at go-live?
 *Default:* customer import via CSV in M1; opening balances in M3 if needed.
-Answer: Left open by the user on 2026-11-29, who noted the import **may turn out unnecessary**. M1 keeps the customer CSV import as a separate, last task that can be dropped without touching the rest.
+Answer: Left open by the user on 2026-11-29, who noted the import **may turn out unnecessary**. M1 keeps the customer CSV import as a separate, last task that can be dropped without touching the rest. **2026-12-01 (D37):** the import moved out of M1 to "Deferred / on demand" (07-milestones); if the answer is yes, it comes with M3's go-live data import or as a small standalone release before go-live.
 
 **Q-14 ◐ Where will it run?** (location and remote access answered; OS open)
 Office server, cloud VM, or other? Access from outside the office needed? Who provides the HTTPS certificate / domain?

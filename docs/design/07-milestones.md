@@ -18,7 +18,7 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 **Scope**
 - Base price as a timeline of changes (effective now or scheduled) + dashboard price tile and "no price yet" banner (S3, S4; D34).
 - User guide per role and screen hints (D35).
-- Customers with delivery addresses (S5, S6); optional CSV import (Q-12).
+- Customers with delivery addresses (S5, S6). (The customer CSV import moved out of M1 to "Deferred / on demand", D37.)
 - Inventory: stock level, receive (with purchase price and pickup cost), adjust, log, verify (S10); weighted average cost, Set average cost (D31).
 - Price review after each receipt, old-price litres, oversell tolerance, orders awaiting Management approval with optional unit-price override (D32, D33).
 - Orders: create NEW, edit, confirm (price lock + stock commit), cancel (release), invoice no. entry, list with stage filter, detail with timeline (S7–S9).
@@ -69,3 +69,9 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 **Scope** to be agreed with the business (Q-13). Likely candidates: daily sales volume and value, stock trend, receivables ageing (0–30/31–60/61–90/90+), top customers, export to Excel/CSV.
 
 **Done when** the owner uses the dashboard daily instead of asking staff for spreadsheet summaries.
+
+## Deferred / on demand
+
+Work taken out of a milestone, each with what brings it back. Not a milestone of its own.
+
+- **Customer CSV import** (was M1 Task 18; D37). Comes back if Q-12 says the existing customers must be imported. It is go-live data work: it lands with M3's go-live data import (opening balances, same question), or earlier as a small standalone release (e.g. `0.2.1`) if the business goes live on M1 with a long customer list. Useful only before customers are entered by hand. Spec kept in the M1 plan, Task 18; the code is independent of the rest.
