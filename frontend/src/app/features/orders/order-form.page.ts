@@ -181,7 +181,12 @@ export class OrderFormPage {
   constructor() {
     this.form.controls.quantity.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((v) => this.qty.set(/^\d{1,9}$/.test(v.trim()) ? Number(v) : 0));
+      .subscribe((v) => {
+        this.qty.set(/^\d{1,9}$/.test(v.trim()) ? Number(v) : 0);
+        // A new quantity may fit without approval: drop the forced submit and its stale message.
+        this.forceSubmit.set(false);
+        this.formError.set(null);
+      });
     this.form.controls.term.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((t) => this.syncTerm(t));
@@ -409,7 +414,12 @@ export class OrderFormPage {
         error: (e: HttpErrorResponse) => {
           if (epoch === this.epoch) {
             this.quote.set(null);
-            this.noPrice.set((e.error as Partial<Problem> | null)?.code === 'NO_BASE_PRICE');
+            const problem = e.error as Partial<Problem> | null;
+            const noPrice = problem?.code === 'NO_BASE_PRICE';
+            this.noPrice.set(noPrice);
+            if (!noPrice) {
+              this.formError.set(problem?.detail || 'Could not load the price. Please try again.');
+            }
           }
         },
       });
@@ -421,7 +431,11 @@ export class OrderFormPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (s) => this.stock.set(s),
-        error: () => undefined, // the interceptor has told the user
+        error: (e: HttpErrorResponse) =>
+          this.formError.set(
+            (e.error as Partial<Problem> | null)?.detail ||
+              'Could not load the available stock. Please try again.',
+          ),
       });
   }
 

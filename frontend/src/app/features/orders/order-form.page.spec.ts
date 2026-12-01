@@ -272,22 +272,54 @@ describe('OrderFormPage', () => {
     await pickCustomer();
     await typeQuantity('5000');
     button('Save and Confirm')!.click();
-    ctrl
-      .expectOne('/api/v1/orders')
-      .flush(
-        {
-          status: 409,
-          code: 'APPROVAL_REQUIRED',
-          detail: 'Stock moved; this order needs approval.',
-          reasons: ['OVERSELL'],
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    ctrl.expectOne('/api/v1/orders').flush(
+      {
+        status: 409,
+        code: 'APPROVAL_REQUIRED',
+        detail: 'Stock moved; this order needs approval.',
+        reasons: ['OVERSELL'],
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     ctrl.expectOne('/api/v1/stock').flush(stock({ confirmableLitres: 100 }));
     await fixture.whenStable();
     expect(el().textContent).toContain('Stock moved; this order needs approval.');
     expect(button('Save and Confirm')).toBeUndefined();
     expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('quoteErrorShownInline', async () => {
+    await setup();
+    await pickCustomer(customer(), {
+      code: 'CUSTOMER_INACTIVE',
+      detail: 'This customer is inactive.',
+    });
+    expect(el().textContent).toContain('This customer is inactive.');
+    expect(button('Save and Confirm')!.disabled).toBe(true);
+    expect(el().textContent).not.toContain('No base price has been set yet');
+  });
+
+  it('lowerQuantityAfterApprovalRequiredOffersConfirm', async () => {
+    await setup();
+    await pickCustomer();
+    await typeQuantity('5000');
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(
+      {
+        status: 409,
+        code: 'APPROVAL_REQUIRED',
+        detail: 'Stock moved; this order needs approval.',
+        reasons: ['OVERSELL'],
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    ctrl.expectOne('/api/v1/stock').flush(stock({ confirmableLitres: 3000 }));
+    await fixture.whenStable();
+    expect(button('Submit for approval')).toBeDefined();
+    await typeQuantity('2000');
+    expect(button('Submit for approval')).toBeUndefined();
+    expect(button('Save and Confirm')).toBeDefined();
+    expect(el().textContent).not.toContain('Stock moved; this order needs approval.');
   });
 
   it('termsDefaultFromCustomer', async () => {
