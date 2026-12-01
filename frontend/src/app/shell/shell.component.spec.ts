@@ -58,7 +58,7 @@ describe('ShellComponent', () => {
     expect(el().textContent).toContain('Ada Admin');
     expect(el().querySelector('footer')?.textContent).toContain('DSDMS v0.1.0');
     const links = Array.from(el().querySelectorAll('nav a')).map((a) => a.textContent);
-    expect(links.some((t) => t?.includes('Home'))).toBe(true);
+    expect(links.some((t) => t?.includes('Dashboard'))).toBe(true);
     expect(links.some((t) => t?.includes('Users'))).toBe(true);
   });
 

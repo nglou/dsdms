@@ -1,7 +1,7 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
@@ -29,7 +29,7 @@ describe('OrdersPage', () => {
   let fixture: ComponentFixture<OrdersPage>;
   let ctrl: HttpTestingController;
 
-  async function setup(roles: string[] = ['SALES']) {
+  async function setup(roles: string[] = ['SALES'], query: Record<string, string> = {}) {
     TestBed.configureTestingModule({
       imports: [OrdersPage],
       providers: [
@@ -44,6 +44,7 @@ describe('OrdersPage', () => {
           },
         },
         { provide: Router, useValue: { navigate } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       ],
     });
     ctrl = TestBed.inject(HttpTestingController);
@@ -86,6 +87,18 @@ describe('OrdersPage', () => {
     fixture.componentInstance['stage'].setValue('FOR_DELIVERY');
     await fixture.whenStable();
     expectList('/api/v1/orders?stage=FOR_DELIVERY&page=0&size=50');
+  });
+
+  it('preselects the stage from the stage query param', async () => {
+    await setup(['SALES'], { stage: 'AWAITING_APPROVAL' });
+    expectList('/api/v1/orders?stage=AWAITING_APPROVAL&page=0&size=50');
+    expect(fixture.componentInstance['stage'].value).toBe('AWAITING_APPROVAL');
+  });
+
+  it('ignores an unknown stage query param', async () => {
+    await setup(['SALES'], { stage: 'BOGUS' });
+    expectList('/api/v1/orders?page=0&size=50');
+    expect(fixture.componentInstance['stage'].value).toBe('');
   });
 
   it('opens the order on row click', async () => {

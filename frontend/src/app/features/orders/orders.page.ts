@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -42,13 +42,14 @@ function formatDate(date: string): string {
 export class OrdersPage {
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly canCreate = inject(AuthService).hasRole('SALES', 'MANAGEMENT');
   protected readonly columns = ['orderNo', 'customer', 'litres', 'date', 'stage', 'balance'];
   protected readonly stageOptions = STAGE_FILTER_OPTIONS;
   protected readonly stageLabels = STAGE_LABELS;
   protected readonly stageLabel = (s: Stage): string => STAGE_LABELS[s];
-  protected readonly stage = new FormControl<Stage | ''>('', { nonNullable: true });
+  protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), { nonNullable: true });
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly from = new FormControl('', { nonNullable: true });
   protected readonly to = new FormControl('', { nonNullable: true });
@@ -93,6 +94,12 @@ export class OrdersPage {
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((page) => this.result.set(page));
+  }
+
+  /** The `stage` query param preselects the filter (dashboard links); unknown values are ignored. */
+  private initialStage(): Stage | '' {
+    const wanted = this.route.snapshot.queryParamMap.get('stage');
+    return STAGE_FILTER_OPTIONS.find((s) => s === wanted) ?? '';
   }
 
   protected paged(event: PageEvent): void {

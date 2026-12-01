@@ -22,8 +22,8 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Home',
-        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+        title: 'Dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
         path: 'prices',

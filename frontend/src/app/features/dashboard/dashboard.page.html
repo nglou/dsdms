@@ -1,0 +1,101 @@
+<h1>Dashboard</h1>
+
+@if (data(); as d) {
+  @if (d.price && d.price.current === null) {
+    <div class="banner error" role="alert">
+      <span>No base price has been set yet.</span>
+      @if (isManagement) {
+        <a mat-flat-button routerLink="/prices">Set the price</a>
+      }
+    </div>
+  }
+
+  @if (d.priceReview; as r) {
+    <div class="banner warn" role="status">
+      <span>
+        Fuel received ({{ r.receiptReference }}). Average cost now ₱{{ price(r.avgCostNow) }}/L{{ was(r.avgCostBefore) }}. Review the base price.
+      </span>
+      <a mat-flat-button routerLink="/prices">Review price</a>
+    </div>
+    <app-hint>Prices don't change by themselves: review after each delivery.</app-hint>
+  }
+
+  <div class="tiles">
+    @if (d.price; as p) {
+      <section class="tile" aria-label="Base price">
+        <h2>Base price</h2>
+        @if (p.current !== null) {
+          <div class="big">₱{{ price(p.current) }}<span class="unit"> per litre</span></div>
+          @if (p.since) {
+            <p class="meta">In force since {{ manila(p.since, false) }}</p>
+          }
+        } @else {
+          <div class="big">—</div>
+        }
+        @if (p.nextPrice !== null && p.nextFrom) {
+          <p class="meta">Next: ₱{{ price(p.nextPrice) }} from {{ manila(p.nextFrom) }}</p>
+        }
+        @if (p.avgCost !== null) {
+          <p class="meta">Average cost ₱{{ price(p.avgCost) }}/L</p>
+        }
+        @if (p.margin !== null) {
+          <p class="meta">Margin ₱{{ price(p.margin) }}/L</p>
+        }
+      </section>
+    }
+
+    @if (d.stock; as s) {
+      <section class="tile" aria-label="Stock">
+        <h2>Stock</h2>
+        <div class="big">{{ litres(s.onHand) }}<span class="unit"> on hand</span></div>
+        <p class="meta">{{ litres(s.committed) }} committed · {{ litres(s.available) }} available</p>
+        @if (s.oversold > 0) {
+          <p class="alert">Oversold — {{ litres(s.oversold) }} to procure</p>
+        }
+        @if (s.recountNeeded) {
+          <p class="alert">Recount needed</p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (d.awaitingApproval !== null) {
+    <section class="row" aria-label="Approvals">
+      <a routerLink="/orders" [queryParams]="stage('AWAITING_APPROVAL')">
+        {{ d.awaitingApproval }} {{ d.awaitingApproval === 1 ? 'order' : 'orders' }} awaiting approval
+      </a>
+    </section>
+  }
+
+  @if (d.myOpenNewOrders !== null) {
+    <section class="row" aria-label="My open orders">
+      <a routerLink="/orders">
+        You have {{ d.myOpenNewOrders }} open {{ d.myOpenNewOrders === 1 ? 'order' : 'orders' }}
+        (new or awaiting approval)
+      </a>
+    </section>
+  }
+
+  @if (d.ordersToday; as t) {
+    <section class="row" aria-label="Orders today">
+      <h2>Orders today</h2>
+      <a routerLink="/orders" [queryParams]="stage('NEW')">New {{ t.newCount }}</a>
+      <a routerLink="/orders" [queryParams]="stage('AWAITING_APPROVAL')">
+        Awaiting approval {{ t.awaitingApproval }}
+      </a>
+      <a routerLink="/orders" [queryParams]="stage('FOR_DELIVERY')">Confirmed {{ t.confirmed }}</a>
+      <a routerLink="/orders" [queryParams]="stage('DELIVERED')">Delivered {{ t.delivered }}</a>
+      <a routerLink="/orders" [queryParams]="stage('CANCELLED')">Cancelled {{ t.cancelled }}</a>
+    </section>
+  }
+
+  @if (d.alerts; as a) {
+    <section class="row" aria-label="Alerts">
+      <h2>Alerts</h2>
+      <a routerLink="/inventory">
+        {{ a.stockAdjustmentsToday }}
+        {{ a.stockAdjustmentsToday === 1 ? 'stock adjustment' : 'stock adjustments' }} today
+      </a>
+    </section>
+  }
+}

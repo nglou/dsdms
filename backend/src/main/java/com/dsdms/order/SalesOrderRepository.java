@@ -13,6 +13,16 @@ import java.util.Optional;
 
 public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
 
+    long countByOrderStatus(OrderStatus status);
+
+    long countByCreatedByAndOrderStatusIn(Long createdBy, java.util.Collection<OrderStatus> statuses);
+
+    /** Rows of {orderStatus, deliveryStatus, count} for orders created in [from, to). */
+    @Query("select o.orderStatus, o.deliveryStatus, count(o) from SalesOrder o "
+            + "where o.createdAt >= :from and o.createdAt < :to group by o.orderStatus, o.deliveryStatus")
+    java.util.List<Object[]> countCreatedBetween(@Param("from") java.time.Instant from,
+            @Param("to") java.time.Instant to);
+
     /** First lock of every order change: lock order is order row, then stock_level, then the open price review. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from SalesOrder o where o.id = :id")

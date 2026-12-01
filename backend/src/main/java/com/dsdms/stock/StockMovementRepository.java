@@ -11,6 +11,8 @@ import java.util.Collection;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
 
+    long countByTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(MovementType type, Instant from, Instant to);
+
     @Query("""
             select m from StockMovement m
             where m.type in :types and m.createdAt >= :from and m.createdAt < :to
