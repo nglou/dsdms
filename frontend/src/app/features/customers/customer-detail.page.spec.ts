@@ -12,6 +12,7 @@ import { CustomerDetailPage } from './customer-detail.page';
 import { AdjustmentDialogComponent } from './adjustment-dialog.component';
 import { AddressDialogComponent } from './address-dialog.component';
 import { CustomerResponse } from './customers.api';
+import { OrderSummary } from '../orders/orders.api';
 
 const customer: CustomerResponse = {
   id: 7,
@@ -50,6 +51,22 @@ const customer: CustomerResponse = {
   version: 3,
 };
 
+const orderRow = (over: Partial<OrderSummary> = {}): OrderSummary => ({
+  id: 3,
+  orderNo: 'SO-261126-0003',
+  customerId: 7,
+  customerName: 'Acme Construction',
+  quantityLitres: 5000,
+  requestedDeliveryDate: '2026-11-27',
+  stage: 'FOR_DELIVERY',
+  orderStatus: 'CONFIRMED',
+  deliveryStatus: 'UNSCHEDULED',
+  paymentStatus: 'UNPAID',
+  totalAmount: 310000,
+  balance: 310000,
+  ...over,
+});
+
 describe('CustomerDetailPage', () => {
   const open = vi.fn();
   const snack = vi.fn();
@@ -80,10 +97,14 @@ describe('CustomerDetailPage', () => {
     fixture = TestBed.createComponent(CustomerDetailPage);
   }
 
-  async function setup(roles: string[]) {
+  const ordersRequest = () =>
+    ctrl.expectOne((r) => r.url === '/api/v1/orders' && r.params.get('customerId') === '7');
+
+  async function setup(roles: string[], orders: OrderSummary[] = []) {
     configure(roles, '7');
     await fixture.whenStable();
     ctrl.expectOne('/api/v1/customers/7').flush(customer);
+    ordersRequest().flush({ content: orders, totalElements: orders.length, number: 0, size: 50 });
     await fixture.whenStable();
   }
 
@@ -98,7 +119,7 @@ describe('CustomerDetailPage', () => {
   });
   afterEach(() => ctrl.verify());
 
-  it('shows the customer, addresses and orders placeholder', async () => {
+  it('shows the customer and addresses', async () => {
     await setup(['SALES']);
     const text = el().textContent!;
     expect(text).toContain('C-00007');
@@ -107,7 +128,16 @@ describe('CustomerDetailPage', () => {
     expect(text).toContain('-0.5000');
     expect(text).toContain('Plant 1');
     expect(text).toContain('Old yard');
-    expect(text).toContain('Orders for this customer appear here.');
+    expect(text).toContain('No orders yet.');
+  });
+
+  it('lists the customer orders with a link to each', async () => {
+    await setup(['DELIVERY'], [orderRow()]);
+    const link = el().querySelector<HTMLAnchorElement>('table.orders a')!;
+    expect(link.textContent).toContain('SO-261126-0003');
+    expect(link.getAttribute('href')).toBe('/orders/3');
+    expect(el().textContent).toContain('For Delivery Schedule');
+    expect(el().textContent).toContain('₱310,000.00');
   });
 
   it('adjustmentButtonOnlyForManagement', async () => {
@@ -153,6 +183,9 @@ describe('CustomerDetailPage', () => {
   it('shows not found when the customer is missing', async () => {
     configure(['SALES'], '99');
     await fixture.whenStable();
+    ctrl
+      .expectOne((r) => r.url === '/api/v1/orders' && r.params.get('customerId') === '99')
+      .flush({ content: [], totalElements: 0, number: 0, size: 50 });
     ctrl
       .expectOne('/api/v1/customers/99')
       .flush({ code: 'CUSTOMER_NOT_FOUND' }, { status: 404, statusText: 'x' });

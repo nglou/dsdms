@@ -80,3 +80,19 @@ export function daysBetween(from: string, to: string): number {
 export function formatSignedPrice(v: number): string {
   return `${v >= 0 ? '+' : ''}${formatPrice(v)}`;
 }
+
+/** `27 Nov 2026` from a `yyyy-MM-dd` date; no time zone involved. */
+export function formatDate(date: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** total = HALF_UP(unit price x litres) to 2 decimals, in integer arithmetic (prices have 4 decimals). */
+export function totalOf(unitPrice: number, litres: number): number {
+  const tenThousandths = Math.round(unitPrice * 10_000);
+  return Math.floor((tenThousandths * litres + 50) / 100) / 100;
+}

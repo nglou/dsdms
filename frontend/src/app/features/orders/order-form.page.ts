@@ -21,6 +21,7 @@ import {
   formatPrice,
   formatSignedPrice,
   manilaToday,
+  totalOf,
 } from '../../shared/format';
 import { AddressDialogComponent } from '../customers/address-dialog.component';
 import { CustomerDialogComponent } from '../customers/customer-dialog.component';
@@ -41,6 +42,7 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
 } from './orders.api';
+import { beyondLimits, limitReason } from './selling-limits';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
@@ -52,12 +54,6 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 const MAX_LITRES = 10_000_000;
 
 type SaveMode = 'save' | 'confirm' | 'submit';
-
-/** total = HALF_UP(unit price x litres) to 2 decimals, in integer arithmetic (prices have 4 decimals). */
-function totalOf(unitPrice: number, litres: number): number {
-  const tenThousandths = Math.round(unitPrice * 10_000);
-  return Math.floor((tenThousandths * litres + 50) / 100) / 100;
-}
 
 /** S8: new order, and edit of a NEW (or CONFIRMED) order. Routes `orders/new` and `orders/:id/edit`. */
 @Component({
@@ -166,16 +162,13 @@ export class OrderFormPage {
     if (this.management || this.confirmedEdit() || this.qty() <= 0) {
       return false;
     }
-    return this.forceSubmit() || (s !== null && this.qty() > s.confirmableLitres);
+    return this.forceSubmit() || beyondLimits(s, this.qty());
   });
   protected readonly submitReason = computed(() => {
     if (!this.mustSubmit()) {
       return null;
     }
-    // Over stock is the clearer reason; otherwise only an open price review can be limiting.
-    return this.overStock() === 0 && this.stock()?.priceReviewOpen
-      ? 'Fuel was received and the new price is not set yet'
-      : 'Beyond what can be sold without approval';
+    return limitReason(this.stock(), this.qty());
   });
 
   protected readonly formatLitres = formatLitres;

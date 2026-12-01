@@ -65,7 +65,34 @@
 
   <mat-tab-group>
     <mat-tab label="Orders">
-      <p class="placeholder">Orders for this customer appear here.</p>
+      @if (orders(); as list) {
+        @if (list.length) {
+          <table class="orders">
+            <thead>
+              <tr>
+                <th>Order no</th>
+                <th class="num">Litres</th>
+                <th>Stage</th>
+                <th class="num">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of list; track o.id) {
+                <tr>
+                  <td><a [routerLink]="['/orders', o.id]">{{ o.orderNo }}</a></td>
+                  <td class="num">{{ o.quantityLitres.toLocaleString('en-PH') }}</td>
+                  <td>{{ stageLabels[o.stage] }}</td>
+                  <td class="num">{{ o.balance === null ? '—' : peso(o.balance) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="placeholder">No orders yet.</p>
+        }
+      } @else if (ordersError()) {
+        <p class="placeholder" role="alert">Could not load the orders.</p>
+      }
     </mat-tab>
   </mat-tab-group>
 } @else if (loadError(); as message) {

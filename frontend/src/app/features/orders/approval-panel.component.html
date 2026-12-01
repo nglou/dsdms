@@ -1,0 +1,66 @@
+<section class="panel" aria-label="Approval">
+  <h2>{{ mode() === 'confirm' ? 'Confirm order' : 'Approval' }}</h2>
+  <dl class="figures">
+    <dt>Quantity</dt>
+    <dd>{{ litres(order().quantityLitres) }}</dd>
+    <dt>Available</dt>
+    <dd>{{ stock() ? litres(stock()!.available) : '—' }}</dd>
+    <dt>Shortfall</dt>
+    <dd>{{ shortfall() === null ? '—' : litres(shortfall()!) }}</dd>
+    @if (review(); as r) {
+      <dt>Old-price litres left</dt>
+      <dd>{{ litres(r.oldPriceLitresRemaining) }}</dd>
+    }
+    <dt>Average cost</dt>
+    <dd>{{ price(stock()?.avgCost ?? null) }}</dd>
+    <dt>Base price</dt>
+    <dd>{{ price(quote()?.basePrice ?? null) }}</dd>
+    <dt>Adjustment</dt>
+    <dd>{{ quote() ? signed(quote()!.priceAdjustment) : '—' }}</dd>
+    <dt>Quoted unit price</dt>
+    <dd>{{ price(quote()?.unitPrice ?? null) }}</dd>
+    <dt>Margin per litre</dt>
+    <dd>{{ price(margin()) }}</dd>
+  </dl>
+
+  <div class="own">
+    <mat-form-field>
+      <mat-label>Set unit price (optional)</mat-label>
+      <input
+        matInput
+        name="unitPrice"
+        inputmode="decimal"
+        autocomplete="off"
+        [formControl]="unitPrice"
+      />
+      <mat-hint>Leave empty to use the quoted price.</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Reason for this price</mat-label>
+      <input matInput name="reason" maxlength="500" autocomplete="off" [formControl]="reason" />
+      @if (wantsOwnPrice()) {
+        <mat-hint>Required with your own price.</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+  @if (ownPriceInvalid()) {
+    <p class="error" role="alert">Enter a price above 0 with at most 4 decimals, e.g. 63.2500.</p>
+  }
+  @if (loadError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <div class="buttons">
+    <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="approve()">
+      {{ mode() === 'confirm' ? 'Confirm' : 'Approve' }}
+    </button>
+    @if (mode() === 'approval') {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="returnToSales()">
+        Return to Sales
+      </button>
+    }
+  </div>
+</section>

@@ -9,7 +9,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Subject, combineLatest, map, of, startWith, switchMap, catchError } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { formatSignedPrice } from '../../shared/format';
+import { formatPeso, formatSignedPrice } from '../../shared/format';
+import { OrderSummary, OrdersApi } from '../orders/orders.api';
+import { STAGE_LABELS } from '../orders/stage';
 import { AddressDialogComponent } from './address-dialog.component';
 import { AdjustmentDialogComponent } from './adjustment-dialog.component';
 import { CustomerDialogComponent } from './customer-dialog.component';
@@ -23,6 +25,7 @@ import { AddressResponse, CustomerResponse, CustomersApi, termsLabel } from './c
 })
 export class CustomerDetailPage {
   private readonly api = inject(CustomersApi);
+  private readonly ordersApi = inject(OrdersApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly reload$ = new Subject<void>();
@@ -33,15 +36,38 @@ export class CustomerDetailPage {
 
   protected readonly customer = signal<CustomerResponse | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  /** The customer's orders (first page); null until loaded. */
+  protected readonly orders = signal<OrderSummary[] | null>(null);
+  protected readonly ordersError = signal(false);
 
   protected readonly termsLabel = termsLabel;
   protected readonly adjustment = formatSignedPrice;
+  protected readonly stageLabels = STAGE_LABELS;
+  protected readonly peso = formatPeso;
 
   constructor() {
-    combineLatest([
-      inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id')))),
-      this.reload$.pipe(startWith(null)),
-    ])
+    const id$ = inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id'))));
+    id$
+      .pipe(
+        switchMap((id) =>
+          this.ordersApi.list({ customerId: id }).pipe(
+            // The interceptor has already told the user; the tab says it could not load.
+            catchError(() => {
+              this.ordersError.set(true);
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((page) => {
+        if (page) {
+          this.ordersError.set(false);
+        }
+        this.orders.set(page?.content ?? null);
+      });
+
+    combineLatest([id$, this.reload$.pipe(startWith(null))])
       .pipe(
         switchMap(([id]) =>
           this.api.get(id).pipe(
