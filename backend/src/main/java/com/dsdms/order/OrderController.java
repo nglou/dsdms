@@ -3,6 +3,7 @@ package com.dsdms.order;
 import com.dsdms.common.PageResponse;
 import com.dsdms.order.dto.ApproveRequest;
 import com.dsdms.order.dto.ConfirmRequest;
+import com.dsdms.order.dto.HistoryEntry;
 import com.dsdms.order.dto.InvoiceRequest;
 import com.dsdms.order.dto.OrderRequest;
 import com.dsdms.order.dto.OrderResponse;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -107,6 +109,24 @@ public class OrderController {
     @PreAuthorize("hasRole('MANAGEMENT')")
     public OrderResponse returnToSales(@PathVariable long id, @Valid @RequestBody ReasonRequest request) {
         return service.returnToSales(id, request);
+    }
+
+    @PostMapping("/{id}/deliver")
+    @PreAuthorize("hasAnyRole('DELIVERY','MANAGEMENT')")
+    public OrderResponse markDelivered(@PathVariable long id, @Valid @RequestBody VersionRequest request) {
+        return service.markDelivered(id, request);
+    }
+
+    @PostMapping("/{id}/undo-delivery")
+    @PreAuthorize("hasRole('MANAGEMENT')")
+    public OrderResponse undoDelivered(@PathVariable long id, @Valid @RequestBody ReasonRequest request) {
+        return service.undoDelivered(id, request);
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize(READ)
+    public List<HistoryEntry> history(@PathVariable long id) {
+        return service.history(id);
     }
 
     @PutMapping("/{id}/invoice")

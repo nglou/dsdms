@@ -1,5 +1,6 @@
 package com.dsdms.order;
 
+import com.dsdms.audit.AuditQueryService;
 import com.dsdms.audit.AuditService;
 import com.dsdms.audit.CurrentUserProvider;
 import com.dsdms.common.ApiException;
@@ -14,6 +15,7 @@ import com.dsdms.customer.CustomerService;
 import com.dsdms.customer.PaymentTerm;
 import com.dsdms.order.dto.ApproveRequest;
 import com.dsdms.order.dto.ConfirmRequest;
+import com.dsdms.order.dto.HistoryEntry;
 import com.dsdms.order.dto.InvoiceRequest;
 import com.dsdms.order.dto.OrderRequest;
 import com.dsdms.order.dto.OrderResponse;
@@ -36,6 +38,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -84,11 +89,14 @@ public class OrderService {
     private final CurrentUserProvider currentUser;
     private final BusinessClock clock;
     private final AppUserRepository users;
+    private final AuditQueryService auditQuery;
+    private final JsonMapper jsonMapper;
 
     public OrderService(SalesOrderRepository orders, CustomerService customers, CustomerRepository customerRepository,
             CustomerAddressRepository addresses, PriceService prices, PriceReviewService reviews,
             StockService stock, SellingLimitService limits, NumberSequenceService sequences, AuditService audit,
-            CurrentUserProvider currentUser, BusinessClock clock, AppUserRepository users) {
+            CurrentUserProvider currentUser, BusinessClock clock, AppUserRepository users,
+            AuditQueryService auditQuery, JsonMapper jsonMapper) {
         this.orders = orders;
         this.customers = customers;
         this.customerRepository = customerRepository;
@@ -102,6 +110,8 @@ public class OrderService {
         this.currentUser = currentUser;
         this.clock = clock;
         this.users = users;
+        this.auditQuery = auditQuery;
+        this.jsonMapper = jsonMapper;
     }
 
     // ---- reads
@@ -177,12 +187,18 @@ public class OrderService {
         return response(o);
     }
 
-    /** Edits a NEW order (the customer is fixed). With {@code confirm} or {@code submit} it then confirms or submits, all or nothing. */
+    /**
+     * Edits a NEW order (the customer is fixed). With {@code confirm} or {@code submit} it then confirms or submits,
+     * all or nothing. A CONFIRMED order that is not yet delivered can be corrected too (price stays locked).
+     */
     @Transactional
     public OrderResponse update(long id, OrderRequest req, boolean management) {
         checkFlags(req);
         checkTerm(req);
         SalesOrder o = lock(id);
+        if (o.getOrderStatus() == OrderStatus.CONFIRMED) {
+            return updateConfirmed(o, req, management);
+        }
         requireStatus(o, OrderStatus.NEW);
         checkVersion(req.version(), o);
         if (!o.getCustomerId().equals(req.customerId())) {
@@ -200,6 +216,69 @@ public class OrderService {
             submitLocked(o);
         }
         return response(o);
+    }
+
+    /**
+     * Corrects a CONFIRMED, undelivered order (row locked). Customer and price are fixed. A changed quantity moves
+     * stock by the difference: raising it is held to the selling limits unless Management does it; lowering it
+     * releases litres and gives old-price litres back. An unchanged quantity touches neither stock nor review.
+     */
+    private OrderResponse updateConfirmed(SalesOrder o, OrderRequest req, boolean management) {
+        if (o.getDeliveryStatus() == DeliveryStatus.DELIVERED) {
+            throw invalidState("A delivered order can no longer be edited.");
+        }
+        checkVersion(req.version(), o);
+        if (!o.getCustomerId().equals(req.customerId())) {
+            throw validation("The customer of an order cannot be changed. Cancel the order and enter a new one.");
+        }
+        if (req.confirm() || req.submit()) {
+            throw validation("This order is already confirmed.");
+        }
+        customers.requireActiveAddress(o.getCustomerId(), req.deliveryAddressId());
+        int diff = req.quantityLitres() - o.getQuantityLitres();
+        Map<String, Object> before = snapshot(o);
+        if (diff > 0) {
+            raiseQuantity(o, diff, management);
+        } else if (diff < 0) {
+            lowerQuantity(o, -diff);
+        }
+        apply(o, req);
+        o.setTotalAmount(o.getUnitPrice().multiply(BigDecimal.valueOf(o.getQuantityLitres()))
+                .setScale(2, RoundingMode.HALF_UP));
+        o.setPaymentDueDate(o.getPaymentTerm() == PaymentTerm.PREPAID ? o.getRequestedDeliveryDate() : null);
+        orders.saveAndFlush(o);
+        audit.record(ENTITY, o.getId(), "UPDATE", before, snapshot(o));
+        return response(o);
+    }
+
+    private void raiseQuantity(SalesOrder o, int diff, boolean management) {
+        StockLevel level = stock.lockLevel();
+        Optional<PriceReview> open = reviews.lockOpen();
+        if (!management) {
+            Set<ApprovalReason> reasons = limits.check(diff, level, open);
+            if (!reasons.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "APPROVAL_REQUIRED", "Ask Management to make this change.",
+                        Map.of("reasons", reasons.stream().map(ApprovalReason::name).toList()));
+            }
+        }
+        stock.commit(o.getId(), diff);
+        if (open.isPresent()) {
+            PriceReview review = open.get();
+            if (!review.getId().equals(o.getReviewId())) {
+                o.setReviewId(review.getId());
+                o.setOldPriceLitresTaken(0);
+            }
+            o.setOldPriceLitresTaken(o.getOldPriceLitresTaken() + reviews.take(review, diff, !management));
+        }
+    }
+
+    private void lowerQuantity(SalesOrder o, int diff) {
+        stock.release(o.getId(), diff);
+        int back = Math.min(diff, o.getOldPriceLitresTaken());
+        if (back > 0) {
+            reviews.giveBack(o.getReviewId(), back);
+            o.setOldPriceLitresTaken(o.getOldPriceLitresTaken() - back);
+        }
     }
 
     // ---- confirm, cancel, invoice
@@ -257,6 +336,69 @@ public class OrderService {
         orders.saveAndFlush(o);
         audit.record(ENTITY, o.getId(), "INVOICE", before, snapshot(o));
         return response(o);
+    }
+
+    // ---- delivery, history
+
+    @Transactional
+    public OrderResponse markDelivered(long id, VersionRequest req) {
+        SalesOrder o = lock(id);
+        requireStatus(o, OrderStatus.CONFIRMED);
+        if (o.getDeliveryStatus() == DeliveryStatus.DELIVERED) {
+            throw invalidState("This order is already delivered.");
+        }
+        checkVersion(req.version(), o);
+        Map<String, Object> before = snapshot(o);
+        stock.deliver(o.getId(), o.getQuantityLitres());
+        o.setDeliveryStatus(DeliveryStatus.DELIVERED);
+        o.setDeliveredAt(now());
+        o.setDeliveredBy(userId());
+        LocalDate today = clock.today();
+        switch (o.getPaymentTerm()) {
+            case COD -> o.setPaymentDueDate(today);
+            case POSTPAID -> o.setPaymentDueDate(today.plusDays(o.getPostpaidDays()));
+            case PREPAID -> { }
+        }
+        orders.saveAndFlush(o);
+        audit.record(ENTITY, o.getId(), "DELIVER", before, snapshot(o));
+        return response(o);
+    }
+
+    /** Management corrects a wrong "delivered": stock goes back and the due date is forgotten. */
+    @Transactional
+    public OrderResponse undoDelivered(long id, ReasonRequest req) {
+        SalesOrder o = lock(id);
+        if (o.getOrderStatus() != OrderStatus.CONFIRMED || o.getDeliveryStatus() != DeliveryStatus.DELIVERED) {
+            throw invalidState("Only a delivered order can be set back to not delivered.");
+        }
+        checkVersion(req.version(), o);
+        Map<String, Object> before = snapshot(o);
+        stock.reverseDelivery(o.getId(), o.getQuantityLitres());
+        // M1 has no scheduling; M2 sets SCHEDULED instead when the order still has a schedule.
+        o.setDeliveryStatus(DeliveryStatus.UNSCHEDULED);
+        o.setDeliveredAt(null);
+        o.setDeliveredBy(null);
+        if (o.getPaymentTerm() != PaymentTerm.PREPAID) {
+            o.setPaymentDueDate(null);
+        }
+        orders.saveAndFlush(o);
+        Map<String, Object> after = snapshot(o);
+        after.put("reason", req.reason().trim());
+        audit.record(ENTITY, o.getId(), "UNDO_DELIVERY", before, after);
+        return response(o);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoryEntry> history(long id) {
+        if (!orders.existsById(id)) {
+            throw notFound();
+        }
+        return auditQuery.forEntity(ENTITY, id).stream().map(e -> new HistoryEntry(e.changedAt(), e.action(),
+                e.changedByName(), toMap(e.before()), toMap(e.after()))).toList();
+    }
+
+    private Map<String, Object> toMap(JsonNode node) {
+        return node == null ? null : jsonMapper.convertValue(node, new TypeReference<Map<String, Object>>() { });
     }
 
     // ---- approval

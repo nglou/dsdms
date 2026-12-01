@@ -396,7 +396,7 @@ class OrderIT extends OrderITBase {
     }
 
     @Test
-    void editCannotChangeCustomerAndOnlyWhileNew() {
+    void editCannotChangeCustomerAndNotAfterCancel() {
         Map<?, ?> o = newOrder(100);
         long[] other = newCustomer("0");
         Map<String, Object> b = withVersion(body(100), o.get("version"));
@@ -405,7 +405,9 @@ class OrderIT extends OrderITBase {
         put(sales, "/orders/" + o.get("id"), b).expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
         Map<?, ?> c = json(confirm(sales, o, 62.0).expectStatus().isOk());
-        put(sales, "/orders/" + o.get("id"), withVersion(body(300), c.get("version"))).expectStatus().isEqualTo(409)
+        Map<?, ?> cancelled = json(post(sales, "/orders/" + o.get("id") + "/cancel",
+                Map.of("reason", "Test", "version", c.get("version"))).expectStatus().isOk());
+        put(sales, "/orders/" + o.get("id"), withVersion(body(300), cancelled.get("version"))).expectStatus().isEqualTo(409)
                 .expectBody().jsonPath("$.code").isEqualTo("INVALID_ORDER_STATE");
     }
 
