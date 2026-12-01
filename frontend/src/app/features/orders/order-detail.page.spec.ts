@@ -11,7 +11,7 @@ import { Role } from '../../core/models';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { QuoteResponse } from '../customers/customers.api';
 import { StockResponse } from '../inventory/stock.api';
-import { ConfirmOrderDialogComponent } from './confirm-order-dialog.component';
+import { ConfirmOrderDialogComponent, STALE } from './confirm-order-dialog.component';
 import { OrderDetailPage } from './order-detail.page';
 import { HistoryEntry, OrderResponse } from './orders.api';
 import { ReasonDialogComponent } from './reason-dialog.component';
@@ -418,6 +418,37 @@ describe('OrderDetailPage', () => {
     await fixture.whenStable();
     expect(el().querySelector('[role=alert]')?.textContent).toContain(
       'This order can no longer be cancelled.',
+    );
+  });
+
+  const STALE_PROBLEM = { status: 409, code: 'STALE_VERSION', detail: 'stale' };
+
+  it('panelStaleVersionReloadsTheOrderAndNextApproveUsesTheNewVersion', async () => {
+    await setup(['MANAGEMENT'], awaiting());
+    button('Approve')!.click();
+    ctrl
+      .expectOne('/api/v1/orders/7/approve')
+      .flush(STALE_PROBLEM, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    ctrl.expectOne('/api/v1/orders/7').flush(awaiting({ version: 9 }));
+    await fixture.whenStable();
+    expect(text()).toContain('Someone else changed this order');
+    button('Approve')!.click();
+    const req = ctrl.expectOne('/api/v1/orders/7/approve');
+    expect(req.request.body).toEqual({ expectedUnitPrice: 62, version: 9 });
+    req.flush(confirmed({ version: 10 }));
+    ctrl.expectOne('/api/v1/orders/7/history').flush(history);
+    ctrl.expectOne('/api/v1/stock').flush(stock());
+  });
+
+  it('confirmDialogStaleVersionReloadsTheOrderAndShowsTheMessage', async () => {
+    await setup(['MANAGEMENT'], order());
+    open.mockReturnValue({ afterClosed: () => of(STALE) });
+    button('Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders/7').flush(order({ version: 9 }));
+    await fixture.whenStable();
+    expect(el().querySelector('[role=alert]')?.textContent).toContain(
+      'Someone else changed this order',
     );
   });
 });

@@ -75,7 +75,7 @@
   }
 
   @if (showPanel()) {
-    <app-approval-panel [order]="o" (done)="applied($event)" />
+    <app-approval-panel [order]="o" (done)="applied($event)" (stale)="onStale()" />
   }
 
   @if (showInvoice()) {

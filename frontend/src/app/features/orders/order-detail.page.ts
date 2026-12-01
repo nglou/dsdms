@@ -24,7 +24,11 @@ import { HintComponent } from '../../shared/hint.component';
 import { CustomersApi, termsLabel } from '../customers/customers.api';
 import { StockApi, StockResponse } from '../inventory/stock.api';
 import { ApprovalPanelComponent } from './approval-panel.component';
-import { ConfirmOrderDialogComponent, ConfirmOrderDialogData } from './confirm-order-dialog.component';
+import {
+  ConfirmOrderDialogComponent,
+  ConfirmOrderDialogData,
+  STALE,
+} from './confirm-order-dialog.component';
 import { ApprovalReason, HistoryEntry, OrderResponse, OrdersApi } from './orders.api';
 import { ReasonDialogComponent, ReasonDialogData } from './reason-dialog.component';
 import { beyondLimits, limitReason } from './selling-limits';
@@ -171,13 +175,15 @@ export class OrderDetailPage {
       );
     } else if (this.management) {
       this.dialog
-        .open<ConfirmOrderDialogComponent, ConfirmOrderDialogData, OrderResponse>(
+        .open<ConfirmOrderDialogComponent, ConfirmOrderDialogData, OrderResponse | typeof STALE>(
           ConfirmOrderDialogComponent,
           { data: { order: o }, width: '560px' },
         )
         .afterClosed()
         .subscribe((saved) => {
-          if (saved) {
+          if (saved === STALE) {
+            this.onStale();
+          } else if (saved) {
             this.applied(saved);
           }
         });
@@ -268,6 +274,14 @@ export class OrderDetailPage {
     this.actionError.set(null);
     this.loadHistory();
     this.loadStock();
+  }
+
+  /** The panel or the Confirm dialog hit STALE_VERSION: show it here and reload, so the next try has the new version. */
+  protected onStale(): void {
+    this.actionError.set(
+      'Someone else changed this order. It has been reloaded; check it and try again.',
+    );
+    this.loadOrder();
   }
 
   protected saveInvoice(): void {

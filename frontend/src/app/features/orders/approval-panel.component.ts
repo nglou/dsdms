@@ -43,6 +43,8 @@ export class ApprovalPanelComponent implements OnInit {
   readonly order = input.required<OrderResponse>();
   readonly mode = input<'approval' | 'confirm'>('approval');
   readonly done = output<OrderResponse>();
+  /** The order changed under us: the owner must reload it and pass the new version back in. */
+  readonly stale = output<void>();
 
   protected readonly stock = signal<StockResponse | null>(null);
   protected readonly quote = signal<QuoteResponse | null>(null);
@@ -186,11 +188,12 @@ export class ApprovalPanelComponent implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
         const problem = problemOf(e);
-        this.error.set(
-          problem?.code === 'STALE_VERSION'
-            ? 'Someone else changed this order. Reload and try again.'
-            : problem?.detail || 'Could not save. Please try again.',
-        );
+        if (problem?.code === 'STALE_VERSION') {
+          this.error.set('Someone else changed this order. It has been reloaded; check it and try again.');
+          this.stale.emit();
+          return;
+        }
+        this.error.set(problem?.detail || 'Could not save. Please try again.');
         if (problem?.code === 'PRICE_CHANGED') {
           this.loadQuote();
         }
