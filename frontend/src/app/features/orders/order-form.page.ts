@@ -104,6 +104,11 @@ export class OrderFormPage {
   protected readonly stock = signal<StockResponse | null>(null);
   protected readonly forceSubmit = signal(false);
   protected readonly formError = signal<string | null>(null);
+  /** The server's APPROVAL_REQUIRED message; goes away when the quantity changes. */
+  protected readonly approvalMessage = signal<string | null>(null);
+  /** Quote and stock load errors; they stay until a successful reload or a customer change. */
+  protected readonly quoteError = signal<string | null>(null);
+  protected readonly stockError = signal<string | null>(null);
   protected readonly busy = signal(false);
 
   protected readonly form = new FormGroup({
@@ -185,7 +190,7 @@ export class OrderFormPage {
         this.qty.set(/^\d{1,9}$/.test(v.trim()) ? Number(v) : 0);
         // A new quantity may fit without approval: drop the forced submit and its stale message.
         this.forceSubmit.set(false);
-        this.formError.set(null);
+        this.approvalMessage.set(null);
       });
     this.form.controls.term.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -313,6 +318,7 @@ export class OrderFormPage {
       request.version = existing.version;
     }
     this.formError.set(null);
+    this.approvalMessage.set(null);
     this.busy.set(true);
     (existing ? this.orders.update(existing.id, request) : this.orders.create(request)).subscribe({
       next: (saved) => void this.router.navigate(['/orders', saved.id]),
@@ -332,7 +338,7 @@ export class OrderFormPage {
         this.loadQuote(this.customerId()!);
         break;
       case 'APPROVAL_REQUIRED':
-        this.formError.set(problem.detail || 'This order needs Management approval.');
+        this.approvalMessage.set(problem.detail || 'This order needs Management approval.');
         if (!this.confirmedEdit()) {
           this.forceSubmit.set(true);
         }
@@ -379,6 +385,8 @@ export class OrderFormPage {
     this.noPrice.set(false);
     this.forceSubmit.set(false);
     this.formError.set(null);
+    this.approvalMessage.set(null);
+    this.quoteError.set(null);
   }
 
   /** Active addresses, and the terms defaulted from the customer when `defaults` (a new order). */
@@ -409,6 +417,7 @@ export class OrderFormPage {
           if (epoch === this.epoch) {
             this.quote.set(q);
             this.noPrice.set(false);
+            this.quoteError.set(null);
           }
         },
         error: (e: HttpErrorResponse) => {
@@ -418,7 +427,7 @@ export class OrderFormPage {
             const noPrice = problem?.code === 'NO_BASE_PRICE';
             this.noPrice.set(noPrice);
             if (!noPrice) {
-              this.formError.set(problem?.detail || 'Could not load the price. Please try again.');
+              this.quoteError.set(problem?.detail || 'Could not load the price. Please try again.');
             }
           }
         },
@@ -430,9 +439,12 @@ export class OrderFormPage {
       .current()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (s) => this.stock.set(s),
+        next: (s) => {
+          this.stock.set(s);
+          this.stockError.set(null);
+        },
         error: (e: HttpErrorResponse) =>
-          this.formError.set(
+          this.stockError.set(
             (e.error as Partial<Problem> | null)?.detail ||
               'Could not load the available stock. Please try again.',
           ),

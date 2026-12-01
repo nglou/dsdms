@@ -146,6 +146,11 @@
   @if (formError(); as message) {
     <p class="note error" role="alert">{{ message }}</p>
   }
+  @for (message of [approvalMessage(), quoteError(), stockError()]; track $index) {
+    @if (message) {
+      <p class="note error" role="alert">{{ message }}</p>
+    }
+  }
 
   <div class="actions">
     @if (confirmedEdit()) {

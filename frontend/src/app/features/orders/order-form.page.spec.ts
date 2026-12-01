@@ -297,6 +297,8 @@ describe('OrderFormPage', () => {
     expect(el().textContent).toContain('This customer is inactive.');
     expect(button('Save and Confirm')!.disabled).toBe(true);
     expect(el().textContent).not.toContain('No base price has been set yet');
+    await typeQuantity('5000');
+    expect(el().textContent).toContain('This customer is inactive.');
   });
 
   it('lowerQuantityAfterApprovalRequiredOffersConfirm', async () => {
