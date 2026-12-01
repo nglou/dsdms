@@ -15,6 +15,7 @@ describe('visibleMenu', () => {
       'Home',
       'Prices',
       'Customers',
+      'Orders',
       'Inventory',
     ]);
   });
@@ -23,6 +24,7 @@ describe('visibleMenu', () => {
     expect(visibleMenu(user(['INVENTORY'])).map((i) => i.label)).toEqual([
       'Home',
       'Prices',
+      'Orders',
       'Inventory',
     ]);
   });
@@ -32,12 +34,13 @@ describe('visibleMenu', () => {
       'Home',
       'Prices',
       'Customers',
+      'Orders',
       'Inventory',
       'Users',
     ]);
   });
 
-  it('defines Home, Prices, Customers, Inventory and Users', () => {
-    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/inventory', '/users']);
+  it('defines Home, Prices, Customers, Orders, Inventory and Users', () => {
+    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/orders', '/inventory', '/users']);
   });
 });

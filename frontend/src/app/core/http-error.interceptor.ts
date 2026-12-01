@@ -25,6 +25,13 @@ const INLINE_CODES = [
   'INVALID_ADJUSTMENT',
   'NEGATIVE_STOCK',
   'INVALID_RECEIPT',
+  // Shown inline by the order form.
+  'PRICE_CHANGED',
+  'APPROVAL_REQUIRED',
+  'APPROVAL_NOT_NEEDED',
+  'ADDRESS_MISMATCH',
+  'CUSTOMER_INACTIVE',
+  'INVALID_ORDER_STATE',
   // Shown inline by the price cost panel.
   'NO_PRICE_REVIEW',
   'NO_BASE_PRICE',

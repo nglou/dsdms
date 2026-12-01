@@ -19,6 +19,7 @@ export const MENU: MenuItem[] = [
     icon: 'business',
     roles: ['SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT'],
   },
+  { label: 'Orders', path: '/orders', icon: 'receipt_long', roles: ALL_ROLES },
   { label: 'Inventory', path: '/inventory', icon: 'local_gas_station', roles: ALL_ROLES },
   { label: 'Users', path: '/users', icon: 'group', roles: ['MANAGEMENT'] },
 ];

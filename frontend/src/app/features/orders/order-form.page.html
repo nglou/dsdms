@@ -1,0 +1,176 @@
+<h1>{{ editing ? 'Edit order' + (order() ? ' ' + order()!.orderNo : '') : 'New order' }}</h1>
+<app-hint
+  >If an order is beyond what you may sell alone, submit it for approval; Management
+  decides.</app-hint
+>
+
+<form [formGroup]="form" (ngSubmit)="save('save')" class="order-form">
+  <div class="row">
+    <mat-form-field class="wide">
+      <mat-label>Customer</mat-label>
+      <input
+        matInput
+        name="customer"
+        [formControl]="customerControl"
+        [matAutocomplete]="auto"
+        autocomplete="off"
+      />
+      <mat-autocomplete
+        #auto="matAutocomplete"
+        [displayWith]="customerName"
+        (optionSelected)="selectCustomer($event.option.value)"
+      >
+        @for (c of options(); track c.id) {
+          <mat-option [value]="c">{{ c.code }} &middot; {{ c.name }}</mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+    @if (!editing) {
+      <button mat-stroked-button type="button" (click)="newCustomer()">+ New customer</button>
+    }
+  </div>
+
+  <div class="row">
+    <mat-form-field class="wide">
+      <mat-label>Delivery to</mat-label>
+      <mat-select formControlName="addressId" aria-label="Delivery to">
+        @for (a of addressOptions(); track a.id) {
+          <mat-option [value]="a.id">{{ a.label }} &ndash; {{ a.address }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.addressId.hasError('required')) {
+        <mat-error>Choose a delivery address.</mat-error>
+      }
+    </mat-form-field>
+    @if (customerId() !== null) {
+      <button mat-stroked-button type="button" (click)="addAddress()">+ Add address</button>
+    }
+  </div>
+
+  <div class="row">
+    <mat-form-field>
+      <mat-label>Quantity (L)</mat-label>
+      <input
+        matInput
+        name="quantity"
+        formControlName="quantity"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+      @if (form.controls.quantity.invalid) {
+        <mat-error>Enter whole litres, 1 to 10,000,000.</mat-error>
+      }
+    </mat-form-field>
+    @if (stock(); as s) {
+      <span class="available">
+        Available now: {{ formatLitres(s.available) }}
+        @if (qty() > 0 && qty() <= s.available) {
+          <span aria-hidden="true">&#10003;</span>
+        }
+      </span>
+    }
+  </div>
+  @if (isManagement && overStock() > 0) {
+    <p class="note amber">{{ formatLitres(overStock()) }} beyond stock</p>
+  }
+
+  <div class="row">
+    <mat-form-field>
+      <mat-label>Delivery date</mat-label>
+      <input matInput type="date" name="date" formControlName="date" />
+      @if (form.controls.date.invalid) {
+        <mat-error>Choose a delivery date.</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="row">
+    <mat-form-field>
+      <mat-label>Payment terms</mat-label>
+      <mat-select formControlName="term" aria-label="Payment terms">
+        @for (t of termOptions; track t) {
+          <mat-option [value]="t">{{ t }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (term() === 'POSTPAID') {
+      <mat-form-field class="days">
+        <mat-label>Days</mat-label>
+        <input matInput name="days" formControlName="days" inputmode="numeric" autocomplete="off" />
+        @if (form.controls.days.invalid) {
+          <mat-error>1 to 365 days.</mat-error>
+        }
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>Method</mat-label>
+      <mat-select formControlName="method" aria-label="Method">
+        @for (m of methodOptions; track m) {
+          <mat-option [value]="m">{{ methodLabels[m] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <mat-checkbox formControlName="invoice">Invoice requested</mat-checkbox>
+
+  <mat-form-field class="full">
+    <mat-label>Notes</mat-label>
+    <textarea matInput name="notes" formControlName="notes" rows="2"></textarea>
+  </mat-form-field>
+
+  <section class="quote" aria-label="Price">
+    @if (confirmedEdit()) {
+      <p class="note">Price locked when the order was confirmed.</p>
+    }
+    <dl>
+      <dt>{{ confirmedEdit() ? 'Base price' : 'Base price now' }}</dt>
+      <dd>{{ basePrice() === null ? '—' : formatPrice(basePrice()) }}</dd>
+      <dt>Customer adj.</dt>
+      <dd>{{ adjustment() === null ? '—' : formatSignedPrice(adjustment()!) }}</dd>
+      <dt>Unit price</dt>
+      <dd>{{ unitPrice() === null ? '—' : formatPrice(unitPrice()) + ' /L' }}</dd>
+      <dt>Total</dt>
+      <dd>{{ total() === null ? '—' : formatPeso(total()) }}</dd>
+    </dl>
+    @if (noPrice() && !confirmedEdit()) {
+      <p class="note error" role="alert">
+        No base price has been set yet. Ask Management to set one on the Prices screen.
+      </p>
+    }
+  </section>
+
+  @if (submitReason(); as reason) {
+    <p class="note amber">{{ reason }}</p>
+  }
+  @if (formError(); as message) {
+    <p class="note error" role="alert">{{ message }}</p>
+  }
+
+  <div class="actions">
+    @if (confirmedEdit()) {
+      <button mat-flat-button type="submit" [disabled]="busy()">Save</button>
+    } @else {
+      <button mat-stroked-button type="submit" [disabled]="busy()">Save as New</button>
+      @if (mustSubmit()) {
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="busy() || quote() === null"
+          (click)="save('submit')"
+        >
+          Submit for approval
+        </button>
+      } @else {
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="busy() || quote() === null"
+          (click)="save('confirm')"
+        >
+          Save and Confirm
+        </button>
+      }
+    }
+  </div>
+</form>

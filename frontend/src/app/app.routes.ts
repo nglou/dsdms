@@ -53,6 +53,26 @@ export const routes: Routes = [
           import('./features/customers/customer-detail.page').then((m) => m.CustomerDetailPage),
       },
       {
+        path: 'orders',
+        title: 'Orders',
+        canActivate: [roleGuard(['SALES', 'DELIVERY', 'PAYMENTS', 'INVENTORY', 'MANAGEMENT'])],
+        loadComponent: () => import('./features/orders/orders.page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'orders/new',
+        title: 'New order',
+        canActivate: [roleGuard(['SALES', 'MANAGEMENT'])],
+        loadComponent: () =>
+          import('./features/orders/order-form.page').then((m) => m.OrderFormPage),
+      },
+      {
+        path: 'orders/:id/edit',
+        title: 'Edit order',
+        canActivate: [roleGuard(['SALES', 'MANAGEMENT'])],
+        loadComponent: () =>
+          import('./features/orders/order-form.page').then((m) => m.OrderFormPage),
+      },
+      {
         path: 'users',
         title: 'Users',
         canActivate: [roleGuard(['MANAGEMENT'])],
