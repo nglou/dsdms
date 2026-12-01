@@ -1,0 +1,100 @@
+<h1>Audit log</h1>
+
+<div class="filters">
+  <mat-form-field>
+    <mat-label>Entity type</mat-label>
+    <select matNativeControl name="entityType" [formControl]="entityType">
+      <option value="">All</option>
+      @for (t of types; track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+  </mat-form-field>
+  <mat-form-field class="id">
+    <mat-label>Entity id</mat-label>
+    <input matInput type="number" min="1" name="entityId" [formControl]="entityId" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>From</mat-label>
+    <input matInput type="date" name="from" [formControl]="from" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>To</mat-label>
+    <input matInput type="date" name="to" [formControl]="to" />
+  </mat-form-field>
+</div>
+<app-hint>Stock changes, receipts and cost resets are in the Inventory log, not here.</app-hint>
+@if (rangeError(); as message) {
+  <p class="range-error" role="alert">{{ message }}</p>
+}
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>When</th>
+        <th>Who</th>
+        <th>Entity</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (e of result()?.content ?? []; track e.id) {
+        <tr>
+          <td class="toggle">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="toggle(e)"
+              [attr.aria-expanded]="expanded() === e.id"
+              aria-label="Show changes"
+            >
+              <mat-icon>{{ expanded() === e.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+          </td>
+          <td>{{ e.changedAt | manilaDate }}</td>
+          <td>{{ e.changedByName ?? '—' }}</td>
+          <td>{{ e.entityType }} #{{ e.entityId }}</td>
+          <td>{{ e.action }}</td>
+        </tr>
+        @if (expanded() === e.id) {
+          <tr class="detail">
+            <td></td>
+            <td colspan="4">
+              <table class="diff">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <th>Before</th>
+                    <th>After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of diff(); track d.field) {
+                    <tr [class]="d.kind">
+                      <th scope="row">{{ d.field }}</th>
+                      <td>{{ d.kind === 'added' ? '—' : d.before }}</td>
+                      <td>{{ d.kind === 'removed' ? '—' : d.after }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr>
+          <td class="empty" colspan="5">No audit entries found.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="pager">
+  <button mat-button type="button" [disabled]="pageIndex() === 0" (click)="go(-1)">Previous</button>
+  <span>Page {{ pageIndex() + 1 }} of {{ pageCount() }}</span>
+  <button mat-button type="button" [disabled]="pageIndex() + 1 >= pageCount()" (click)="go(1)">
+    Next
+  </button>
+</div>

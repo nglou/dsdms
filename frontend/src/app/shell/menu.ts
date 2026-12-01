@@ -22,6 +22,7 @@ export const MENU: MenuItem[] = [
   { label: 'Orders', path: '/orders', icon: 'receipt_long', roles: ALL_ROLES },
   { label: 'Inventory', path: '/inventory', icon: 'local_gas_station', roles: ALL_ROLES },
   { label: 'Users', path: '/users', icon: 'group', roles: ['MANAGEMENT'] },
+  { label: 'Audit log', path: '/audit', icon: 'history', roles: ['MANAGEMENT'] },
 ];
 
 /** MANAGEMENT counts as every role, as in AuthService.hasRole. */

@@ -37,10 +37,11 @@ describe('visibleMenu', () => {
       'Orders',
       'Inventory',
       'Users',
+      'Audit log',
     ]);
   });
 
-  it('defines Dashboard, Prices, Customers, Orders, Inventory and Users', () => {
-    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/orders', '/inventory', '/users']);
+  it('defines Dashboard, Prices, Customers, Orders, Inventory, Users and Audit log', () => {
+    expect(MENU.map((i) => i.path)).toEqual(['/', '/prices', '/customers', '/orders', '/inventory', '/users', '/audit']);
   });
 });
