@@ -78,7 +78,6 @@ export class InventoryPage {
   });
 
   /** Cost columns are for those who receive fuel; the API nulls the fields for other roles. */
-  protected readonly showCosts = this.canReceive;
   protected readonly columns = computed(() => [
     'createdAt',
     'type',
@@ -86,7 +85,7 @@ export class InventoryPage {
     'committedDelta',
     'onHandAfter',
     'detail',
-    ...(this.showCosts ? ['purchasePrice', 'pickupCost', 'landedCost'] : []),
+    ...(this.canReceive ? ['purchasePrice', 'pickupCost', 'landedCost'] : []),
     ...(this.isManagement ? ['avgCostAfter'] : []),
     'createdByName',
   ]);

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -9,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { EMPTY, Subject, catchError, merge, startWith, switchMap, forkJoin } from 'rxjs';
+import { EMPTY, Subject, catchError, map, merge, startWith, switchMap, forkJoin } from 'rxjs';
 import { errorDetail } from '../../core/problem';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
@@ -53,7 +53,12 @@ export class PricesPage {
   protected readonly from = new FormControl(addDays(this.today, -29), { nonNullable: true });
   protected readonly to = new FormControl(this.today, { nonNullable: true });
   private range = { from: this.from.value, to: this.to.value };
-  private readonly typed = signal({ from: this.from.value, to: this.to.value });
+  private readonly typed = toSignal(
+    merge(this.from.valueChanges, this.to.valueChanges).pipe(
+      map(() => ({ from: this.from.value, to: this.to.value })),
+    ),
+    { initialValue: { from: this.from.value, to: this.to.value } },
+  );
 
   protected readonly current = signal<PriceResponse | null>(null);
   protected readonly loaded = signal(false);
@@ -73,11 +78,6 @@ export class PricesPage {
   });
 
   constructor() {
-    const sync = () => this.typed.set({ from: this.from.value, to: this.to.value });
-    merge(this.from.valueChanges, this.to.valueChanges)
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(sync);
-
     this.reload$
       .pipe(
         startWith(null),

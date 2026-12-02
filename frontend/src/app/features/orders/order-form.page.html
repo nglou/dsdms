@@ -70,7 +70,7 @@
       </span>
     }
   </div>
-  @if (isManagement && overStock() > 0) {
+  @if (management && overStock() > 0) {
     <p class="note amber">{{ formatLitres(overStock()) }} beyond stock</p>
   }
 

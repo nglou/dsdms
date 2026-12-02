@@ -81,12 +81,11 @@ export class OrderFormPage {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly orderId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
-  private readonly management = inject(AuthService).me()?.roles.includes('MANAGEMENT') ?? false;
+  protected readonly management = inject(AuthService).me()?.roles.includes('MANAGEMENT') ?? false;
   /** Bumped whenever the customer changes, so late answers for the old one are ignored. */
   private epoch = 0;
 
   protected readonly editing = this.orderId !== null;
-  protected readonly isManagement = this.management;
   protected readonly order = signal<OrderResponse | null>(null);
   protected readonly confirmedEdit = computed(() => this.order()?.orderStatus === 'CONFIRMED');
 
@@ -137,17 +136,10 @@ export class OrderFormPage {
   });
 
   /** The price the order will be (or is) sold at: locked once confirmed, else the live quote. */
-  protected readonly unitPrice = computed(() =>
-    this.confirmedEdit() ? (this.order()?.unitPrice ?? null) : (this.quote()?.unitPrice ?? null),
-  );
-  protected readonly basePrice = computed(() =>
-    this.confirmedEdit() ? (this.order()?.basePrice ?? null) : (this.quote()?.basePrice ?? null),
-  );
-  protected readonly adjustment = computed(() =>
-    this.confirmedEdit()
-      ? (this.order()?.priceAdjustment ?? null)
-      : (this.quote()?.priceAdjustment ?? null),
-  );
+  private readonly priced = computed(() => (this.confirmedEdit() ? this.order() : this.quote()));
+  protected readonly unitPrice = computed(() => this.priced()?.unitPrice ?? null);
+  protected readonly basePrice = computed(() => this.priced()?.basePrice ?? null);
+  protected readonly adjustment = computed(() => this.priced()?.priceAdjustment ?? null);
   protected readonly total = computed(() => {
     const unit = this.unitPrice();
     return unit !== null && this.qty() > 0 ? totalOf(unit, this.qty()) : null;
@@ -159,18 +151,14 @@ export class OrderFormPage {
   });
   /** Sales may not confirm this alone (or the server just said so). Management is never limited. */
   protected readonly mustSubmit = computed(() => {
-    const s = this.stock();
     if (this.management || this.confirmedEdit() || this.qty() <= 0) {
       return false;
     }
-    return this.forceSubmit() || beyondLimits(s, this.qty());
+    return this.forceSubmit() || beyondLimits(this.stock(), this.qty());
   });
-  protected readonly submitReason = computed(() => {
-    if (!this.mustSubmit()) {
-      return null;
-    }
-    return limitReason(this.stock(), this.qty());
-  });
+  protected readonly submitReason = computed(() =>
+    this.mustSubmit() ? limitReason(this.stock(), this.qty()) : null,
+  );
 
   protected readonly formatLitres = formatLitres;
   protected readonly formatPeso = formatPeso;
@@ -191,15 +179,12 @@ export class OrderFormPage {
       .subscribe((t) => this.syncTerm(t));
     this.syncTerm('PREPAID');
 
-    this.customerControl.valueChanges
+    const typed$ = this.customerControl.valueChanges.pipe(
+      filter((v): v is string => typeof v === 'string'),
+    );
+    typed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.clearCustomer());
+    typed$
       .pipe(
-        filter((v): v is string => typeof v === 'string'),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(() => this.clearCustomer());
-    this.customerControl.valueChanges
-      .pipe(
-        filter((v): v is string => typeof v === 'string'),
         debounceTime(300),
         switchMap((q) =>
           this.customers.list(q.trim() || undefined, true).pipe(catchError(() => EMPTY)),
@@ -219,10 +204,7 @@ export class OrderFormPage {
   }
 
   protected selectCustomer(c: CustomerSummary): void {
-    this.epoch++;
-    this.resetForCustomer();
-    this.selected.set(c);
-    this.customerControl.setValue(c, { emitEvent: false });
+    this.pick(c);
     const epoch = this.epoch;
     this.customers
       .get(c.id)
@@ -247,10 +229,7 @@ export class OrderFormPage {
       .afterClosed()
       .subscribe((saved) => {
         if (saved) {
-          this.epoch++;
-          this.resetForCustomer();
-          this.selected.set(saved);
-          this.customerControl.setValue(saved, { emitEvent: false });
+          this.pick(saved);
           this.applyCustomer(saved, true);
           this.loadQuote(saved.id);
         }
@@ -358,12 +337,19 @@ export class OrderFormPage {
   }
 
   private clearCustomer(): void {
-    this.epoch++;
     this.resetForCustomer();
     this.selected.set(null);
   }
 
+  /** Makes `c` the order's customer, dropping everything that belonged to the previous one. */
+  private pick(c: CustomerSummary): void {
+    this.resetForCustomer();
+    this.selected.set(c);
+    this.customerControl.setValue(c, { emitEvent: false });
+  }
+
   private resetForCustomer(): void {
+    this.epoch++;
     this.addresses.set([]);
     this.form.controls.addressId.setValue(null);
     this.quote.set(null);
