@@ -469,6 +469,7 @@ public class OrderService {
      * review, only to work out why approval is needed; no stock and no price is taken.
      */
     private void submitLocked(SalesOrder o) {
+        customers.requireActive(o.getCustomerId());
         prices.requireCurrent();
         int litres = o.getQuantityLitres();
         StockLevel level = stock.lockLevel();
@@ -505,8 +506,13 @@ public class OrderService {
      */
     private void commitLocked(SalesOrder o, BigDecimal expectedUnitPrice, BigDecimal ownPrice, String overrideReason,
             boolean management, boolean approve) {
+        Customer customer = customers.requireActive(o.getCustomerId());
+        int litres = o.getQuantityLitres();
+        StockLevel level = stock.lockLevel();
+        Optional<PriceReview> open = reviews.lockOpen();
+        // The price in force is read only now, under the review lock: a price change effective now closes the review
+        // under that same lock, so a confirm cannot price from before it and then find the review gone.
         BasePrice price = prices.requireCurrent();
-        Customer customer = customerRepository.findById(o.getCustomerId()).orElseThrow();
         BigDecimal adjustment = customer.getPriceAdjustment().setScale(4, RoundingMode.HALF_UP);
         BigDecimal basePrice = price.getBasePrice().setScale(4, RoundingMode.HALF_UP);
         BigDecimal quoted = basePrice.add(adjustment);
@@ -515,10 +521,10 @@ public class OrderService {
                     .formatted(money4(quoted), money4(expectedUnitPrice)) + "Check and confirm again.");
         }
         BigDecimal unitPrice = ownPrice == null ? quoted : ownPrice.setScale(4, RoundingMode.HALF_UP);
-
-        int litres = o.getQuantityLitres();
-        StockLevel level = stock.lockLevel();
-        Optional<PriceReview> open = reviews.lockOpen();
+        if (unitPrice.signum() <= 0) {
+            throw validation("The unit price would be " + money4(unitPrice) + " per litre; it must be above zero. "
+                    + "Check the base price and the customer's price adjustment.");
+        }
         if (!management) {
             Set<ApprovalReason> reasons = limits.check(litres, level, open);
             if (!reasons.isEmpty()) {

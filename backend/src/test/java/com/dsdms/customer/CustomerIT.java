@@ -134,6 +134,8 @@ class CustomerIT extends IntegrationTest {
                 .expectBody().jsonPath("$.priceAdjustment").isEqualTo(-0.5);
         assertThat(auditCount("CUSTOMER", "ADJUSTMENT")).isEqualTo(1);
         expect(put(manager, uri, Map.of("priceAdjustment", 0.12345, "version", 1)), 400, "VALIDATION_FAILED");
+        expect(put(manager, uri, Map.of("priceAdjustment", 10000, "version", 1)), 400, "VALIDATION_FAILED");
+        expect(put(manager, uri, Map.of("priceAdjustment", -10000, "version", 1)), 400, "VALIDATION_FAILED");
         expect(put(manager, uri, Map.of("priceAdjustment", 1, "version", 0)), 409, "STALE_VERSION");
     }
 

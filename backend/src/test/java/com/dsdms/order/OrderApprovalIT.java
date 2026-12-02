@@ -187,6 +187,36 @@ class OrderApprovalIT extends OrderITBase {
     }
 
     @Test
+    void submitAndApproveRefuseInactiveCustomer() {
+        Map<?, ?> fresh = newOrder(12_000);
+        Map<?, ?> waiting = submitted(12_000);
+        jdbc.update("UPDATE customer SET active = false WHERE id = ?", customerId);
+        submit(fresh).expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("CUSTOMER_INACTIVE");
+        approve(manager, waiting, 62.0, null, null).expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("CUSTOMER_INACTIVE");
+        assertThat(getOrder(waiting.get("id")).get("orderStatus")).isEqualTo("AWAITING_APPROVAL");
+        assertThat(committed()).isZero();
+    }
+
+    @Test
+    void approveRefusesUnitPriceOfZeroOrLessOrTooBig() {
+        Map<?, ?> o = submitted(12_000);
+        approve(manager, o, null, 0, "Free").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
+        approve(manager, o, null, -1, "Negative").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
+        approve(manager, o, null, 10000, "Too big").expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
+        jdbc.update("UPDATE customer SET price_adjustment = -62.5 WHERE id = ?", customerId);
+        Map<?, ?> p = json(approve(manager, o, 0.0, null, null).expectStatus().isBadRequest());
+        assertThat(p.get("code")).isEqualTo("VALIDATION_FAILED");
+        assertThat(p.get("detail").toString()).contains("must be above zero");
+        assertThat(getOrder(o.get("id")).get("orderStatus")).isEqualTo("AWAITING_APPROVAL");
+        assertThat(committed()).isZero();
+    }
+
+    @Test
     void managerApprovesNewOrderDirectly() {
         Map<?, ?> o = newOrder(500);
         Map<?, ?> r = json(approve(manager, o, null, 64, "Special deal").expectStatus().isOk());

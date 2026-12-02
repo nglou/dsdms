@@ -74,6 +74,30 @@ class OrderIT extends OrderITBase {
     }
 
     @Test
+    void confirmRefusesInactiveCustomer() {
+        Map<?, ?> o = newOrder(100);
+        jdbc.update("UPDATE customer SET active = false WHERE id = ?", customerId);
+        confirm(sales, o, 62.0).expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("CUSTOMER_INACTIVE");
+        assertThat(getOrder(o.get("id")).get("orderStatus")).isEqualTo("NEW");
+        assertThat(committed()).isZero();
+    }
+
+    @Test
+    void confirmRefusesUnitPriceOfZeroOrLess() {
+        Map<?, ?> o = newOrder(100);
+        jdbc.update("UPDATE customer SET price_adjustment = -62.5 WHERE id = ?", customerId);
+        Map<?, ?> p = json(confirm(sales, o, 0.0).expectStatus().isBadRequest());
+        assertThat(p.get("code")).isEqualTo("VALIDATION_FAILED");
+        assertThat(p.get("detail").toString()).contains("must be above zero");
+        jdbc.update("UPDATE customer SET price_adjustment = -70 WHERE id = ?", customerId);
+        confirm(sales, o, -7.5).expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
+        assertThat(getOrder(o.get("id")).get("orderStatus")).isEqualTo("NEW");
+        assertThat(committed()).isZero();
+    }
+
+    @Test
     void validationRules() {
         Map<String, Object> b = body(100);
         b.put("quantityLitres", 10_000_001);

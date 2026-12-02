@@ -240,6 +240,9 @@ class PriceIT extends IntegrationTest {
         expect(post(manager, 62.12345, null), 400, "VALIDATION_FAILED");
         expect(post(manager, 0, null), 400, "VALIDATION_FAILED");
         expect(post(manager, -1, null), 400, "VALIDATION_FAILED");
+        expect(post(manager, 10000, null), 400, "VALIDATION_FAILED");
+        expect(post(manager, 99999999.9999, null), 400, "VALIDATION_FAILED");
+        post(manager, 9999.9999, null).expectStatus().isCreated();
     }
 
     @Test

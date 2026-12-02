@@ -13,7 +13,7 @@ import java.math.BigDecimal;
  */
 public record ApproveRequest(
         BigDecimal expectedUnitPrice,
-        @Positive @Digits(integer = 8, fraction = 4) BigDecimal unitPrice,
+        @Positive @Digits(integer = 4, fraction = 4) BigDecimal unitPrice,
         @Size(max = 500) String reason,
         @NotNull Integer version) {
 }
