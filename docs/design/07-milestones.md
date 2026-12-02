@@ -58,6 +58,7 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 
 **Release checklist item:** business agrees the cutover date and the Payments team blocks time for the catch-up.
 - Dashboard collection tiles.
+- **Revisit from M1:** the orders list "Customer Received" stage filter will also match COMPLETED orders once payments drive that status, and the dashboard counts COMPLETED as delivered. Decide in M3 whether each should split them or keep them together.
 
 **Done when** all payments for a month are recorded in the app and every customer's balance agrees with the business's own records.
 

@@ -17,6 +17,12 @@ Orders, prices and stock (M1):
 - Playwright end-to-end flows for login, users, stale tab, a day's order and oversell approval.
 - Fonts and icons are bundled (no requests to other hosts); tabs left open across an upgrade reload themselves.
 
+Fixed after the final review:
+
+- Cost text no longer leaks through the stock log: a cost reset's reason is shown to Management only and receipt notes to Inventory and Management.
+- Confirm, submit for approval and approve refuse an inactive customer, and a unit price of 0 or less; base price and customer adjustment are capped at 9,999.9999. Confirm now reads the price under the review lock.
+- The order screen no longer sends Inventory users to the dashboard from the customer name; the Playwright default target is the dev server, not the office server.
+
 Not in this version: customer CSV import (moved out of M1, D37), delivery scheduling with trucks and drivers (M2), payments and receivables (M3).
 
 Upgrade notes:
