@@ -59,8 +59,8 @@ public class PriceReviewService {
         int oldPriceLitres = Math.max(0, e.onHandBefore() - e.committedBefore());
         int uncosted = e.avgCostBefore() == null ? Math.max(0, e.onHandBefore()) : 0;
         BigDecimal basePrice = currentPrice().orElse(null);
-        reviews.saveAndFlush(new PriceReview(clock.nowMicros(), e.movementId(), basePrice, e.avgCostBefore(), oldPriceLitres,
-                uncosted));
+        reviews.saveAndFlush(new PriceReview(clock.nowMicros(), e.movementId(), basePrice,
+                e.avgCostBefore(), oldPriceLitres, uncosted));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -101,11 +101,6 @@ public class PriceReviewService {
         return open().map(this::response);
     }
 
-    @Transactional(readOnly = true)
-    public PriceReviewResponse toResponse(PriceReview review) {
-        return response(review);
-    }
-
     /** Called when a price takes effect now. A scheduled change leaves the review open. */
     @Transactional
     public void closeIfOpen(CloseAction action) {
@@ -137,7 +132,8 @@ public class PriceReviewService {
                 .map(BasePrice::getBasePrice);
     }
 
-    private PriceReviewResponse response(PriceReview r) {
+    @Transactional(readOnly = true)
+    public PriceReviewResponse response(PriceReview r) {
         BigDecimal avgNow = levels.level().getAvgCost();
         BigDecimal baseNow = currentPrice().orElse(null);
         BigDecimal margin = avgNow == null || baseNow == null ? null : baseNow.subtract(avgNow);

@@ -126,7 +126,8 @@ public class StockService {
 
         l.setAvgCost(WeightedAverage.next(onHandBefore, avgBefore, r.litres(), landed));
         l.setOnHand(Math.addExact(onHandBefore, r.litres()));
-        StockMovement m = new StockMovement(MovementType.RECEIPT, r.litres(), 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
+        StockMovement m = new StockMovement(MovementType.RECEIPT, r.litres(), 0, null, l, clock.nowMicros(),
+                currentUser.currentUserIdOrNull());
         m.setReference(r.reference().trim());
         m.setNotes(Strings.blankToNull(r.notes()));
         m.setReceiptMode(r.mode());
@@ -158,7 +159,8 @@ public class StockService {
                     "An adjustment cannot take stock on hand below zero.");
         }
         l.setOnHand(newOnHand);
-        StockMovement m = new StockMovement(MovementType.ADJUSTMENT, delta, 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
+        StockMovement m = new StockMovement(MovementType.ADJUSTMENT, delta, 0, null, l, clock.nowMicros(),
+                currentUser.currentUserIdOrNull());
         m.setReason(r.reason().trim());
         movements.saveAndFlush(m);
         return response(m);
@@ -168,7 +170,8 @@ public class StockService {
     public MovementResponse resetCost(CostResetRequest r) {
         StockLevel l = levels.lockLevel();
         l.setAvgCost(r.avgCost().setScale(4, RoundingMode.HALF_UP));
-        StockMovement m = new StockMovement(MovementType.COST_RESET, 0, 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
+        StockMovement m = new StockMovement(MovementType.COST_RESET, 0, 0, null, l, clock.nowMicros(),
+                currentUser.currentUserIdOrNull());
         m.setReason(r.reason().trim());
         movements.saveAndFlush(m);
         return response(m);
@@ -215,7 +218,8 @@ public class StockService {
         }
         l.setOnHand(Math.addExact(l.getOnHand(), onHandDelta));
         l.setCommitted(newCommitted);
-        movements.saveAndFlush(new StockMovement(type, onHandDelta, committedDelta, orderId, l, clock.nowMicros(), currentUser.currentUserIdOrNull()));
+        movements.saveAndFlush(new StockMovement(type, onHandDelta, committedDelta, orderId, l, clock.nowMicros(),
+                currentUser.currentUserIdOrNull()));
     }
 
     /** Newest first. An empty type set means all types; {@code from}/{@code to} are Manila dates, both inclusive. */

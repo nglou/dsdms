@@ -25,7 +25,7 @@ public class AuditService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(String entityType, Long entityId, String action, Object before, Object after) {
-        repository.save(new AuditLog(entityType, entityId, action, currentUser.currentUserId().orElse(null),
+        repository.save(new AuditLog(entityType, entityId, action, currentUser.currentUserIdOrNull(),
                 clock.now(), toJson(before), toJson(after)));
     }
 

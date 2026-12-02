@@ -70,7 +70,7 @@ public class DashboardService {
         Optional<PriceReview> open = reviews.open();
         StockResponse fullStock = stock.current(open);
         PriceTile price = priceTile(fullStock.avgCost(), management);
-        Optional<PriceReviewResponse> review = management ? open.map(reviews::toResponse) : Optional.empty();
+        Optional<PriceReviewResponse> review = management ? open.map(reviews::response) : Optional.empty();
         Long awaiting = management ? orders.countByOrderStatus(OrderStatus.AWAITING_APPROVAL) : null;
         OrdersToday ordersToday = sales || management ? ordersToday(today) : null;
         Integer myOpen = sales ? myOpen() : null;
