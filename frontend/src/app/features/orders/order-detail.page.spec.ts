@@ -451,4 +451,19 @@ describe('OrderDetailPage', () => {
       'Someone else changed this order',
     );
   });
+
+  // The API sends deliveryStatus null until an order is confirmed.
+  it('rendersANewOrderWithNoDeliveryStatus', async () => {
+    await setup(['SALES'], order({ deliveryStatus: null }));
+    expect(el().querySelector('.statuses')?.textContent).toContain('New · — · Unpaid');
+    expect(text()).toContain('Acme Construction');
+    expect(el().querySelectorAll('.timeline li').length).toBe(history.length);
+  });
+
+  it('rendersAnAwaitingOrderWithNoDeliveryStatusAndThePanel', async () => {
+    await setup(['MANAGEMENT'], awaiting({ deliveryStatus: null }));
+    expect(el().querySelector('.statuses')?.textContent).toContain('Awaiting approval · — · Unpaid');
+    expect(el().querySelector('app-approval-panel')).not.toBeNull();
+    expect(el().querySelectorAll('.timeline li').length).toBe(history.length);
+  });
 });

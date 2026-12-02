@@ -39,8 +39,11 @@ const REASON_SENTENCES: Record<ApprovalReason, string> = {
   PRICE_REVIEW: 'Fuel was received and the new price is not set yet.',
 };
 
-/** `PARTIAL` -> `Partial`, `AWAITING_APPROVAL` -> `Awaiting approval`. */
-function humanize(value: string): string {
+/** `PARTIAL` -> `Partial`, `AWAITING_APPROVAL` -> `Awaiting approval`; `null` (no delivery status before confirmation) -> a dash. */
+function humanize(value: string | null): string {
+  if (value === null) {
+    return '—';
+  }
   const text = value.toLowerCase().replace(/_/g, ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

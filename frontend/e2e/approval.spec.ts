@@ -64,6 +64,7 @@ test('oversell goes to Management', async ({ page }) => {
     .click();
   await page.getByRole('row', { name: new RegExp(customerName) }).click();
   await expect(page).toHaveURL(/\/orders\/\d+$/);
+  const orderUrl = page.url();
   const panel = page.getByRole('region', { name: 'Approval' });
   await panel.getByLabel('Set unit price (optional)').fill('65.5000');
   await panel.getByLabel('Reason for this price').fill('Agreed with the customer by phone');
@@ -77,4 +78,12 @@ test('oversell goes to Management', async ({ page }) => {
   const oversold = after.committed - after.onHand;
   expect(oversold).toBeGreaterThan(0);
   await expect(page.getByText(`Oversold ${grouped(oversold)} L`)).toBeVisible();
+
+  // Tidy up: cancel the order so the commitment does not linger in a shared database.
+  await page.goto(orderUrl);
+  await page.getByRole('button', { name: 'Cancel order' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Reason').fill('e2e cleanup');
+  await dialog.getByRole('button', { name: 'Cancel order' }).click();
+  await expect(page.getByText(/Cancelled · /)).toBeVisible();
 });

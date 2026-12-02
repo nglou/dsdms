@@ -51,7 +51,7 @@ E2E_BASE_URL=http://localhost:4200 E2E_MANAGER_USER=admin E2E_MANAGER_PASSWORD='
 `E2E_BASE_URL` defaults to `https://localhost`. Each run creates users named `e2e-<timestamp>`, so it works on
 any database; the users are left behind (deactivate them in the Users page if they bother you). `orders.spec.ts`
 adds fuel, a price change and a delivered order; `approval.spec.ts` sets the oversell tolerance to 0, sets a base
-price only if none exists, and leaves a confirmed, undelivered oversold order behind. Run them on a test
+price only if none exists, and cancels its order at the end. Run them on a test
 database, not on live data.
 Failures keep a trace under `test-results/` (`npx playwright show-trace <trace.zip>`).
 

@@ -24,7 +24,7 @@ export interface OrderSummary {
   requestedDeliveryDate: string;
   stage: Stage;
   orderStatus: OrderStatus;
-  deliveryStatus: DeliveryStatus;
+  deliveryStatus: DeliveryStatus | null;
   paymentStatus: PaymentStatus;
   totalAmount: number | null;
   balance: number | null;
@@ -50,7 +50,7 @@ export interface OrderResponse {
   invoiceNo: string | null;
   invoiceDate: string | null;
   orderStatus: OrderStatus;
-  deliveryStatus: DeliveryStatus;
+  deliveryStatus: DeliveryStatus | null;
   paymentStatus: PaymentStatus;
   stage: Stage;
   basePriceId: number | null;
