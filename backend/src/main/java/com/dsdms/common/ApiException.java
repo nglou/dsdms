@@ -23,6 +23,11 @@ public class ApiException extends RuntimeException {
         this.properties = Map.copyOf(properties);
     }
 
+    /** A 400 VALIDATION_FAILED for a rule the bean annotations cannot express. */
+    public static ApiException validation(String detail) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail);
+    }
+
     public HttpStatus status() {
         return status;
     }

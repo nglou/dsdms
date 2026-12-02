@@ -4,9 +4,13 @@ import com.dsdms.audit.CurrentUserProvider;
 import com.dsdms.common.ApiException;
 import com.dsdms.common.AppProperties;
 import com.dsdms.common.BusinessClock;
+import com.dsdms.common.Lookups;
 import com.dsdms.common.PageResponse;
+import com.dsdms.common.Paging;
+import com.dsdms.common.Strings;
 import com.dsdms.order.SalesOrder;
 import com.dsdms.order.SalesOrderRepository;
+import com.dsdms.price.PriceReview;
 import com.dsdms.price.PriceReviewRepository;
 import com.dsdms.stock.dto.CostResetRequest;
 import com.dsdms.stock.dto.MovementResponse;
@@ -30,10 +34,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,7 +49,6 @@ import java.util.stream.Collectors;
 @Service
 public class StockService {
 
-    static final int MAX_PAGE_SIZE = 200;
     private static final BigDecimal MAX_LANDED = new BigDecimal("100000000");
     private static final Instant FAR_PAST = Instant.parse("1970-01-01T00:00:00Z");
     private static final Instant FAR_FUTURE = Instant.parse("3000-01-01T00:00:00Z");
@@ -85,8 +88,13 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public StockResponse current() {
+        return current(reviews.findOpen());
+    }
+
+    /** As {@link #current()}, for a caller that has already read the open price review. */
+    @Transactional(readOnly = true)
+    public StockResponse current(Optional<PriceReview> open) {
         StockLevel l = levels.level();
-        var open = reviews.findOpen();
         BigDecimal value = l.getAvgCost() == null ? null
                 : l.getAvgCost().multiply(BigDecimal.valueOf(l.getOnHand())).setScale(2, RoundingMode.HALF_UP);
         return new StockResponse(l.getOnHand(), l.getCommitted(), l.getOnHand() - l.getCommitted(),
@@ -118,9 +126,9 @@ public class StockService {
 
         l.setAvgCost(WeightedAverage.next(onHandBefore, avgBefore, r.litres(), landed));
         l.setOnHand(Math.addExact(onHandBefore, r.litres()));
-        StockMovement m = new StockMovement(MovementType.RECEIPT, r.litres(), 0, null, l, now(), userId());
+        StockMovement m = new StockMovement(MovementType.RECEIPT, r.litres(), 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
         m.setReference(r.reference().trim());
-        m.setNotes(blankToNull(r.notes()));
+        m.setNotes(Strings.blankToNull(r.notes()));
         m.setReceiptMode(r.mode());
         m.setPurchasePrice(r.purchasePrice().setScale(4, RoundingMode.HALF_UP));
         m.setPickupCost(pickup == null ? null : pickup.setScale(4, RoundingMode.HALF_UP));
@@ -150,7 +158,7 @@ public class StockService {
                     "An adjustment cannot take stock on hand below zero.");
         }
         l.setOnHand(newOnHand);
-        StockMovement m = new StockMovement(MovementType.ADJUSTMENT, delta, 0, null, l, now(), userId());
+        StockMovement m = new StockMovement(MovementType.ADJUSTMENT, delta, 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
         m.setReason(r.reason().trim());
         movements.saveAndFlush(m);
         return response(m);
@@ -160,7 +168,7 @@ public class StockService {
     public MovementResponse resetCost(CostResetRequest r) {
         StockLevel l = levels.lockLevel();
         l.setAvgCost(r.avgCost().setScale(4, RoundingMode.HALF_UP));
-        StockMovement m = new StockMovement(MovementType.COST_RESET, 0, 0, null, l, now(), userId());
+        StockMovement m = new StockMovement(MovementType.COST_RESET, 0, 0, null, l, clock.nowMicros(), currentUser.currentUserIdOrNull());
         m.setReason(r.reason().trim());
         movements.saveAndFlush(m);
         return response(m);
@@ -207,7 +215,7 @@ public class StockService {
         }
         l.setOnHand(Math.addExact(l.getOnHand(), onHandDelta));
         l.setCommitted(newCommitted);
-        movements.saveAndFlush(new StockMovement(type, onHandDelta, committedDelta, orderId, l, now(), userId()));
+        movements.saveAndFlush(new StockMovement(type, onHandDelta, committedDelta, orderId, l, clock.nowMicros(), currentUser.currentUserIdOrNull()));
     }
 
     /** Newest first. An empty type set means all types; {@code from}/{@code to} are Manila dates, both inclusive. */
@@ -217,8 +225,7 @@ public class StockService {
         Set<MovementType> wanted = types == null || types.isEmpty() ? EnumSet.allOf(MovementType.class) : types;
         Instant start = from == null ? FAR_PAST : from.atStartOfDay(zone).toInstant();
         Instant end = to == null ? FAR_FUTURE : to.plusDays(1).atStartOfDay(zone).toInstant();
-        int safeSize = size < 1 ? 50 : Math.min(size, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), safeSize,
+        PageRequest pageable = Paging.request(page, size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         var result = movements.search(wanted, start, end, pageable);
         Map<Long, String> names = names(result.getContent());
@@ -243,21 +250,13 @@ public class StockService {
     private Map<Long, String> names(List<StockMovement> rows) {
         Set<Long> ids = rows.stream().map(StockMovement::getCreatedBy).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, String> names = new HashMap<>();
-        for (AppUser u : users.findAllById(ids)) {
-            names.put(u.getId(), u.getFullName());
-        }
-        return names;
+        return Lookups.names(users.findAllById(ids), AppUser::getId, AppUser::getFullName);
     }
 
     private Map<Long, String> orderNos(List<StockMovement> rows) {
         Set<Long> ids = rows.stream().map(StockMovement::getOrderId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, String> numbers = new HashMap<>();
-        for (SalesOrder o : orders.findAllById(ids)) {
-            numbers.put(o.getId(), o.getOrderNo());
-        }
-        return numbers;
+        return Lookups.names(orders.findAllById(ids), SalesOrder::getId, SalesOrder::getOrderNo);
     }
 
     private static MovementResponse toResponse(StockMovement m, Map<Long, String> names, Map<Long, String> orderNos) {
@@ -267,19 +266,6 @@ public class StockService {
                 m.getReference(), m.getReason(), m.getNotes(), m.getReceiptMode(), m.getPurchasePrice(),
                 m.getPickupCost(), m.getLandedCost(), m.getAvgCostAfter(),
                 m.getCreatedBy() == null ? null : names.get(m.getCreatedBy()));
-    }
-
-    /** PostgreSQL keeps microseconds, so "now" is cut to that to make the response match the stored row. */
-    private Instant now() {
-        return clock.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-    }
-
-    private Long userId() {
-        return currentUser.currentUserId().orElse(null);
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 
     private static ApiException invalidAdjustment(String detail) {

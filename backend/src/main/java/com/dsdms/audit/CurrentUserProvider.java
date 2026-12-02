@@ -6,4 +6,9 @@ import java.util.Optional;
 public interface CurrentUserProvider {
 
     Optional<Long> currentUserId();
+
+    /** The id for a "created by / done by" column: null when nobody is logged in. */
+    default Long currentUserIdOrNull() {
+        return currentUserId().orElse(null);
+    }
 }

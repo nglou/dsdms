@@ -5,8 +5,12 @@ import com.dsdms.audit.AuditService;
 import com.dsdms.audit.CurrentUserProvider;
 import com.dsdms.common.ApiException;
 import com.dsdms.common.BusinessClock;
+import com.dsdms.common.Lookups;
 import com.dsdms.common.NumberSequenceService;
 import com.dsdms.common.PageResponse;
+import com.dsdms.common.Paging;
+import com.dsdms.common.Strings;
+import com.dsdms.common.Versions;
 import com.dsdms.customer.Customer;
 import com.dsdms.customer.CustomerAddress;
 import com.dsdms.customer.CustomerAddressRepository;
@@ -33,7 +37,6 @@ import com.dsdms.stock.StockService;
 import com.dsdms.user.AppUser;
 import com.dsdms.user.AppUserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -48,9 +51,7 @@ import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,7 +59,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Orders from entry to confirmation, cancellation and invoicing. Every change takes the order row lock first,
@@ -69,7 +72,6 @@ import java.util.stream.Collectors;
 @Service
 public class OrderService {
 
-    static final int MAX_PAGE_SIZE = 200;
     private static final String ENTITY = "SALES_ORDER";
     private static final String NUMBER_PREFIX = "SO";
     private static final LocalDate FIRST_DAY = LocalDate.of(1900, 1, 1);
@@ -128,40 +130,16 @@ public class OrderService {
     @Transactional(readOnly = true)
     public PageResponse<OrderSummary> list(Stage stage, Long customerId, LocalDate from, LocalDate to, String q,
             int page, int size) {
-        OrderStatus statusIs = null;
-        OrderStatus statusIsNot = null;
-        DeliveryStatus deliveryIs = null;
-        DeliveryStatus deliveryIsNot = null;
-        if (stage != null) {
-            switch (stage) {
-                case NEW -> statusIs = OrderStatus.NEW;
-                case AWAITING_APPROVAL -> statusIs = OrderStatus.AWAITING_APPROVAL;
-                case CONFIRMED -> statusIs = OrderStatus.CONFIRMED;
-                case FOR_DELIVERY -> {
-                    statusIs = OrderStatus.CONFIRMED;
-                    deliveryIsNot = DeliveryStatus.DELIVERED;
-                }
-                case DELIVERED -> {
-                    deliveryIs = DeliveryStatus.DELIVERED;
-                    statusIsNot = OrderStatus.CANCELLED;
-                }
-                case COMPLETED -> statusIs = OrderStatus.COMPLETED;
-                case CANCELLED -> statusIs = OrderStatus.CANCELLED;
-            }
-        }
-        int safeSize = size < 1 ? 50 : Math.min(size, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), safeSize,
-                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
-        Page<SalesOrder> result = orders.search(customerId, statusIs, statusIsNot, deliveryIs, deliveryIsNot,
-                from == null ? FIRST_DAY : from, to == null ? LAST_DAY : to, likePattern(q), pageable);
-        Map<Long, String> names = new HashMap<>();
-        for (Customer c : customerRepository.findAllById(
-                result.getContent().stream().map(SalesOrder::getCustomerId).collect(Collectors.toSet()))) {
-            names.put(c.getId(), c.getName());
-        }
-        return PageResponse.of(result, o -> new OrderSummary(o.getId(), o.getOrderNo(), o.getCustomerId(),
-                names.get(o.getCustomerId()), o.getQuantityLitres(), o.getRequestedDeliveryDate(), Stage.of(o),
-                o.getOrderStatus(), o.getDeliveryStatus(), o.getPaymentStatus(), o.getTotalAmount(), balance(o)));
+        Stage.Filter f = stage == null ? Stage.Filter.NONE : stage.filter();
+        Page<OrderRow> result = orders.search(customerId, f.statusIs(), f.statusIsNot(), f.deliveryIs(),
+                f.deliveryIsNot(), from == null ? FIRST_DAY : from, to == null ? LAST_DAY : to, Strings.likePattern(q),
+                Paging.request(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
+        return PageResponse.of(result, r -> {
+            SalesOrder o = r.order();
+            return new OrderSummary(o.getId(), o.getOrderNo(), o.getCustomerId(), r.customerName(),
+                    o.getQuantityLitres(), o.getRequestedDeliveryDate(), Stage.of(o), o.getOrderStatus(),
+                    o.getDeliveryStatus(), o.getPaymentStatus(), o.getTotalAmount(), balance(o));
+        });
     }
 
     // ---- create, edit
@@ -177,8 +155,14 @@ public class OrderService {
         SalesOrder o = new SalesOrder("%s-%s-%04d".formatted(NUMBER_PREFIX, today.format(NUMBER_DAY), number),
                 customer.getId());
         apply(o, req);
+        return saveAndFinish(o, req, management, "CREATE", null);
+    }
+
+    /** Saves and audits a created or edited NEW order, then confirms or submits it if the request says so. */
+    private OrderResponse saveAndFinish(SalesOrder o, OrderRequest req, boolean management, String action,
+            Map<String, Object> before) {
         orders.saveAndFlush(o);
-        audit.record(ENTITY, o.getId(), "CREATE", null, snapshot(o));
+        audit.record(ENTITY, o.getId(), action, before, snapshot(o));
         if (req.confirm()) {
             confirmLocked(o, req.expectedUnitPrice(), management);
         } else if (req.submit()) {
@@ -201,21 +185,11 @@ public class OrderService {
         }
         requireStatus(o, OrderStatus.NEW);
         checkVersion(req.version(), o);
-        if (!o.getCustomerId().equals(req.customerId())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                    "The customer of an order cannot be changed. Cancel the order and enter a new one.");
-        }
+        requireSameCustomer(o, req);
         customers.requireActiveAddress(o.getCustomerId(), req.deliveryAddressId());
         Map<String, Object> before = snapshot(o);
         apply(o, req);
-        orders.saveAndFlush(o);
-        audit.record(ENTITY, o.getId(), "UPDATE", before, snapshot(o));
-        if (req.confirm()) {
-            confirmLocked(o, req.expectedUnitPrice(), management);
-        } else if (req.submit()) {
-            submitLocked(o);
-        }
-        return response(o);
+        return saveAndFinish(o, req, management, "UPDATE", before);
     }
 
     /**
@@ -228,11 +202,9 @@ public class OrderService {
             throw invalidState("A delivered order can no longer be edited.");
         }
         checkVersion(req.version(), o);
-        if (!o.getCustomerId().equals(req.customerId())) {
-            throw validation("The customer of an order cannot be changed. Cancel the order and enter a new one.");
-        }
+        requireSameCustomer(o, req);
         if (req.confirm() || req.submit()) {
-            throw validation("This order is already confirmed.");
+            throw ApiException.validation("This order is already confirmed.");
         }
         customers.requireActiveAddress(o.getCustomerId(), req.deliveryAddressId());
         int diff = req.quantityLitres() - o.getQuantityLitres();
@@ -257,8 +229,7 @@ public class OrderService {
         if (!management) {
             Set<ApprovalReason> reasons = limits.check(diff, level, open);
             if (!reasons.isEmpty()) {
-                throw new ApiException(HttpStatus.CONFLICT, "APPROVAL_REQUIRED", "Ask Management to make this change.",
-                        Map.of("reasons", reasons.stream().map(ApprovalReason::name).toList()));
+                throw approvalRequired("Ask Management to make this change.", reasons);
             }
         }
         stock.commit(o.getId(), diff);
@@ -285,25 +256,24 @@ public class OrderService {
 
     @Transactional
     public OrderResponse confirm(long id, ConfirmRequest req, boolean management) {
-        SalesOrder o = lock(id);
-        requireStatus(o, OrderStatus.NEW);
-        checkVersion(req.version(), o);
+        SalesOrder o = lockInStatus(id, req.version(), OrderStatus.NEW);
+        requireExpectedPrice(req.expectedUnitPrice());
         confirmLocked(o, req.expectedUnitPrice(), management);
         return response(o);
     }
 
     @Transactional
     public OrderResponse cancel(long id, ReasonRequest req) {
-        SalesOrder o = lock(id);
-        boolean cancellable = switch (o.getOrderStatus()) {
-            case NEW, AWAITING_APPROVAL -> true;
-            case CONFIRMED -> o.getDeliveryStatus() != DeliveryStatus.DELIVERED;
-            case CANCELLED, COMPLETED -> false;
-        };
-        if (!cancellable) {
-            throw invalidState("This order can no longer be cancelled.");
-        }
-        checkVersion(req.version(), o);
+        SalesOrder o = lockChecked(id, req.version(), order -> {
+            boolean cancellable = switch (order.getOrderStatus()) {
+                case NEW, AWAITING_APPROVAL -> true;
+                case CONFIRMED -> order.getDeliveryStatus() != DeliveryStatus.DELIVERED;
+                case CANCELLED, COMPLETED -> false;
+            };
+            if (!cancellable) {
+                throw invalidState("This order can no longer be cancelled.");
+            }
+        });
         Map<String, Object> before = snapshot(o);
         if (o.getOrderStatus() == OrderStatus.CONFIRMED) {
             // stock_level is locked inside release(), then the review inside giveBack(): the agreed lock order.
@@ -315,8 +285,8 @@ public class OrderService {
             o.setSubmittedBy(null);
         }
         o.setOrderStatus(OrderStatus.CANCELLED);
-        o.setCancelledAt(now());
-        o.setCancelledBy(userId());
+        o.setCancelledAt(clock.nowMicros());
+        o.setCancelledBy(currentUser.currentUserIdOrNull());
         o.setCancelReason(req.reason().trim());
         orders.saveAndFlush(o);
         audit.record(ENTITY, o.getId(), "CANCEL", before, snapshot(o));
@@ -325,11 +295,11 @@ public class OrderService {
 
     @Transactional
     public OrderResponse setInvoice(long id, InvoiceRequest req) {
-        SalesOrder o = lock(id);
-        if (o.getOrderStatus() == OrderStatus.CANCELLED) {
-            throw invalidState("A cancelled order cannot be invoiced.");
-        }
-        checkVersion(req.version(), o);
+        SalesOrder o = lockChecked(id, req.version(), order -> {
+            if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+                throw invalidState("A cancelled order cannot be invoiced.");
+            }
+        });
         Map<String, Object> before = snapshot(o);
         o.setInvoiceNo(req.invoiceNo().trim());
         o.setInvoiceDate(req.invoiceDate());
@@ -342,17 +312,17 @@ public class OrderService {
 
     @Transactional
     public OrderResponse markDelivered(long id, VersionRequest req) {
-        SalesOrder o = lock(id);
-        requireStatus(o, OrderStatus.CONFIRMED);
-        if (o.getDeliveryStatus() == DeliveryStatus.DELIVERED) {
-            throw invalidState("This order is already delivered.");
-        }
-        checkVersion(req.version(), o);
+        SalesOrder o = lockChecked(id, req.version(), order -> {
+            requireStatus(order, OrderStatus.CONFIRMED);
+            if (order.getDeliveryStatus() == DeliveryStatus.DELIVERED) {
+                throw invalidState("This order is already delivered.");
+            }
+        });
         Map<String, Object> before = snapshot(o);
         stock.deliver(o.getId(), o.getQuantityLitres());
         o.setDeliveryStatus(DeliveryStatus.DELIVERED);
-        o.setDeliveredAt(now());
-        o.setDeliveredBy(userId());
+        o.setDeliveredAt(clock.nowMicros());
+        o.setDeliveredBy(currentUser.currentUserIdOrNull());
         LocalDate today = clock.today();
         switch (o.getPaymentTerm()) {
             case COD -> o.setPaymentDueDate(today);
@@ -367,11 +337,12 @@ public class OrderService {
     /** Management corrects a wrong "delivered": stock goes back and the due date is forgotten. */
     @Transactional
     public OrderResponse undoDelivered(long id, ReasonRequest req) {
-        SalesOrder o = lock(id);
-        if (o.getOrderStatus() != OrderStatus.CONFIRMED || o.getDeliveryStatus() != DeliveryStatus.DELIVERED) {
-            throw invalidState("Only a delivered order can be set back to not delivered.");
-        }
-        checkVersion(req.version(), o);
+        SalesOrder o = lockChecked(id, req.version(), order -> {
+            if (order.getOrderStatus() != OrderStatus.CONFIRMED
+                    || order.getDeliveryStatus() != DeliveryStatus.DELIVERED) {
+                throw invalidState("Only a delivered order can be set back to not delivered.");
+            }
+        });
         Map<String, Object> before = snapshot(o);
         stock.reverseDelivery(o.getId(), o.getQuantityLitres());
         // M1 has no scheduling; M2 sets SCHEDULED instead when the order still has a schedule.
@@ -405,27 +376,25 @@ public class OrderService {
 
     @Transactional
     public OrderResponse submit(long id, VersionRequest req) {
-        SalesOrder o = lock(id);
-        requireStatus(o, OrderStatus.NEW);
-        checkVersion(req.version(), o);
+        SalesOrder o = lockInStatus(id, req.version(), OrderStatus.NEW);
         submitLocked(o);
         return response(o);
     }
 
     @Transactional
     public OrderResponse approve(long id, ApproveRequest req) {
-        SalesOrder o = lock(id);
-        if (o.getOrderStatus() != OrderStatus.NEW && o.getOrderStatus() != OrderStatus.AWAITING_APPROVAL) {
-            throw invalidState("The order is " + o.getOrderStatus() + ", so it cannot be approved.");
-        }
-        checkVersion(req.version(), o);
+        SalesOrder o = lockChecked(id, req.version(), order -> {
+            if (order.getOrderStatus() != OrderStatus.NEW && order.getOrderStatus() != OrderStatus.AWAITING_APPROVAL) {
+                throw invalidState("The order is " + order.getOrderStatus() + ", so it cannot be approved.");
+            }
+        });
         BigDecimal ownPrice = req.unitPrice();
         String reason = req.reason() == null ? "" : req.reason().trim();
         if (ownPrice != null && reason.isEmpty()) {
-            throw validation("reason is required when approving at your own unit price.");
+            throw ApiException.validation("reason is required when approving at your own unit price.");
         }
         if (ownPrice == null && req.expectedUnitPrice() == null) {
-            throw validation("Give either unitPrice (with a reason) or expectedUnitPrice.");
+            throw ApiException.validation("Give either unitPrice (with a reason) or expectedUnitPrice.");
         }
         commitLocked(o, ownPrice == null ? req.expectedUnitPrice() : null, ownPrice, reason, true, true);
         return response(o);
@@ -433,18 +402,14 @@ public class OrderService {
 
     @Transactional
     public OrderResponse returnToSales(long id, ReasonRequest req) {
-        SalesOrder o = lock(id);
-        requireStatus(o, OrderStatus.AWAITING_APPROVAL);
-        checkVersion(req.version(), o);
+        SalesOrder o = lockInStatus(id, req.version(), OrderStatus.AWAITING_APPROVAL);
         reopen(o, "RETURN", req.reason().trim());
         return response(o);
     }
 
     @Transactional
     public OrderResponse withdraw(long id, VersionRequest req) {
-        SalesOrder o = lock(id);
-        requireStatus(o, OrderStatus.AWAITING_APPROVAL);
-        checkVersion(req.version(), o);
+        SalesOrder o = lockInStatus(id, req.version(), OrderStatus.AWAITING_APPROVAL);
         reopen(o, "WITHDRAW", null);
         return response(o);
     }
@@ -481,8 +446,8 @@ public class OrderService {
         Map<String, Object> before = snapshot(o);
         o.setApprovalReasons(reasons.stream().map(ApprovalReason::name).toArray(String[]::new));
         o.setOrderStatus(OrderStatus.AWAITING_APPROVAL);
-        o.setSubmittedAt(now());
-        o.setSubmittedBy(userId());
+        o.setSubmittedAt(clock.nowMicros());
+        o.setSubmittedBy(currentUser.currentUserIdOrNull());
         orders.saveAndFlush(o);
         Map<String, Object> after = snapshot(o);
         after.put("approvalReasons", List.of(o.getApprovalReasons()));
@@ -491,9 +456,6 @@ public class OrderService {
 
     /** Confirm at the quoted price; Sales is held to the selling limits, Management is not. */
     private void confirmLocked(SalesOrder o, BigDecimal expectedUnitPrice, boolean management) {
-        if (expectedUnitPrice == null) {
-            throw validation("expectedUnitPrice is required to confirm.");
-        }
         commitLocked(o, expectedUnitPrice, null, null, management, false);
     }
 
@@ -522,7 +484,8 @@ public class OrderService {
         }
         BigDecimal unitPrice = ownPrice == null ? quoted : ownPrice.setScale(4, RoundingMode.HALF_UP);
         if (unitPrice.signum() <= 0) {
-            throw validation("The unit price would be " + money4(unitPrice) + " per litre; it must be above zero. "
+            throw ApiException.validation("The unit price would be " + money4(unitPrice)
+                    + " per litre; it must be above zero. "
                     + "Check the base price and the customer's price adjustment.");
         }
         if (!management) {
@@ -548,15 +511,15 @@ public class OrderService {
         o.setTotalAmount(unitPrice.multiply(BigDecimal.valueOf(litres)).setScale(2, RoundingMode.HALF_UP));
         o.setDeliveryStatus(DeliveryStatus.UNSCHEDULED);
         o.setOrderStatus(OrderStatus.CONFIRMED);
-        Instant now = now();
+        Instant now = clock.nowMicros();
         o.setConfirmedAt(now);
-        o.setConfirmedBy(userId());
+        o.setConfirmedBy(currentUser.currentUserIdOrNull());
         // The CHECK allows submitted_at only while AWAITING_APPROVAL; the SUBMIT audit row keeps who and when.
         o.setSubmittedAt(null);
         o.setSubmittedBy(null);
         if (approve) {
             o.setApprovedAt(now);
-            o.setApprovedBy(userId());
+            o.setApprovedBy(currentUser.currentUserIdOrNull());
         }
         if (o.getPaymentTerm() == PaymentTerm.PREPAID) {
             o.setPaymentDueDate(o.getRequestedDeliveryDate());
@@ -578,7 +541,11 @@ public class OrderService {
                     + litresText(open.map(PriceReview::getOldPriceLitresRemaining).orElse(0))
                     + " left at the current price).");
         }
-        return new ApiException(HttpStatus.CONFLICT, "APPROVAL_REQUIRED", String.join(" ", sentences),
+        return approvalRequired(String.join(" ", sentences), reasons);
+    }
+
+    private static ApiException approvalRequired(String message, Set<ApprovalReason> reasons) {
+        return new ApiException(HttpStatus.CONFLICT, "APPROVAL_REQUIRED", message,
                 Map.of("reasons", reasons.stream().map(ApprovalReason::name).toList()));
     }
 
@@ -595,22 +562,44 @@ public class OrderService {
     }
 
     private static void checkVersion(Integer requested, SalesOrder o) {
-        if (requested == null) {
-            throw validation("version is required.");
-        }
-        if (requested != o.getVersion()) {
-            throw new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
-                    "This order was changed by someone else. Reload and try again.");
-        }
+        Versions.check(requested, o.getVersion(), "order");
+    }
+
+    /**
+     * Takes the order row lock, then runs the transition's state check, then the version check, in that order:
+     * a wrong state is reported before a stale version.
+     */
+    private SalesOrder lockChecked(long id, Integer version, Consumer<SalesOrder> stateCheck) {
+        SalesOrder o = lock(id);
+        stateCheck.accept(o);
+        checkVersion(version, o);
+        return o;
+    }
+
+    private SalesOrder lockInStatus(long id, Integer version, OrderStatus expected) {
+        return lockChecked(id, version, o -> requireStatus(o, expected));
     }
 
     /** Request-level rules that need no database. */
     private static void checkFlags(OrderRequest req) {
         if (req.confirm() && req.submit()) {
-            throw validation("Choose either confirm or submit, not both.");
+            throw ApiException.validation("Choose either confirm or submit, not both.");
         }
-        if (req.confirm() && req.expectedUnitPrice() == null) {
-            throw validation("expectedUnitPrice is required to confirm.");
+        if (req.confirm()) {
+            requireExpectedPrice(req.expectedUnitPrice());
+        }
+    }
+
+    private static void requireExpectedPrice(BigDecimal expectedUnitPrice) {
+        if (expectedUnitPrice == null) {
+            throw ApiException.validation("expectedUnitPrice is required to confirm.");
+        }
+    }
+
+    private static void requireSameCustomer(SalesOrder o, OrderRequest req) {
+        if (!o.getCustomerId().equals(req.customerId())) {
+            throw ApiException.validation(
+                    "The customer of an order cannot be changed. Cancel the order and enter a new one.");
         }
     }
 
@@ -621,7 +610,7 @@ public class OrderService {
                     "Postpaid orders need payment days (1 to 365); other terms must not have them.");
         }
         if (postpaid && (req.postpaidDays() < 1 || req.postpaidDays() > 365)) {
-            throw validation("Postpaid days must be between 1 and 365.");
+            throw ApiException.validation("Postpaid days must be between 1 and 365.");
         }
     }
 
@@ -633,23 +622,15 @@ public class OrderService {
         o.setPostpaidDays(req.postpaidDays());
         o.setExpectedPaymentMethod(req.expectedPaymentMethod());
         o.setInvoiceRequested(req.invoiceRequested());
-        o.setNotes(req.notes() == null || req.notes().isBlank() ? null : req.notes().trim());
+        o.setNotes(Strings.blankToNull(req.notes()));
     }
 
     private OrderResponse response(SalesOrder o) {
         Customer c = customerRepository.findById(o.getCustomerId()).orElseThrow();
         CustomerAddress a = addresses.findById(o.getDeliveryAddressId()).orElseThrow();
-        Set<Long> ids = new java.util.HashSet<>();
-        for (Long id : new Long[] {o.getSubmittedBy(), o.getApprovedBy(), o.getConfirmedBy(), o.getDeliveredBy(),
-                o.getCancelledBy(), o.getCreatedBy()}) {
-            if (id != null) {
-                ids.add(id);
-            }
-        }
-        Map<Long, String> names = new HashMap<>();
-        for (AppUser u : users.findAllById(ids)) {
-            names.put(u.getId(), u.getFullName());
-        }
+        Set<Long> ids = Stream.of(o.getSubmittedBy(), o.getApprovedBy(), o.getConfirmedBy(), o.getDeliveredBy(),
+                o.getCancelledBy(), o.getCreatedBy()).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> names = Lookups.names(users.findAllById(ids), AppUser::getId, AppUser::getFullName);
         List<String> reasons = o.getApprovalReasons() == null ? null : List.of(o.getApprovalReasons());
         return new OrderResponse(o.getId(), o.getOrderNo(), o.getOrderType(), o.getCustomerId(), c.getCode(),
                 c.getName(), a.getId(), a.getLabel(), a.getAddress(), o.getQuantityLitres(),
@@ -701,15 +682,6 @@ public class OrderService {
         return m;
     }
 
-    /** PostgreSQL keeps microseconds, so "now" is cut to that to make the response match the stored row. */
-    private Instant now() {
-        return clock.now().truncatedTo(ChronoUnit.MICROS);
-    }
-
-    private Long userId() {
-        return currentUser.currentUserId().orElse(null);
-    }
-
     private static String litresText(long litres) {
         return NumberFormat.getIntegerInstance(Locale.US).format(litres) + " L";
     }
@@ -718,24 +690,11 @@ public class OrderService {
         return v.setScale(4, RoundingMode.HALF_UP).toPlainString();
     }
 
-    private static String likePattern(String q) {
-        if (q == null || q.isBlank()) {
-            return "%";
-        }
-        String escaped = q.trim().toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
-    }
-
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found.");
     }
 
     private static ApiException invalidState(String detail) {
         return new ApiException(HttpStatus.CONFLICT, "INVALID_ORDER_STATE", detail);
-    }
-
-    private static ApiException validation(String detail) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail);
     }
 }

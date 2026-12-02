@@ -16,8 +16,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -61,7 +59,7 @@ public class PriceReviewService {
         int oldPriceLitres = Math.max(0, e.onHandBefore() - e.committedBefore());
         int uncosted = e.avgCostBefore() == null ? Math.max(0, e.onHandBefore()) : 0;
         BigDecimal basePrice = currentPrice().orElse(null);
-        reviews.saveAndFlush(new PriceReview(now(), e.movementId(), basePrice, e.avgCostBefore(), oldPriceLitres,
+        reviews.saveAndFlush(new PriceReview(clock.nowMicros(), e.movementId(), basePrice, e.avgCostBefore(), oldPriceLitres,
                 uncosted));
     }
 
@@ -94,8 +92,18 @@ public class PriceReviewService {
     }
 
     @Transactional(readOnly = true)
+    public Optional<PriceReview> open() {
+        return reviews.findOpen();
+    }
+
+    @Transactional(readOnly = true)
     public Optional<PriceReviewResponse> current() {
-        return reviews.findOpen().map(this::response);
+        return open().map(this::response);
+    }
+
+    @Transactional(readOnly = true)
+    public PriceReviewResponse toResponse(PriceReview review) {
+        return response(review);
     }
 
     /** Called when a price takes effect now. A scheduled change leaves the review open. */
@@ -116,7 +124,7 @@ public class PriceReviewService {
     }
 
     private void close(PriceReview r, CloseAction action) {
-        r.close(now(), currentUser.currentUserId().orElse(null), action);
+        r.close(clock.nowMicros(), currentUser.currentUserIdOrNull(), action);
         reviews.saveAndFlush(r);
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("closeAction", action.name());
@@ -125,7 +133,7 @@ public class PriceReviewService {
     }
 
     private Optional<BigDecimal> currentPrice() {
-        return prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(now())
+        return prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(clock.nowMicros())
                 .map(BasePrice::getBasePrice);
     }
 
@@ -137,9 +145,5 @@ public class PriceReviewService {
         return new PriceReviewResponse(r.getId(), r.getOpenedAt(), reference, r.getAvgCostBefore(), avgNow,
                 r.getBasePriceAtOpen(), baseNow, margin, r.getOldPriceLitresStart(), r.getOldPriceLitresRemaining(),
                 r.getUncostedLitres());
-    }
-
-    private Instant now() {
-        return clock.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

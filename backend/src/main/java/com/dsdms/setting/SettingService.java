@@ -1,10 +1,9 @@
 package com.dsdms.setting;
 
 import com.dsdms.audit.AuditService;
-import com.dsdms.common.ApiException;
+import com.dsdms.common.Versions;
 import com.dsdms.setting.dto.ToleranceRequest;
 import com.dsdms.setting.dto.ToleranceResponse;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,10 +39,7 @@ public class SettingService {
     @Transactional
     public ToleranceResponse setOversellTolerance(ToleranceRequest r) {
         AppSetting s = tolerance();
-        if (s.getVersion() != r.version()) {
-            throw new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
-                    "This setting was changed by someone else. Reload and try again.");
-        }
+        Versions.check(r.version(), s.getVersion(), "setting");
         Map<String, Object> before = Map.of("oversellToleranceLitres", Integer.parseInt(s.getValue()));
         s.setValue(Integer.toString(r.litres()));
         settings.saveAndFlush(s);

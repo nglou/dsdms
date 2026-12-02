@@ -3,6 +3,9 @@ package com.dsdms.customer;
 import com.dsdms.audit.AuditService;
 import com.dsdms.common.ApiException;
 import com.dsdms.common.PageResponse;
+import com.dsdms.common.Paging;
+import com.dsdms.common.Strings;
+import com.dsdms.common.Versions;
 import com.dsdms.customer.dto.AddressRequest;
 import com.dsdms.customer.dto.AddressResponse;
 import com.dsdms.customer.dto.CustomerRequest;
@@ -20,15 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /** Customers, their delivery addresses, the Management-only price adjustment (D29) and the price quote. */
 @Service
 public class CustomerService {
 
-    static final int MAX_PAGE_SIZE = 200;
     private static final String CUSTOMER = "CUSTOMER";
     private static final String ADDRESS = "CUSTOMER_ADDRESS";
 
@@ -47,10 +47,9 @@ public class CustomerService {
 
     @Transactional(readOnly = true)
     public PageResponse<CustomerSummary> list(String q, Boolean active, PaymentTerm term, int page, int size) {
-        int safeSize = size < 1 ? 50 : Math.min(size, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), safeSize,
+        PageRequest pageable = Paging.request(page, size,
                 Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id")));
-        return PageResponse.of(customers.search(likePattern(q), active, term, pageable), CustomerSummary::of);
+        return PageResponse.of(customers.search(Strings.likePattern(q), active, term, pageable), CustomerSummary::of);
     }
 
     @Transactional(readOnly = true)
@@ -62,8 +61,7 @@ public class CustomerService {
     public CustomerResponse create(CustomerRequest req) {
         checkTerm(req);
         if (req.addresses() == null || req.addresses().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                    "A customer needs at least one delivery address.");
+            throw ApiException.validation("A customer needs at least one delivery address.");
         }
         Customer c = new Customer("C-%05d".formatted(customers.nextCodeNumber()));
         apply(c, req);
@@ -81,7 +79,7 @@ public class CustomerService {
     @Transactional
     public CustomerResponse update(long id, CustomerRequest req) {
         Customer c = find(id);
-        checkVersion(req.version(), c.getVersion());
+        Versions.check(req.version(), c.getVersion(), "record");
         checkTerm(req);
         Map<String, Object> before = snapshot(c);
         apply(c, req);
@@ -96,7 +94,7 @@ public class CustomerService {
     @Transactional
     public CustomerResponse setAdjustment(long id, PriceAdjustmentRequest req) {
         Customer c = find(id);
-        checkVersion(req.version(), c.getVersion());
+        Versions.check(req.version(), c.getVersion(), "record");
         Map<String, Object> before = Map.of("priceAdjustment", c.getPriceAdjustment());
         c.setPriceAdjustment(req.priceAdjustment().setScale(4));
         customers.saveAndFlush(c);
@@ -121,7 +119,7 @@ public class CustomerService {
                 .filter(a -> a.getCustomerId().equals(customerId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ADDRESS_NOT_FOUND",
                         "Address not found."));
-        checkVersion(req.version(), address.getVersion());
+        Versions.check(req.version(), address.getVersion(), "record");
         Map<String, Object> before = snapshot(address);
         apply(address, req);
         if (req.active() != null) {
@@ -169,16 +167,6 @@ public class CustomerService {
         return CustomerResponse.of(c, addresses.findByCustomerIdOrderByActiveDescIdAsc(c.getId()));
     }
 
-    private static void checkVersion(Integer requested, int current) {
-        if (requested == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "version is required.");
-        }
-        if (requested != current) {
-            throw new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
-                    "This record was changed by someone else. Reload and try again.");
-        }
-    }
-
     private static void checkTerm(CustomerRequest req) {
         boolean postpaid = req.defaultPaymentTerm() == PaymentTerm.POSTPAID;
         if (postpaid != (req.defaultPostpaidDays() != null)) {
@@ -186,28 +174,27 @@ public class CustomerService {
                     "Postpaid customers need payment days (1 to 365); other terms must not have them.");
         }
         if (postpaid && (req.defaultPostpaidDays() < 1 || req.defaultPostpaidDays() > 365)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                    "Postpaid days must be between 1 and 365.");
+            throw ApiException.validation("Postpaid days must be between 1 and 365.");
         }
     }
 
     private static void apply(Customer c, CustomerRequest req) {
         c.setName(req.name().trim());
-        c.setContactPerson(blankToNull(req.contactPerson()));
-        c.setPhone(blankToNull(req.phone()));
-        c.setEmail(blankToNull(req.email()));
-        c.setOfficeAddress(blankToNull(req.officeAddress()));
-        c.setTaxId(blankToNull(req.taxId()));
+        c.setContactPerson(Strings.blankToNull(req.contactPerson()));
+        c.setPhone(Strings.blankToNull(req.phone()));
+        c.setEmail(Strings.blankToNull(req.email()));
+        c.setOfficeAddress(Strings.blankToNull(req.officeAddress()));
+        c.setTaxId(Strings.blankToNull(req.taxId()));
         c.setDefaultPaymentTerm(req.defaultPaymentTerm());
         c.setDefaultPostpaidDays(req.defaultPostpaidDays());
-        c.setNotes(blankToNull(req.notes()));
+        c.setNotes(Strings.blankToNull(req.notes()));
     }
 
     private static void apply(CustomerAddress a, AddressRequest req) {
         a.setLabel(req.label().trim());
         a.setAddress(req.address().trim());
-        a.setContactPerson(blankToNull(req.contactPerson()));
-        a.setPhone(blankToNull(req.phone()));
+        a.setContactPerson(Strings.blankToNull(req.contactPerson()));
+        a.setPhone(Strings.blankToNull(req.phone()));
     }
 
     private static Map<String, Object> snapshot(Customer c) {
@@ -236,18 +223,5 @@ public class CustomerService {
         m.put("phone", a.getPhone());
         m.put("active", a.isActive());
         return m;
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    private static String likePattern(String q) {
-        if (q == null || q.isBlank()) {
-            return "%";
-        }
-        String escaped = q.trim().toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 }

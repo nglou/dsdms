@@ -1,6 +1,7 @@
 package com.dsdms.order;
 
 import com.dsdms.common.PageResponse;
+import com.dsdms.common.Roles;
 import com.dsdms.order.dto.ApproveRequest;
 import com.dsdms.order.dto.ConfirmRequest;
 import com.dsdms.order.dto.HistoryEntry;
@@ -136,6 +137,6 @@ public class OrderController {
     }
 
     private static boolean isManagement(Authentication auth) {
-        return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_MANAGEMENT".equals(a.getAuthority()));
+        return Roles.has(auth, "MANAGEMENT");
     }
 }

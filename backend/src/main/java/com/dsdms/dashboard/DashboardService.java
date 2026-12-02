@@ -3,6 +3,7 @@ package com.dsdms.dashboard;
 import com.dsdms.audit.CurrentUserProvider;
 import com.dsdms.common.AppProperties;
 import com.dsdms.common.BusinessClock;
+import com.dsdms.common.Roles;
 import com.dsdms.dashboard.dto.DashboardResponse;
 import com.dsdms.dashboard.dto.DashboardResponse.Alerts;
 import com.dsdms.dashboard.dto.DashboardResponse.OrdersToday;
@@ -11,6 +12,7 @@ import com.dsdms.order.DeliveryStatus;
 import com.dsdms.order.OrderStatus;
 import com.dsdms.order.SalesOrderRepository;
 import com.dsdms.price.BasePrice;
+import com.dsdms.price.PriceReview;
 import com.dsdms.price.PriceReviewService;
 import com.dsdms.price.PriceService;
 import com.dsdms.price.dto.PriceResponse;
@@ -60,14 +62,15 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardResponse build(Authentication auth) {
-        boolean management = has(auth, "ROLE_MANAGEMENT");
-        boolean sales = has(auth, "ROLE_SALES");
-        boolean inventory = has(auth, "ROLE_INVENTORY");
+        boolean management = Roles.has(auth, "MANAGEMENT");
+        boolean sales = Roles.has(auth, "SALES");
+        boolean inventory = Roles.has(auth, "INVENTORY");
         LocalDate today = clock.today();
 
-        StockResponse fullStock = stock.current();
+        Optional<PriceReview> open = reviews.open();
+        StockResponse fullStock = stock.current(open);
         PriceTile price = priceTile(fullStock.avgCost(), management);
-        Optional<PriceReviewResponse> review = management ? reviews.current() : Optional.empty();
+        Optional<PriceReviewResponse> review = management ? open.map(reviews::toResponse) : Optional.empty();
         Long awaiting = management ? orders.countByOrderStatus(OrderStatus.AWAITING_APPROVAL) : null;
         OrdersToday ordersToday = sales || management ? ordersToday(today) : null;
         Integer myOpen = sales ? myOpen() : null;
@@ -117,7 +120,7 @@ public class DashboardService {
     }
 
     private int myOpen() {
-        Long me = currentUser.currentUserId().orElse(null);
+        Long me = currentUser.currentUserIdOrNull();
         if (me == null) {
             return 0;
         }
@@ -128,9 +131,5 @@ public class DashboardService {
     private long adjustmentsToday(LocalDate today) {
         return movements.countByTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(MovementType.ADJUSTMENT,
                 today.atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant());
-    }
-
-    private static boolean has(Authentication a, String role) {
-        return a != null && a.getAuthorities().stream().anyMatch(g -> role.equals(g.getAuthority()));
     }
 }

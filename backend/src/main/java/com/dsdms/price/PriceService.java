@@ -4,6 +4,9 @@ import com.dsdms.audit.AuditService;
 import com.dsdms.common.ApiException;
 import com.dsdms.common.AppProperties;
 import com.dsdms.common.BusinessClock;
+import com.dsdms.common.Lookups;
+import com.dsdms.common.Strings;
+import com.dsdms.common.Versions;
 import com.dsdms.price.dto.PriceChangeRequest;
 import com.dsdms.price.dto.PriceResponse;
 import com.dsdms.user.AppUser;
@@ -18,7 +21,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +55,7 @@ public class PriceService {
 
     @Transactional(readOnly = true)
     public Optional<BasePrice> current() {
-        return prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(now());
+        return prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(clock.nowMicros());
     }
 
     @Transactional(readOnly = true)
@@ -64,14 +66,14 @@ public class PriceService {
 
     @Transactional(readOnly = true)
     public Optional<PriceResponse> currentResponse() {
-        Instant now = now();
+        Instant now = clock.nowMicros();
         return prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(now)
                 .map(p -> responses(List.of(p), now).getFirst());
     }
 
     @Transactional(readOnly = true)
     public List<PriceResponse> scheduled() {
-        Instant now = now();
+        Instant now = clock.nowMicros();
         return responses(prices.findByEffectiveFromGreaterThanOrderByEffectiveFromAsc(now), now);
     }
 
@@ -79,10 +81,10 @@ public class PriceService {
     @Transactional(readOnly = true)
     public List<PriceResponse> list(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw validation("'from' must not be after 'to'.");
+            throw ApiException.validation("'from' must not be after 'to'.");
         }
         if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS) {
-            throw validation("The date range can be at most " + MAX_RANGE_DAYS + " days.");
+            throw ApiException.validation("The date range can be at most " + MAX_RANGE_DAYS + " days.");
         }
         Instant start = from.atStartOfDay(zone).toInstant();
         Instant end = to.plusDays(1).atStartOfDay(zone).toInstant();
@@ -94,12 +96,12 @@ public class PriceService {
                 rows.add(p);
             }
         }
-        return responses(rows, now());
+        return responses(rows, clock.nowMicros());
     }
 
     @Transactional
     public PriceResponse create(PriceChangeRequest req) {
-        Instant now = now();
+        Instant now = clock.nowMicros();
         Instant effectiveFrom = now;
         if (req.effectiveFrom() != null) {
             effectiveFrom = req.effectiveFrom().truncatedTo(ChronoUnit.MICROS);
@@ -110,7 +112,7 @@ public class PriceService {
         if (prices.existsByEffectiveFrom(effectiveFrom)) {
             throw timeTaken();
         }
-        BasePrice price = new BasePrice(effectiveFrom, req.basePrice().setScale(4), blankToNull(req.notes()));
+        BasePrice price = new BasePrice(effectiveFrom, req.basePrice().setScale(4), Strings.blankToNull(req.notes()));
         saveAndFlush(price);
         audit.record(ENTITY, price.getId(), "CREATE", null, snapshot(price));
         if (effectiveFrom.equals(now)) {
@@ -121,14 +123,9 @@ public class PriceService {
 
     @Transactional
     public PriceResponse update(long id, PriceChangeRequest req) {
-        Instant now = now();
+        Instant now = clock.nowMicros();
         BasePrice price = findScheduled(id, now);
-        if (req.version() == null) {
-            throw validation("version is required.");
-        }
-        if (price.getVersion() != req.version()) {
-            throw staleVersion();
-        }
+        Versions.check(req.version(), price.getVersion(), "price change");
         if (req.effectiveFrom() == null) {
             throw inPast();
         }
@@ -142,7 +139,7 @@ public class PriceService {
         Map<String, Object> before = snapshot(price);
         price.setEffectiveFrom(effectiveFrom);
         price.setBasePrice(req.basePrice().setScale(4));
-        price.setNotes(blankToNull(req.notes()));
+        price.setNotes(Strings.blankToNull(req.notes()));
         saveAndFlush(price);
         audit.record(ENTITY, price.getId(), "UPDATE", before, snapshot(price));
         return responses(List.of(price), now).getFirst();
@@ -150,10 +147,8 @@ public class PriceService {
 
     @Transactional
     public void delete(long id, int version) {
-        BasePrice price = findScheduled(id, now());
-        if (price.getVersion() != version) {
-            throw staleVersion();
-        }
+        BasePrice price = findScheduled(id, clock.nowMicros());
+        Versions.check(version, price.getVersion(), "price change");
         Map<String, Object> before = snapshot(price);
         prices.delete(price);
         prices.flush();
@@ -183,20 +178,12 @@ public class PriceService {
         }
     }
 
-    /** PostgreSQL keeps microseconds, so "now" is cut to that to make the response match the stored row. */
-    private Instant now() {
-        return clock.now().truncatedTo(ChronoUnit.MICROS);
-    }
-
     private List<PriceResponse> responses(List<BasePrice> rows, Instant now) {
         Long currentId = prices.findFirstByEffectiveFromLessThanEqualOrderByEffectiveFromDesc(now)
                 .map(BasePrice::getId).orElse(null);
         Set<Long> userIds = rows.stream().map(BasePrice::getCreatedBy).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, String> names = new HashMap<>();
-        for (AppUser u : users.findAllById(userIds)) {
-            names.put(u.getId(), u.getFullName());
-        }
+        Map<Long, String> names = Lookups.names(users.findAllById(userIds), AppUser::getId, AppUser::getFullName);
         return rows.stream().map(p -> new PriceResponse(p.getId(), p.getEffectiveFrom(), p.getBasePrice(),
                 p.getNotes(), p.getId().equals(currentId), p.getEffectiveFrom().isAfter(now), p.getCreatedAt(),
                 p.getCreatedBy() == null ? null : names.get(p.getCreatedBy()), p.getVersion())).toList();
@@ -210,14 +197,6 @@ public class PriceService {
         return m;
     }
 
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    private static ApiException validation(String detail) {
-        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail);
-    }
-
     private static ApiException inPast() {
         return new ApiException(HttpStatus.BAD_REQUEST, "PRICE_IN_PAST",
                 "A price change must take effect in the future. To correct a price, add a change effective now.");
@@ -226,10 +205,5 @@ public class PriceService {
     private static ApiException timeTaken() {
         return new ApiException(HttpStatus.CONFLICT, "PRICE_TIME_TAKEN",
                 "Another price change already takes effect at that date and time.");
-    }
-
-    private static ApiException staleVersion() {
-        return new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
-                "This price change was changed by someone else. Reload and try again.");
     }
 }

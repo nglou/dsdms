@@ -30,16 +30,16 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
 
     /**
      * {@code pattern} is a lower-case LIKE pattern using backslash as the escape character. The four status
-     * parameters express a stage filter (see {@code OrderService.list}); null means "no condition". The date
+     * parameters express a stage filter (see {@code Stage.filter}); null means "no condition". The date
      * bounds are never null (PostgreSQL cannot type a null date parameter), the service passes wide ones.
      */
     @Query(value = """
-            select o from SalesOrder o join Customer c on c.id = o.customerId
+            select new com.dsdms.order.OrderRow(o, c.name) from SalesOrder o join Customer c on c.id = o.customerId
             where (:customerId is null or o.customerId = :customerId)
               and (:statusIs is null or o.orderStatus = :statusIs)
               and (:statusIsNot is null or o.orderStatus <> :statusIsNot)
               and (:deliveryIs is null or o.deliveryStatus = :deliveryIs)
-              and (:deliveryIsNot is null or o.deliveryStatus is null or o.deliveryStatus <> :deliveryIsNot)
+              and (:deliveryIsNot is null or o.deliveryStatus <> :deliveryIsNot)
               and o.requestedDeliveryDate >= :from
               and o.requestedDeliveryDate <= :to
               and (lower(o.orderNo) like :pattern escape '\\' or lower(c.name) like :pattern escape '\\')
@@ -50,12 +50,12 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
               and (:statusIs is null or o.orderStatus = :statusIs)
               and (:statusIsNot is null or o.orderStatus <> :statusIsNot)
               and (:deliveryIs is null or o.deliveryStatus = :deliveryIs)
-              and (:deliveryIsNot is null or o.deliveryStatus is null or o.deliveryStatus <> :deliveryIsNot)
+              and (:deliveryIsNot is null or o.deliveryStatus <> :deliveryIsNot)
               and o.requestedDeliveryDate >= :from
               and o.requestedDeliveryDate <= :to
               and (lower(o.orderNo) like :pattern escape '\\' or lower(c.name) like :pattern escape '\\')
             """)
-    Page<SalesOrder> search(@Param("customerId") Long customerId, @Param("statusIs") OrderStatus statusIs,
+    Page<OrderRow> search(@Param("customerId") Long customerId, @Param("statusIs") OrderStatus statusIs,
             @Param("statusIsNot") OrderStatus statusIsNot, @Param("deliveryIs") DeliveryStatus deliveryIs,
             @Param("deliveryIsNot") DeliveryStatus deliveryIsNot, @Param("from") LocalDate from,
             @Param("to") LocalDate to, @Param("pattern") String pattern, Pageable pageable);

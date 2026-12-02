@@ -30,4 +30,26 @@ public enum Stage {
             case CONFIRMED -> o.getDeliveryStatus() == DeliveryStatus.DELIVERED ? DELIVERED : FOR_DELIVERY;
         };
     }
+
+    /**
+     * The order-list filter for this stage, the inverse of {@link #of}: {@code null} in a field means "no
+     * condition". A confirmed order always has a delivery status (constraint sales_order_delivery_iff_confirmed).
+     */
+    public record Filter(OrderStatus statusIs, OrderStatus statusIsNot, DeliveryStatus deliveryIs,
+            DeliveryStatus deliveryIsNot) {
+
+        public static final Filter NONE = new Filter(null, null, null, null);
+    }
+
+    public Filter filter() {
+        return switch (this) {
+            case NEW -> new Filter(OrderStatus.NEW, null, null, null);
+            case AWAITING_APPROVAL -> new Filter(OrderStatus.AWAITING_APPROVAL, null, null, null);
+            case CONFIRMED -> new Filter(OrderStatus.CONFIRMED, null, null, null);
+            case FOR_DELIVERY -> new Filter(OrderStatus.CONFIRMED, null, null, DeliveryStatus.DELIVERED);
+            case DELIVERED -> new Filter(null, OrderStatus.CANCELLED, DeliveryStatus.DELIVERED, null);
+            case COMPLETED -> new Filter(OrderStatus.COMPLETED, null, null, null);
+            case CANCELLED -> new Filter(OrderStatus.CANCELLED, null, null, null);
+        };
+    }
 }
