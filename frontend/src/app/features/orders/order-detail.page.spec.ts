@@ -383,6 +383,15 @@ describe('OrderDetailPage', () => {
     expect(text()).toContain('₱310,000.00');
   });
 
+  it('customerNameIsALinkOnlyForRolesThatCanOpenCustomers', async () => {
+    await setup(['SALES'], order());
+    expect(el().querySelector('h1 a')?.getAttribute('href')).toBe('/customers/1');
+    TestBed.resetTestingModule();
+    await setup(['INVENTORY'], order());
+    expect(el().querySelector('h1 a')).toBeNull();
+    expect(el().querySelector('h1')?.textContent).toContain('Acme Construction');
+  });
+
   it('undoSendsReason', async () => {
     await setup(['MANAGEMENT'], confirmed({ deliveryStatus: 'DELIVERED' }));
     open.mockReturnValue({ afterClosed: () => of('Wrong order') });

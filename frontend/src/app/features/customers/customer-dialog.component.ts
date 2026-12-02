@@ -76,7 +76,7 @@ export class CustomerDialogComponent {
         this.formError.set('Postpaid terms need a number of days, 1 to 365.');
         break;
       case 'STALE_VERSION':
-        this.formError.set('Someone else changed this customer. Reload and try again.');
+        this.formError.set('Someone else changed this customer. Close this window and open the customer again.');
         break;
       default:
         this.formError.set(problem?.detail || 'Could not save the customer. Please try again.');

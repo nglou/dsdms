@@ -76,6 +76,8 @@ export class OrderDetailPage {
   protected readonly management = this.auth.me()?.roles.includes('MANAGEMENT') ?? false;
   private readonly isSales = this.auth.hasRole('SALES');
   private readonly isDelivery = this.auth.hasRole('DELIVERY');
+  /** The customer screens are closed to Inventory (route guard), so the name is a link only for the other roles. */
+  protected readonly canOpenCustomer = this.auth.hasRole('SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT');
   protected readonly canInvoice = this.auth.hasRole('SALES', 'PAYMENTS');
 
   protected readonly order = signal<OrderResponse | null>(null);

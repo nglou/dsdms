@@ -2,7 +2,7 @@
 
 @if (order(); as o) {
   <div class="toolbar">
-    <h1>{{ o.orderNo }} · <a [routerLink]="['/customers', o.customerId]">{{ o.customerName }}</a></h1>
+    <h1>{{ o.orderNo }} · @if (canOpenCustomer) {<a [routerLink]="['/customers', o.customerId]">{{ o.customerName }}</a>} @else {{{ o.customerName }}}</h1>
     <span class="statuses">
       {{ humanize(o.orderStatus) }} · {{ humanize(o.deliveryStatus) }} ·
       {{ humanize(o.paymentStatus) }}
