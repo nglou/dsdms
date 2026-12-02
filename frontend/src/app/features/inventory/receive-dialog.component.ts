@@ -28,12 +28,6 @@ import { ReceiptMode, ReceiptRequest, StockApi } from './stock.api';
   ],
   templateUrl: './receive-dialog.component.html',
   styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
     .mode {
       display: flex;
       flex-wrap: wrap;
@@ -43,10 +37,6 @@ import { ReceiptMode, ReceiptRequest, StockApi } from './stock.api';
     .landed {
       margin: 0 0 8px;
       font-weight: 500;
-    }
-    .error {
-      margin: 0 0 8px;
-      color: var(--mat-sys-error);
     }
   `,
 })

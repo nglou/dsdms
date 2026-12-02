@@ -29,15 +29,8 @@ export interface AddressDialogData {
   ],
   templateUrl: './address-dialog.component.html',
   styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
-    .error {
+    .dialog-form .error {
       margin: 8px 0 0;
-      color: var(--mat-sys-error);
     }
   `,
 })

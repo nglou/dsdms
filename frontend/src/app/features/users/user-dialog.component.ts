@@ -43,15 +43,8 @@ function atLeastOneRole(group: AbstractControl): ValidationErrors | null {
   ],
   templateUrl: './user-dialog.component.html',
   styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
-    .error {
+    .dialog-form .error {
       margin: 0;
-      color: var(--mat-sys-error);
     }
     .roles {
       display: flex;

@@ -31,15 +31,8 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   ],
   templateUrl: './reset-password-dialog.component.html',
   styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
-    .error {
+    .dialog-form .error {
       margin: 0;
-      color: var(--mat-sys-error);
     }
   `,
 })

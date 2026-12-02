@@ -26,18 +26,6 @@ export interface AdjustmentDialogData {
     MatInputModule,
   ],
   templateUrl: './adjustment-dialog.component.html',
-  styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
-    .error {
-      margin: 0 0 8px;
-      color: var(--mat-sys-error);
-    }
-  `,
 })
 export class AdjustmentDialogComponent {
   private readonly api = inject(CustomersApi);
