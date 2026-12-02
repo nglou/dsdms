@@ -29,4 +29,4 @@ Then compare the screens with your Excel sheet for a week: stock on hand, the av
 - Money is in pesos (₱). Prices are per litre with 4 decimals, totals have 2. Quantities are whole litres.
 - Dates and times are Philippine time (Manila).
 - A hint line under a screen's title explains behaviour that is not obvious. If a hint and this guide ever differ, follow the screen and tell the project owner.
-- After an upgrade everyone is asked to sign in again. If a page looks stuck, reload it (F5).
+- After an upgrade you normally stay signed in. If a page looks stuck or shows an error, reload it (F5); if that does not help, sign out and sign in again.
