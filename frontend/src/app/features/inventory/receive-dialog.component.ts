@@ -55,7 +55,7 @@ export class ReceiveDialogComponent {
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
 
-  private readonly state = toSignal(this.form.valueChanges.pipe(startWith(null)));
+  private readonly state = toSignal(this.form.events.pipe(startWith(null)));
   protected readonly pickedUp = computed(() => {
     this.state();
     return this.form.controls.mode.value === 'PICKED_UP';
@@ -100,7 +100,7 @@ export class ReceiveDialogComponent {
     this.state();
     const c = this.form.controls.pickupCost;
     const e = this.pickupError();
-    if (!this.pickedUp() || !c.dirty || e === null) {
+    if (!this.pickedUp() || !(c.dirty || c.touched) || e === null) {
       return null;
     }
     return e['decimals'] ? DECIMALS_MESSAGE : 'Enter the pickup cost per litre, or 0.';
@@ -117,8 +117,11 @@ export class ReceiveDialogComponent {
   ): string | null {
     this.state();
     const c = this.form.controls[name];
-    if (!c.dirty || c.valid) {
+    if (!(c.dirty || c.touched) || c.valid) {
       return null;
+    }
+    if (c.hasError('required') && kind === 'litres') {
+      return 'Enter the litres.';
     }
     if (c.hasError('decimals')) {
       return DECIMALS_MESSAGE;

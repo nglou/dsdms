@@ -134,7 +134,11 @@ export class PricesPage {
             },
             error: (e: HttpErrorResponse) => {
               // These codes are inline-only in the interceptor, so tell the user here.
-              this.snackBar.open(errorDetail(e, 'Could not delete the change. Please try again.'), 'Dismiss', { duration: 6000 });
+              this.snackBar.open(
+                errorDetail(e, 'Could not delete the change. Please try again.'),
+                'Dismiss',
+                { duration: 6000 },
+              );
               this.reload$.next();
             },
           });

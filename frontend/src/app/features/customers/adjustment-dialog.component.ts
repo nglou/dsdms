@@ -70,7 +70,13 @@ export class AdjustmentDialogComponent {
         next: (saved) => this.ref.close(saved),
         error: (e: HttpErrorResponse) => {
           this.busy.set(false);
-          this.formError.set(errorDetail(e, 'Could not save the adjustment. Please try again.', 'Someone else changed this customer. Reload and try again.'));
+          this.formError.set(
+            errorDetail(
+              e,
+              'Could not save the adjustment. Please try again.',
+              'Someone else changed this customer. Reload and try again.',
+            ),
+          );
         },
       });
   }

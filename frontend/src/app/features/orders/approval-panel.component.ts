@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -48,10 +48,7 @@ export class ApprovalPanelComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
 
-  protected readonly unitPrice = new FormControl('', {
-    nonNullable: true,
-    validators: [decimalValidator({ nonZero: true })],
-  });
+  protected readonly unitPrice = new FormControl('', { nonNullable: true });
   protected readonly reason = new FormControl('', { nonNullable: true });
   private readonly priceText = toSignal(this.unitPrice.valueChanges.pipe(startWith('')), {
     initialValue: '',
@@ -60,10 +57,13 @@ export class ApprovalPanelComponent implements OnInit {
     initialValue: '',
   });
 
+  /** Only a pure check: an optional field must not show the red error state when empty. */
+  private readonly priceCheck = decimalValidator({ nonZero: true });
+
   /** Management's own price when it is typed and valid. */
   protected readonly ownPrice = computed(() => {
     const text = this.priceText().trim();
-    return this.unitPrice.valid ? Number(text) : null;
+    return this.priceCheck({ value: text } as AbstractControl) === null ? Number(text) : null;
   });
   protected readonly wantsOwnPrice = computed(() => this.priceText().trim() !== '');
   protected readonly ownPriceInvalid = computed(

@@ -110,6 +110,16 @@ describe('ReceiveDialogComponent', () => {
     expect(save().disabled).toBe(true);
   });
 
+  it('asksForTheLitresWhenLeftEmpty', async () => {
+    await setup();
+    const input = el().querySelector<HTMLInputElement>('input[name=litres]')!;
+    input.dispatchEvent(new Event('focus'));
+    input.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Enter the litres.');
+    expect(save().disabled).toBe(true);
+  });
+
   it('showsInvalidReceiptInline', async () => {
     await setup();
     await type('litres', '10');

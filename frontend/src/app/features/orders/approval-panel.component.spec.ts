@@ -142,6 +142,25 @@ describe('ApprovalPanelComponent', () => {
     req.flush(order({ orderStatus: 'CONFIRMED' }));
   });
 
+  it('leavingTheOptionalPriceEmptyShowsNoErrorState', async () => {
+    await create();
+    const input = el().querySelector<HTMLInputElement>('[name=unitPrice]')!;
+    input.dispatchEvent(new Event('focus'));
+    input.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(input.classList.contains('ng-invalid')).toBe(false);
+    expect(el().querySelector('.mat-form-field-invalid')).toBeNull();
+    expect(el().querySelector('.error')).toBeNull();
+  });
+
+  it('fiveDecimalsShowTheErrorAndDisableApprove', async () => {
+    await create();
+    await type('unitPrice', '63.25001');
+    await type('reason', 'Loyal customer');
+    expect(text()).toContain('Enter a price above 0 with at most 4 decimals');
+    expect(button('Approve')!.disabled).toBe(true);
+  });
+
   it('ownPriceChangesTheMargin', async () => {
     await create();
     await type('unitPrice', '63.25');

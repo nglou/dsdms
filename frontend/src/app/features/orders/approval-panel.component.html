@@ -24,7 +24,7 @@
   </dl>
 
   <div class="own">
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Set unit price (optional)</mat-label>
       <input
         matInput
@@ -35,7 +35,7 @@
       />
       <mat-hint>Leave empty to use the quoted price.</mat-hint>
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Reason for this price</mat-label>
       <input matInput name="reason" maxlength="500" autocomplete="off" [formControl]="reason" />
       @if (wantsOwnPrice()) {
