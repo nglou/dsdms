@@ -5,7 +5,7 @@ test('manager creates a user', async ({ page }) => {
   const manager = requireManager();
   const username = uniqueUsername();
   await login(page, manager.user, manager.password);
-  await expect(page.getByRole('heading', { name: /^Welcome/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await createUserViaUi(page, {
     username,

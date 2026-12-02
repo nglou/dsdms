@@ -41,7 +41,7 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint | |
-| code | text unique | e.g. `C-00042`, generated |
+| code | text unique | e.g. `C-00042`, generated from the database sequence `customer_code_seq` (D38); gaps are possible after a rolled-back create |
 | name | text | company or person |
 | contact_person, phone, email | text | |
 | office_address | text | free text (multi-line) |
@@ -60,7 +60,7 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 
 **base_price** (D34, replaces the per-date `daily_price`): `id`, `effective_from timestamptz unique`, `base_price numeric(12,4)`, `notes`. The price in force at time *t* is the row with the latest `effective_from ≤ t`. Rows in the past are never changed; future rows may be edited or deleted. Changes go to the audit log.
 
-**price_review** (D32; at most one open): `id`, `opened_at`, `opened_by_movement_id` (the first RECEIPT), `base_price_at_open`, `avg_cost_before`, `old_price_litres_start`, `old_price_litres_remaining`, `closed_at`, `closed_by`, `close_action` (`PRICE_SET` / `KEPT`).
+**price_review** (D32; at most one open): `id`, `opened_at`, `opened_by_movement_id` (the first RECEIPT), `base_price_at_open`, `avg_cost_before`, `old_price_litres_start`, `old_price_litres_remaining`, `closed_at`, `closed_by`, `close_action` (`PRICE_SET` / `KEPT`). A partial unique index `price_review_one_open` (on `(true) WHERE closed_at IS NULL`) lets the database itself refuse a second open review.
 
 **app_setting** (D33): key/value, audited; `oversell_tolerance_litres` (default 0).
 
@@ -97,12 +97,14 @@ Users are deactivated, never deleted (they are referenced by audit columns).
 | amount_paid | numeric(14,2) | Σ active allocations, maintained with payment_status |
 | payment_due_date | date null | see 01-workflow §5 |
 | confirmed_at / confirmed_by | | |
-| scheduled_date | date null | |
-| truck_id, driver_id | bigint null | |
+| scheduled_date | date null | **M2** (not in V6) |
+| truck_id, driver_id | bigint null | **M2** (not in V6) |
 | delivered_at / delivered_by | | |
 | cancelled_at / cancelled_by / cancel_reason | | |
-| completed_at | | |
+| completed_at | | **M3** (not in V6); `order_status = COMPLETED` is allowed by the check but nothing sets it yet |
 | notes | text | |
+
+V6 (M1) creates `sales_order` without the M2 and M3 columns above (`scheduled_date`, `truck_id`, `driver_id`, `completed_at`); those milestones add them with their own migrations (D42).
 
 Balance = `total_amount − amount_paid` (computed, not stored).
 
@@ -164,7 +166,7 @@ Constraints worth enforcing in the database:
 
 Cost columns (D31): every movement records `avg_cost_after numeric(12,4) null`; a RECEIPT also `receipt_mode` (`DELIVERED`/`PICKED_UP`), `purchase_price`, `pickup_cost`, `landed_cost` (numeric(12,4)).
 
-**stock_level** (single row, cache + lock): `on_hand int`, `committed int`, `avg_cost numeric(12,4) null` (D31), `version`. Every stock change runs in a transaction that `SELECT … FOR UPDATE`s this row, validates, inserts the movement, and updates the row. This prevents two people committing the same litres. A management check ("recompute from log") verifies `stock_level` equals the sums of `stock_movement`.
+**stock_level** (single row, cache + lock; the primary key is `id smallint CHECK (id = 1)`, so a second row cannot exist until M4 adds depots): `on_hand int`, `committed int`, `avg_cost numeric(12,4) null` (D31), `version`. Every stock change runs in a transaction that `SELECT … FOR UPDATE`s this row, validates, inserts the movement, and updates the row. This prevents two people committing the same litres. A management check ("recompute from log") verifies `stock_level` equals the sums of `stock_movement`.
 
 Rules: `committed ≥ 0`; committed may exceed on hand only through the oversell tolerance or a Management approval, checked by the order service (D33); RECEIPT and ADJUSTMENT may not take on hand below 0. DELIVERY is always accepted, even if on hand goes below 0, because the fuel has physically left; negative on hand is flagged on the dashboard as "recount needed"; `committed − on hand` > 0 is shown as oversold litres to procure (D33). No database CHECK on `on_hand ≥ 0` for that reason.
 

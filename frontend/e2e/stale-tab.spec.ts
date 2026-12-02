@@ -11,7 +11,7 @@ test('stale tab reloads', async ({ page, baseURL }) => {
   });
 
   await login(page, manager.user, manager.password);
-  await expect(page.getByRole('heading', { name: /^Welcome/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   // Lazy chunks are named chunk-<hash>.js by both `ng build` and `ng serve`. Fail them (as
   // after an upgrade removed the old hashes) until the page starts the reload; the reloaded

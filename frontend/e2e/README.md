@@ -1,7 +1,14 @@
 # End-to-end tests (Playwright)
 
-Browser flows against a running stack: manager creates a user, first-login password change and sign-out,
-and the stale-tab reload after an upgrade (which also checks nothing is fetched from another host).
+Browser flows against a running stack (five specs):
+
+- `users.spec.ts`: manager creates a user.
+- `auth.spec.ts`: first-login password change and sign-out.
+- `stale-tab.spec.ts`: the stale-tab reload after an upgrade (also checks nothing is fetched from another host).
+- `orders.spec.ts`: "a day's order end to end": receive fuel, price review, change price, new customer and order,
+  Save and Confirm, Mark delivered, stock and dashboard figures. It reads the stock before and asserts on differences.
+- `approval.spec.ts`: "oversell goes to Management": a Sales user orders available + 1,000 L, submits, Management
+  approves with its own unit price.
 
 ## 1. Start a stack
 
@@ -42,7 +49,10 @@ E2E_BASE_URL=http://localhost:4200 E2E_MANAGER_USER=admin E2E_MANAGER_PASSWORD='
 ```
 
 `E2E_BASE_URL` defaults to `https://localhost`. Each run creates users named `e2e-<timestamp>`, so it works on
-any database; the users are left behind (deactivate them in the Users page if they bother you).
+any database; the users are left behind (deactivate them in the Users page if they bother you). `orders.spec.ts`
+adds fuel, a price change and a delivered order; `approval.spec.ts` sets the oversell tolerance to 0, sets a base
+price only if none exists, and leaves a confirmed, undelivered oversold order behind. Run them on a test
+database, not on live data.
 Failures keep a trace under `test-results/` (`npx playwright show-trace <trace.zip>`).
 
 The stale-tab spec fails `chunk-*.js` requests; both `ng build` and `ng serve` name lazy chunks that way.
