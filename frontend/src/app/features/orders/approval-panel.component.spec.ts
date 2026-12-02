@@ -4,47 +4,24 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
-import { QuoteResponse } from '../customers/customers.api';
 import { StockResponse } from '../inventory/stock.api';
 import { PriceReviewResponse } from '../prices/prices.api';
 import { ApprovalPanelComponent } from './approval-panel.component';
 import { OrderResponse } from './orders.api';
+import { quote, review as fixtureReview, stock as fixtureStock } from '../../../testing/fixtures';
 
-const stock = (over: Partial<StockResponse> = {}): StockResponse => ({
-  onHand: 10000,
-  committed: 8000,
-  available: 2000,
-  oversold: 0,
-  recountNeeded: false,
-  avgCost: 58,
-  stockValue: 580000,
-  confirmableLitres: 2000,
-  priceReviewOpen: false,
-  ...over,
-});
+const stock = (over: Partial<StockResponse> = {}): StockResponse =>
+  fixtureStock({
+    onHand: 10000,
+    committed: 8000,
+    available: 2000,
+    avgCost: 58,
+    stockValue: 580000,
+    confirmableLitres: 2000,
+    ...over,
+  });
 
-const quote = (over: Partial<QuoteResponse> = {}): QuoteResponse => ({
-  basePriceId: 3,
-  priceEffectiveFrom: '2026-11-26T00:00:00Z',
-  basePrice: 62.5,
-  priceAdjustment: -0.5,
-  unitPrice: 62,
-  ...over,
-});
-
-const review: PriceReviewResponse = {
-  id: 1,
-  openedAt: '2026-11-29T01:14:00Z',
-  receiptReference: 'DR-1001',
-  avgCostBefore: 57,
-  avgCostNow: 58,
-  basePriceAtOpen: 62.5,
-  basePriceNow: 62.5,
-  marginNow: 4.5,
-  oldPriceLitresStart: 30000,
-  oldPriceLitresRemaining: 1500,
-  uncostedLitres: 0,
-};
+const review = fixtureReview({ avgCostNow: 58, marginNow: 4.5, oldPriceLitresRemaining: 1500 });
 
 const order = (over: Partial<OrderResponse> = {}): OrderResponse =>
   ({

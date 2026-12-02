@@ -1,10 +1,10 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { ResetPasswordDialogComponent } from './reset-password-dialog.component';
 import { UsersApi, UserResponse } from './users.api';
+import { problem } from '../../../testing/fixtures';
 
 const target = { id: 5, username: 'ann', fullName: 'Ann Reyes' } as UserResponse;
 
@@ -61,15 +61,7 @@ describe('ResetPasswordDialogComponent', () => {
   });
 
   it('shows WEAK_PASSWORD inline', async () => {
-    resetPassword.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 400,
-            error: { status: 400, code: 'WEAK_PASSWORD', detail: 'That password is too common.' },
-          }),
-      ),
-    );
+    resetPassword.mockReturnValue(problem(400, 'WEAK_PASSWORD', 'That password is too common.'));
     await fill('Password1234', 'Password1234');
     submit().click();
     await fixture.whenStable();

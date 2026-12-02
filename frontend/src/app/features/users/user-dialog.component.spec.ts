@@ -1,10 +1,10 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { UserDialogComponent } from './user-dialog.component';
 import { UsersApi, UserResponse } from './users.api';
+import { problem } from '../../../testing/fixtures';
 
 const existing: UserResponse = {
   id: 5,
@@ -16,9 +16,6 @@ const existing: UserResponse = {
   lastLoginAt: null,
   version: 3,
 };
-
-const problem = (status: number, code: string, detail = 'x') =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code, detail } }));
 
 describe('UserDialogComponent', () => {
   const create = vi.fn();

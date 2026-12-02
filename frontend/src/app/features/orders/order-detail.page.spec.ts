@@ -9,34 +9,11 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { Role } from '../../core/models';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
-import { QuoteResponse } from '../customers/customers.api';
-import { StockResponse } from '../inventory/stock.api';
 import { ConfirmOrderDialogComponent, STALE } from './confirm-order-dialog.component';
 import { OrderDetailPage } from './order-detail.page';
 import { HistoryEntry, OrderResponse } from './orders.api';
 import { ReasonDialogComponent } from './reason-dialog.component';
-
-const stock = (over: Partial<StockResponse> = {}): StockResponse => ({
-  onHand: 48000,
-  committed: 12500,
-  available: 35500,
-  oversold: 0,
-  recountNeeded: false,
-  avgCost: null,
-  stockValue: null,
-  confirmableLitres: 35500,
-  priceReviewOpen: false,
-  ...over,
-});
-
-const quote = (over: Partial<QuoteResponse> = {}): QuoteResponse => ({
-  basePriceId: 3,
-  priceEffectiveFrom: '2026-11-26T00:00:00Z',
-  basePrice: 62.5,
-  priceAdjustment: -0.5,
-  unitPrice: 62,
-  ...over,
-});
+import { quote, stock } from '../../../testing/fixtures';
 
 const order = (over: Partial<OrderResponse> = {}): OrderResponse =>
   ({

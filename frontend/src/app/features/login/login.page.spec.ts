@@ -1,11 +1,11 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { LoginPage } from './login.page';
 import { AuthService } from '../../core/auth.service';
 import { Me } from '../../core/models';
+import { problem } from '../../../testing/fixtures';
 
 const me: Me = {
   id: 1,
@@ -64,15 +64,7 @@ describe('LoginPage', () => {
 
   it('shows the server detail on 401', async () => {
     await setup();
-    login.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 401,
-            error: { status: 401, code: 'BAD_CREDENTIALS', detail: 'Invalid username or password.' },
-          }),
-      ),
-    );
+    login.mockReturnValue(problem(401, 'BAD_CREDENTIALS', 'Invalid username or password.'));
     await submit();
     expect(el().querySelector('[role=alert]')?.textContent).toContain(
       'Invalid username or password.',

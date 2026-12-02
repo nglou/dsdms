@@ -6,34 +6,10 @@ import { AuthService } from '../../core/auth.service';
 import { StockResponse } from '../inventory/stock.api';
 import { CostPanelComponent } from './cost-panel.component';
 import { PriceReviewResponse } from './prices.api';
+import { review, stock as fixtureStock } from '../../../testing/fixtures';
 
-const stock = (over: Partial<StockResponse> = {}): StockResponse => ({
-  onHand: 35500,
-  committed: 0,
-  available: 35500,
-  oversold: 0,
-  recountNeeded: false,
-  avgCost: 58.0714,
-  stockValue: 2061535,
-  confirmableLitres: 35500,
-  priceReviewOpen: false,
-  ...over,
-});
-
-const review = (over: Partial<PriceReviewResponse> = {}): PriceReviewResponse => ({
-  id: 1,
-  openedAt: '2026-11-29T01:14:00Z',
-  receiptReference: 'DR-1001',
-  avgCostBefore: 57,
-  avgCostNow: 58.0714,
-  basePriceAtOpen: 62.5,
-  basePriceNow: 62.5,
-  marginNow: 4.4286,
-  oldPriceLitresStart: 30000,
-  oldPriceLitresRemaining: 12000,
-  uncostedLitres: 0,
-  ...over,
-});
+const stock = (over: Partial<StockResponse> = {}): StockResponse =>
+  fixtureStock({ onHand: 35500, committed: 0, avgCost: 58.0714, stockValue: 2061535, ...over });
 
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const EMPTY_PAGE = { content: [], totalElements: 0, number: 0, size: 50 };

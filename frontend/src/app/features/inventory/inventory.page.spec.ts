@@ -11,19 +11,7 @@ import { InventoryPage } from './inventory.page';
 import { MovementResponse, StockResponse } from './stock.api';
 import { ReceiveDialogComponent } from './receive-dialog.component';
 import { CostResetDialogComponent } from './cost-reset-dialog.component';
-
-const stock = (over: Partial<StockResponse> = {}): StockResponse => ({
-  onHand: 48000,
-  committed: 12500,
-  available: 35500,
-  oversold: 0,
-  recountNeeded: false,
-  avgCost: null,
-  stockValue: null,
-  confirmableLitres: 35500,
-  priceReviewOpen: false,
-  ...over,
-});
+import { stock } from '../../../testing/fixtures';
 
 const movement = (over: Partial<MovementResponse> = {}): MovementResponse => ({
   id: 1,

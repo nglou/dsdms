@@ -10,22 +10,9 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { Role } from '../../core/models';
 import { CustomerResponse, QuoteResponse } from '../customers/customers.api';
-import { StockResponse } from '../inventory/stock.api';
 import { OrderFormPage } from './order-form.page';
 import { OrderResponse } from './orders.api';
-
-const stock = (over: Partial<StockResponse> = {}): StockResponse => ({
-  onHand: 48000,
-  committed: 12500,
-  available: 35500,
-  oversold: 0,
-  recountNeeded: false,
-  avgCost: null,
-  stockValue: null,
-  confirmableLitres: 35500,
-  priceReviewOpen: false,
-  ...over,
-});
+import { quote, stock } from '../../../testing/fixtures';
 
 const customer = (over: Partial<CustomerResponse> = {}): CustomerResponse => ({
   id: 1,
@@ -53,15 +40,6 @@ const customer = (over: Partial<CustomerResponse> = {}): CustomerResponse => ({
     },
   ],
   version: 0,
-  ...over,
-});
-
-const quote = (over: Partial<QuoteResponse> = {}): QuoteResponse => ({
-  basePriceId: 3,
-  priceEffectiveFrom: '2026-11-26T00:00:00Z',
-  basePrice: 62.5,
-  priceAdjustment: -0.5,
-  unitPrice: 62,
   ...over,
 });
 

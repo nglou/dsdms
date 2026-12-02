@@ -1,5 +1,4 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
@@ -7,6 +6,7 @@ import { vi } from 'vitest';
 import { ChangePasswordPage } from './change-password.page';
 import { AuthService } from '../../core/auth.service';
 import { Me } from '../../core/models';
+import { problem } from '../../../testing/fixtures';
 
 describe('ChangePasswordPage', () => {
   const changePassword = vi.fn();
@@ -83,11 +83,7 @@ describe('ChangePasswordPage', () => {
     ['WEAK_PASSWORD', 'That password is too common.'],
     ['BAD_CURRENT_PASSWORD', 'Current password is incorrect.'],
   ])('shows the server %s message inline', async (code, detail) => {
-    changePassword.mockReturnValue(
-      throwError(
-        () => new HttpErrorResponse({ status: 400, error: { status: 400, code, detail } }),
-      ),
-    );
+    changePassword.mockReturnValue(problem(400, code, detail));
     await fill('old-password', 'Diesel-Truck-42', 'Diesel-Truck-42');
     button().click();
     await fixture.whenStable();
