@@ -6,7 +6,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Problem } from '../../core/models';
+import { errorDetail } from '../../core/problem';
+import { blankToNull } from '../../shared/format';
 import { AddressResponse, CustomersApi } from './customers.api';
 
 export interface AddressDialogData {
@@ -14,8 +15,6 @@ export interface AddressDialogData {
   /** Present when editing; absent when adding. */
   address?: AddressResponse;
 }
-
-const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim());
 
 /** Closes with the saved `AddressResponse`. */
 @Component({
@@ -76,8 +75,8 @@ export class AddressDialogComponent {
     const base = {
       label: v.label.trim(),
       address: v.address.trim(),
-      contactPerson: orNull(v.contactPerson),
-      phone: orNull(v.phone),
+      contactPerson: blankToNull(v.contactPerson),
+      phone: blankToNull(v.phone),
     };
     this.formError.set(null);
     this.busy.set(true);
@@ -93,12 +92,7 @@ export class AddressDialogComponent {
       next: (saved) => this.ref.close(saved),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const problem = e.error as Partial<Problem> | null;
-        this.formError.set(
-          problem?.code === 'STALE_VERSION'
-            ? 'Someone else changed this address. Reload and try again.'
-            : problem?.detail || 'Could not save the address. Please try again.',
-        );
+        this.formError.set(errorDetail(e, 'Could not save the address. Please try again.', 'Someone else changed this address. Reload and try again.'));
       },
     });
   }

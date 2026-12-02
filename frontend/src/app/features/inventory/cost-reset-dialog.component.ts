@@ -1,25 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { startWith } from 'rxjs';
-import { Problem } from '../../core/models';
-import { decimalValidator } from '../../shared/decimal.validator';
+import { errorDetail } from '../../core/problem';
+import { DECIMALS_MESSAGE, decimalValidator, notBlank } from '../../shared/decimal.validator';
 import { HintComponent } from '../../shared/hint.component';
 import { StockApi } from './stock.api';
-
-function reasonValidator(c: AbstractControl): ValidationErrors | null {
-  return String(c.value ?? '').trim() === '' ? { required: true } : null;
-}
 
 /** Management only. Closes with a success message. */
 @Component({
@@ -52,7 +43,7 @@ export class CostResetDialogComponent {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     avgCost: ['', decimalValidator({ nonZero: true })],
-    reason: ['', reasonValidator],
+    reason: ['', notBlank],
   });
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -69,7 +60,7 @@ export class CostResetDialogComponent {
       return null;
     }
     return c.hasError('decimals')
-      ? 'At most 4 decimal places.'
+      ? DECIMALS_MESSAGE
       : 'Enter a cost greater than zero, e.g. 58.0714.';
   });
 
@@ -84,10 +75,7 @@ export class CostResetDialogComponent {
       next: () => this.ref.close('Average cost set.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.formError.set(
-          (e.error as Partial<Problem> | null)?.detail ||
-            'Could not set the average cost. Please try again.',
-        );
+        this.formError.set(errorDetail(e, 'Could not set the average cost. Please try again.'));
       },
     });
   }

@@ -11,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Problem } from '../../core/models';
+import { problemOf } from '../../core/problem';
 import { UserResponse, UsersApi } from './users.api';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -68,7 +68,7 @@ export class ResetPasswordDialogComponent {
       next: () => this.ref.close('Password reset. The user must change it at next login.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const problem = e.error as Partial<Problem> | null;
+        const problem = problemOf(e);
         const detail = problem?.detail || 'Could not reset the password. Please try again.';
         if (problem?.code === 'WEAK_PASSWORD') {
           this.form.controls.newPassword.setErrors({ server: detail });

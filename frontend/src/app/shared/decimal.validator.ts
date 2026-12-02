@@ -1,5 +1,20 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
+/** Shown for the `decimals` error of a `decimalValidator` control. */
+export const DECIMALS_MESSAGE = 'At most 4 decimal places.';
+
+/** Rejects empty or whitespace-only text (`required`). */
+export const notBlank: ValidatorFn = (c) => (String(c.value ?? '').trim() === '' ? { required: true } : null);
+
+/** Whole days 1-365 (errors: `required`, `days`). */
+export const daysValidator: ValidatorFn = (c) => {
+  const text = String(c.value ?? '').trim();
+  if (text === '') {
+    return { required: true };
+  }
+  return /^\d{1,3}$/.test(text) && Number(text) >= 1 && Number(text) <= 365 ? null : { days: true };
+};
+
 export interface DecimalOptions {
   /** Allow a leading `+` or `-`. */
   signed?: boolean;

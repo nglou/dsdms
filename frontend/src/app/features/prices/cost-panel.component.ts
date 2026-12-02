@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, forkJoin, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Problem } from '../../core/models';
+import { problemOf } from '../../core/problem';
 import { formatLitres, formatManila, formatPrice } from '../../shared/format';
 import { HintComponent } from '../../shared/hint.component';
 import { ManilaDatePipe } from '../../shared/manila-date.pipe';
@@ -118,7 +118,7 @@ export class CostPanelComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.keeping.set(false);
-        const code = (e.error as Partial<Problem> | null)?.code;
+        const code = problemOf(e)?.code;
         if (code === 'NO_PRICE_REVIEW') {
           this.keepError.set('This price review is no longer open.');
         } else if (code === 'NO_BASE_PRICE') {
@@ -148,7 +148,7 @@ export class CostPanelComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.saving.set(false);
-        const problem = e.error as Partial<Problem> | null;
+        const problem = problemOf(e);
         if (problem?.code === 'STALE_VERSION') {
           this.toleranceError.set('Someone else changed this setting. The current value is shown; try again.');
           this.loadTolerance();

@@ -13,7 +13,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { AuthService } from '../../core/auth.service';
-import { Problem } from '../../core/models';
+import { problemOf } from '../../core/problem';
 import { finalize } from 'rxjs';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -64,7 +64,7 @@ export class ChangePasswordPage {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const problem = e.error as Partial<Problem> | null;
+        const problem = problemOf(e);
         const detail = problem?.detail || 'Could not change the password. Please try again.';
         if (problem?.code === 'WEAK_PASSWORD') {
           this.showOn(this.form.controls.newPassword, detail);

@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, merge, startWith, switchMap, forkJoin } from 'rxjs';
-import { Problem } from '../../core/models';
+import { errorDetail } from '../../core/problem';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
 import { addDays, daysBetween, formatPrice, manilaToday } from '../../shared/format';
@@ -134,10 +134,7 @@ export class PricesPage {
             },
             error: (e: HttpErrorResponse) => {
               // These codes are inline-only in the interceptor, so tell the user here.
-              const detail = (e.error as Partial<Problem> | null)?.detail;
-              this.snackBar.open(detail || 'Could not delete the change. Please try again.', 'Dismiss', {
-                duration: 6000,
-              });
+              this.snackBar.open(errorDetail(e, 'Could not delete the change. Please try again.'), 'Dismiss', { duration: 6000 });
               this.reload$.next();
             },
           });

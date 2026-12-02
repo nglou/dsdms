@@ -80,7 +80,7 @@
               @for (o of list; track o.id) {
                 <tr>
                   <td><a [routerLink]="['/orders', o.id]">{{ o.orderNo }}</a></td>
-                  <td class="num">{{ o.quantityLitres.toLocaleString('en-PH') }}</td>
+                  <td class="num">{{ int(o.quantityLitres) }}</td>
                   <td>{{ stageLabels[o.stage] }}</td>
                   <td class="num">{{ o.balance === null ? '—' : peso(o.balance) }}</td>
                 </tr>

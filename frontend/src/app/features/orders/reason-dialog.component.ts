@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { notBlank } from '../../shared/decimal.validator';
 
 export interface ReasonDialogData {
   title: string;
@@ -31,10 +32,7 @@ export class ReasonDialogComponent {
 
   protected readonly reason = new FormControl('', {
     nonNullable: true,
-    validators: [
-      (c) => (String(c.value).trim() ? null : { required: true }),
-      Validators.maxLength(MAX_REASON),
-    ],
+    validators: [notBlank, Validators.maxLength(MAX_REASON)],
   });
   protected readonly max = MAX_REASON;
 

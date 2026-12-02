@@ -11,19 +11,9 @@ import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, debounceTime, merge, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Page } from '../../core/models';
-import { formatPeso } from '../../shared/format';
+import { formatDate, formatInt, formatPeso } from '../../shared/format';
 import { OrderSummary, OrdersApi } from './orders.api';
 import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
-
-/** `27 Nov 2026` from a `yyyy-MM-dd` date; no time zone involved. */
-function formatDate(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(`${date}T00:00:00Z`));
-}
 
 @Component({
   selector: 'app-orders-page',
@@ -47,7 +37,6 @@ export class OrdersPage {
   protected readonly canCreate = inject(AuthService).hasRole('SALES', 'MANAGEMENT');
   protected readonly columns = ['orderNo', 'customer', 'litres', 'date', 'stage', 'balance'];
   protected readonly stageOptions = STAGE_FILTER_OPTIONS;
-  protected readonly stageLabels = STAGE_LABELS;
   protected readonly stageLabel = (s: Stage): string => STAGE_LABELS[s];
   protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), { nonNullable: true });
   protected readonly search = new FormControl('', { nonNullable: true });
@@ -59,6 +48,7 @@ export class OrdersPage {
 
   protected readonly peso = formatPeso;
   protected readonly date = formatDate;
+  protected readonly int = formatInt;
 
   private readonly reload = new Subject<void>();
 

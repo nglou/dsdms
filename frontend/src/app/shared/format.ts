@@ -23,9 +23,33 @@ export function formatPrice(v: number | null): string {
   return v === null || v === undefined ? '—' : grouped(v, 4);
 }
 
+/** Trimmed text, or `null` when blank. */
+export function blankToNull(v: string): string | null {
+  return v.trim() === '' ? null : v.trim();
+}
+
+/** `35,500` */
+export function formatInt(v: number): string {
+  return grouped(v, 0);
+}
+
+/** `+20,000`, `-150`, `0`. */
+export function formatSignedInt(v: number): string {
+  return `${v > 0 ? '+' : ''}${formatInt(v)}`;
+}
+
 /** `35,500 L` */
 export function formatLitres(v: number): string {
-  return `${grouped(v, 0)} L`;
+  return `${formatInt(v)} L`;
+}
+
+/** `PARTIAL` -> `Partial`, `AWAITING_APPROVAL` -> `Awaiting approval`; `null` -> a dash. */
+export function humanize(value: string | null): string {
+  if (value === null) {
+    return '—';
+  }
+  const text = value.toLowerCase().replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Today's date in Manila as `yyyy-MM-dd`. */

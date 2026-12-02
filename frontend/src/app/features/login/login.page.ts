@@ -7,7 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { AuthService } from '../../core/auth.service';
-import { Problem } from '../../core/models';
+import { errorDetail } from '../../core/problem';
 
 /** Only same-origin absolute paths are allowed as a post-login target. */
 function safeReturnUrl(value: string | null): string {
@@ -56,8 +56,7 @@ export class LoginPage {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const problem = e.error as Partial<Problem> | null;
-        this.error.set(problem?.detail || 'Sign-in failed. Please try again.');
+        this.error.set(errorDetail(e, 'Sign-in failed. Please try again.'));
       },
     });
   }

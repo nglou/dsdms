@@ -8,8 +8,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { startWith } from 'rxjs';
+import { problemOf } from '../../core/problem';
 import { Problem } from '../../core/models';
-import { decimalValidator } from '../../shared/decimal.validator';
+import { DECIMALS_MESSAGE, decimalValidator } from '../../shared/decimal.validator';
 import { manilaDateOf, manilaTimeOf, manilaToInstant } from '../../shared/format';
 import { PriceResponse, PricesApi } from './prices.api';
 
@@ -78,7 +79,7 @@ export class PriceChangeDialogComponent {
       return null;
     }
     if (c.hasError('decimals')) {
-      return 'At most 4 decimal places.';
+      return DECIMALS_MESSAGE;
     }
     return c.hasError('required')
       ? 'Enter a price.'
@@ -119,7 +120,7 @@ export class PriceChangeDialogComponent {
       next: () => this.ref.close(this.successMessage(effectiveFrom)),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.showError(e.error as Partial<Problem> | null);
+        this.showError(problemOf(e));
       },
     });
   }

@@ -140,6 +140,9 @@ export interface OrderFilter {
   size?: number;
 }
 
+/** Shown when an order action hits STALE_VERSION; the order is reloaded alongside. */
+export const ORDER_CHANGED = 'Someone else changed this order. It has been reloaded; check it and try again.';
+
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
   private readonly http = inject(HttpClient);

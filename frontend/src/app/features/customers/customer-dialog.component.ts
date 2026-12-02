@@ -3,6 +3,7 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { problemOf } from '../../core/problem';
 import { Problem } from '../../core/models';
 import { CustomerFormComponent } from './customer-form.component';
 import { CustomerResponse, CustomersApi } from './customers.api';
@@ -65,7 +66,7 @@ export class CustomerDialogComponent {
       next: (saved) => this.ref.close(saved),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.showError(e.error as Partial<Problem> | null);
+        this.showError(problemOf(e));
       },
     });
   }

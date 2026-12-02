@@ -9,7 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Subject, combineLatest, map, of, startWith, switchMap, catchError } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { formatPeso, formatSignedPrice } from '../../shared/format';
+import { formatInt, formatPeso, formatSignedPrice } from '../../shared/format';
 import { OrderSummary, OrdersApi } from '../orders/orders.api';
 import { STAGE_LABELS } from '../orders/stage';
 import { AddressDialogComponent } from './address-dialog.component';
@@ -44,6 +44,7 @@ export class CustomerDetailPage {
   protected readonly adjustment = formatSignedPrice;
   protected readonly stageLabels = STAGE_LABELS;
   protected readonly peso = formatPeso;
+  protected readonly int = formatInt;
 
   constructor() {
     const id$ = inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id'))));

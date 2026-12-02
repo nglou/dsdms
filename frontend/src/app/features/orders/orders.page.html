@@ -11,7 +11,7 @@
     <mat-select [formControl]="stage" aria-label="Stage">
       <mat-option value="">All</mat-option>
       @for (s of stageOptions; track s) {
-        <mat-option [value]="s">{{ stageLabels[s] }}</mat-option>
+        <mat-option [value]="s">{{ stageLabel(s) }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
@@ -42,7 +42,7 @@
     <ng-container matColumnDef="litres">
       <th mat-header-cell *matHeaderCellDef class="num">Litres</th>
       <td mat-cell *matCellDef="let o" class="num">
-        {{ o.quantityLitres.toLocaleString('en-PH') }}
+        {{ int(o.quantityLitres) }}
       </td>
     </ng-container>
     <ng-container matColumnDef="date">

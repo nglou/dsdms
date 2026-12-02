@@ -13,6 +13,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { problemOf } from '../../core/problem';
 import { Problem, Role } from '../../core/models';
 import { UserResponse, UsersApi } from './users.api';
 
@@ -115,7 +116,7 @@ export class UserDialogComponent {
       next: () => this.ref.close(this.user ? 'User updated.' : 'User created.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.showError(e.error as Partial<Problem> | null);
+        this.showError(problemOf(e));
       },
     });
   }

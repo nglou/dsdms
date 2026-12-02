@@ -9,10 +9,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Problem } from '../../core/models';
+import { errorDetail, problemOf } from '../../core/problem';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog.component';
 import {
   formatDate,
+  humanize,
   formatLitres,
   formatManila,
   formatPeso,
@@ -29,7 +30,7 @@ import {
   ConfirmOrderDialogData,
   STALE,
 } from './confirm-order-dialog.component';
-import { ApprovalReason, HistoryEntry, OrderResponse, OrdersApi } from './orders.api';
+import { ApprovalReason, HistoryEntry, ORDER_CHANGED, OrderResponse, OrdersApi } from './orders.api';
 import { ReasonDialogComponent, ReasonDialogData } from './reason-dialog.component';
 import { beyondLimits, limitReason } from './selling-limits';
 import { describeEntry } from './timeline';
@@ -38,15 +39,6 @@ const REASON_SENTENCES: Record<ApprovalReason, string> = {
   OVERSELL: 'The order is beyond the stock on hand.',
   PRICE_REVIEW: 'Fuel was received and the new price is not set yet.',
 };
-
-/** `PARTIAL` -> `Partial`, `AWAITING_APPROVAL` -> `Awaiting approval`; `null` (no delivery status before confirmation) -> a dash. */
-function humanize(value: string | null): string {
-  if (value === null) {
-    return '—';
-  }
-  const text = value.toLowerCase().replace(/_/g, ' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /** S9: order detail at `orders/:id`, with the approval panel for Management and every order action. */
 @Component({
@@ -283,9 +275,7 @@ export class OrderDetailPage {
 
   /** The panel or the Confirm dialog hit STALE_VERSION: show it here and reload, so the next try has the new version. */
   protected onStale(): void {
-    this.actionError.set(
-      'Someone else changed this order. It has been reloaded; check it and try again.',
-    );
+    this.actionError.set(ORDER_CHANGED);
     this.loadOrder();
   }
 
@@ -302,7 +292,7 @@ export class OrderDetailPage {
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
         this.invoiceError.set(this.messageOf(e));
-        if ((e.error as Partial<Problem> | null)?.code === 'STALE_VERSION') {
+        if (problemOf(e)?.code === 'STALE_VERSION') {
           this.loadOrder();
         }
       },
@@ -350,7 +340,7 @@ export class OrderDetailPage {
   }
 
   private showError(e: HttpErrorResponse): void {
-    const problem = e.error as Partial<Problem> | null;
+    const problem = problemOf(e);
     this.actionError.set(this.messageOf(e));
     switch (problem?.code) {
       case 'APPROVAL_REQUIRED':
@@ -365,10 +355,7 @@ export class OrderDetailPage {
   }
 
   private messageOf(e: HttpErrorResponse): string {
-    const problem = e.error as Partial<Problem> | null;
-    return problem?.code === 'STALE_VERSION'
-      ? 'Someone else changed this order. It has been reloaded; check it and try again.'
-      : problem?.detail || 'The action failed. Please try again.';
+    return errorDetail(e, 'The action failed. Please try again.', ORDER_CHANGED);
   }
 
   private patchInvoice(o: OrderResponse): void {

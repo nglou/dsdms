@@ -8,8 +8,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { startWith } from 'rxjs';
-import { Problem } from '../../core/models';
-import { decimalValidator, litresValidator } from '../../shared/decimal.validator';
+import { errorDetail } from '../../core/problem';
+import { DECIMALS_MESSAGE, decimalValidator, litresValidator, notBlank } from '../../shared/decimal.validator';
 import { formatPrice } from '../../shared/format';
 import { HintComponent } from '../../shared/hint.component';
 import { ReceiptMode, ReceiptRequest, StockApi } from './stock.api';
@@ -113,7 +113,7 @@ export class ReceiveDialogComponent {
     if (!this.pickedUp() || !c.dirty || e === null) {
       return null;
     }
-    return e['decimals'] ? 'At most 4 decimal places.' : 'Enter the pickup cost per litre, or 0.';
+    return e['decimals'] ? DECIMALS_MESSAGE : 'Enter the pickup cost per litre, or 0.';
   });
 
   private num(text: string): number {
@@ -131,7 +131,7 @@ export class ReceiveDialogComponent {
       return null;
     }
     if (c.hasError('decimals')) {
-      return 'At most 4 decimal places.';
+      return DECIMALS_MESSAGE;
     }
     if (c.hasError('max') && kind === 'litres') {
       return 'At most 10,000,000 litres.';
@@ -162,15 +162,8 @@ export class ReceiveDialogComponent {
       next: () => this.ref.close('Fuel received.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.formError.set(
-          (e.error as Partial<Problem> | null)?.detail ||
-            'Could not record the receipt. Please try again.',
-        );
+        this.formError.set(errorDetail(e, 'Could not record the receipt. Please try again.'));
       },
     });
   }
-}
-
-function notBlank(c: { value: unknown }): { required: true } | null {
-  return String(c.value ?? '').trim() === '' ? { required: true } : null;
 }

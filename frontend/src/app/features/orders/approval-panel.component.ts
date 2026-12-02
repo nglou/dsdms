@@ -7,19 +7,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Observable, startWith } from 'rxjs';
-import { Problem } from '../../core/models';
+import { errorDetail, problemOf } from '../../core/problem';
+import { decimalValidator } from '../../shared/decimal.validator';
 import { formatLitres, formatPrice, formatSignedPrice } from '../../shared/format';
 import { CustomersApi, QuoteResponse } from '../customers/customers.api';
 import { StockApi, StockResponse } from '../inventory/stock.api';
 import { PriceReviewResponse, PricesApi } from '../prices/prices.api';
-import { OrderResponse, OrdersApi } from './orders.api';
+import { ORDER_CHANGED, OrderResponse, OrdersApi } from './orders.api';
 import { ReasonDialogComponent } from './reason-dialog.component';
-
-const OWN_PRICE = /^\d{1,8}(\.\d{1,4})?$/;
-
-function problemOf(e: HttpErrorResponse): Partial<Problem> | null {
-  return e.error as Partial<Problem> | null;
-}
 
 /**
  * Management figures for an order that needs a decision, with Approve and Return to Sales. In `confirm` mode (a
@@ -53,7 +48,10 @@ export class ApprovalPanelComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
 
-  protected readonly unitPrice = new FormControl('', { nonNullable: true });
+  protected readonly unitPrice = new FormControl('', {
+    nonNullable: true,
+    validators: [decimalValidator({ nonZero: true })],
+  });
   protected readonly reason = new FormControl('', { nonNullable: true });
   private readonly priceText = toSignal(this.unitPrice.valueChanges.pipe(startWith('')), {
     initialValue: '',
@@ -65,7 +63,7 @@ export class ApprovalPanelComponent implements OnInit {
   /** Management's own price when it is typed and valid. */
   protected readonly ownPrice = computed(() => {
     const text = this.priceText().trim();
-    return OWN_PRICE.test(text) && Number(text) > 0 ? Number(text) : null;
+    return this.unitPrice.valid ? Number(text) : null;
   });
   protected readonly wantsOwnPrice = computed(() => this.priceText().trim() !== '');
   protected readonly ownPriceInvalid = computed(
@@ -127,7 +125,7 @@ export class ApprovalPanelComponent implements OnInit {
         },
         error: (e: HttpErrorResponse) => {
           this.quote.set(null);
-          this.loadError.set(problemOf(e)?.detail || 'Could not load the price.');
+          this.loadError.set(errorDetail(e, 'Could not load the price.'));
         },
       });
   }
@@ -189,7 +187,7 @@ export class ApprovalPanelComponent implements OnInit {
         this.busy.set(false);
         const problem = problemOf(e);
         if (problem?.code === 'STALE_VERSION') {
-          this.error.set('Someone else changed this order. It has been reloaded; check it and try again.');
+          this.error.set(ORDER_CHANGED);
           this.stale.emit();
           return;
         }

@@ -12,9 +12,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { EMPTY, catchError, debounceTime, filter, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { errorDetail, problemOf } from '../../core/problem';
 import { Problem } from '../../core/models';
 import { HintComponent } from '../../shared/hint.component';
-import { litresValidator } from '../../shared/decimal.validator';
+import { daysValidator, litresValidator } from '../../shared/decimal.validator';
 import {
   formatLitres,
   formatPeso,
@@ -317,7 +318,7 @@ export class OrderFormPage {
       next: (saved) => void this.router.navigate(['/orders', saved.id]),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.showError(e.error as Partial<Problem> | null);
+        this.showError(problemOf(e));
       },
     });
   }
@@ -352,16 +353,7 @@ export class OrderFormPage {
   private syncTerm(term: PaymentTerm): void {
     this.term.set(term);
     const days = this.form.controls.days;
-    days.setValidators(
-      term === 'POSTPAID'
-        ? [
-            Validators.required,
-            Validators.pattern(/^\d{1,3}$/),
-            Validators.min(1),
-            Validators.max(365),
-          ]
-        : [],
-    );
+    days.setValidators(term === 'POSTPAID' ? [daysValidator] : []);
     days.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -416,7 +408,7 @@ export class OrderFormPage {
         error: (e: HttpErrorResponse) => {
           if (epoch === this.epoch) {
             this.quote.set(null);
-            const problem = e.error as Partial<Problem> | null;
+            const problem = problemOf(e);
             const noPrice = problem?.code === 'NO_BASE_PRICE';
             this.noPrice.set(noPrice);
             if (!noPrice) {
@@ -437,10 +429,7 @@ export class OrderFormPage {
           this.stockError.set(null);
         },
         error: (e: HttpErrorResponse) =>
-          this.stockError.set(
-            (e.error as Partial<Problem> | null)?.detail ||
-              'Could not load the available stock. Please try again.',
-          ),
+          this.stockError.set(errorDetail(e, 'Could not load the available stock. Please try again.')),
       });
   }
 

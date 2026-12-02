@@ -1,29 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { startWith } from 'rxjs';
-import { Problem } from '../../core/models';
-import { litresValidator } from '../../shared/decimal.validator';
+import { errorDetail } from '../../core/problem';
+import { litresValidator, notBlank } from '../../shared/decimal.validator';
 import { AdjustmentRequest, StockApi } from './stock.api';
 
 const MAX = 10_000_000;
 const counted = litresValidator({ max: MAX, allowZero: true });
 const change = litresValidator({ max: MAX, signed: true });
-
-function reasonValidator(c: AbstractControl): ValidationErrors | null {
-  return String(c.value ?? '').trim() === '' ? { required: true } : null;
-}
 
 /** Closes with a success message. */
 @Component({
@@ -63,7 +54,7 @@ export class AdjustDialogComponent {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     kind: ['counted' as 'counted' | 'change'],
     amount: [''],
-    reason: ['', reasonValidator],
+    reason: ['', notBlank],
   });
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -113,10 +104,7 @@ export class AdjustDialogComponent {
       next: () => this.ref.close('Stock adjusted.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.formError.set(
-          (e.error as Partial<Problem> | null)?.detail ||
-            'Could not adjust the stock. Please try again.',
-        );
+        this.formError.set(errorDetail(e, 'Could not adjust the stock. Please try again.'));
       },
     });
   }

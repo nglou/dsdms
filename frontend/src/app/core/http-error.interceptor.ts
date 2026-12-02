@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
-import { Problem } from './models';
+import { problemOf } from './problem';
 
 const FALLBACK = 'Something went wrong. Please try again.';
 // The login and "who am I" calls report their own 401s to the page that made them.
@@ -46,7 +46,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const problem = error.error as Partial<Problem> | null;
+      const problem = problemOf(error);
       const code = problem?.code;
 
       if (error.status === 401) {

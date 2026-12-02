@@ -11,7 +11,7 @@ import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, merge, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Page } from '../../core/models';
-import { formatLitres, formatPrice } from '../../shared/format';
+import { formatLitres, formatPrice, formatSignedInt, humanize } from '../../shared/format';
 import { LitresPipe } from '../../shared/litres.pipe';
 import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { PesoPipe } from '../../shared/peso.pipe';
@@ -28,13 +28,6 @@ import {
 } from './stock.api';
 
 const PAGE_SIZE = 50;
-
-/** `+20,000`, `-150`, `0`. */
-function signed(v: number): string {
-  return v > 0
-    ? `+${new Intl.NumberFormat('en-PH').format(v)}`
-    : new Intl.NumberFormat('en-PH').format(v);
-}
 
 @Component({
   selector: 'app-inventory-page',
@@ -65,7 +58,8 @@ export class InventoryPage {
 
   protected readonly fmtPrice = formatPrice;
   protected readonly fmtLitres = formatLitres;
-  protected readonly signed = signed;
+  protected readonly signed = formatSignedInt;
+  protected readonly typeLabel = humanize;
   protected readonly types = MOVEMENT_TYPES;
 
   protected readonly typeFilter = new FormControl<MovementType | ''>('', { nonNullable: true });
@@ -162,10 +156,6 @@ export class InventoryPage {
 
   protected check(): void {
     this.api.verify().subscribe((v) => this.verified.set(v));
-  }
-
-  protected typeLabel(t: MovementType): string {
-    return t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' ');
   }
 
   private firstPage(): void {

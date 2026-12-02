@@ -7,8 +7,8 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { startWith } from 'rxjs';
-import { Problem } from '../../core/models';
-import { decimalValidator } from '../../shared/decimal.validator';
+import { errorDetail } from '../../core/problem';
+import { DECIMALS_MESSAGE, decimalValidator } from '../../shared/decimal.validator';
 import { CustomerResponse, CustomersApi } from './customers.api';
 
 export interface AdjustmentDialogData {
@@ -59,7 +59,7 @@ export class AdjustmentDialogComponent {
       return null;
     }
     if (c.hasError('decimals')) {
-      return 'At most 4 decimal places.';
+      return DECIMALS_MESSAGE;
     }
     return c.hasError('required')
       ? 'Enter an adjustment, or 0 for none.'
@@ -82,12 +82,7 @@ export class AdjustmentDialogComponent {
         next: (saved) => this.ref.close(saved),
         error: (e: HttpErrorResponse) => {
           this.busy.set(false);
-          const problem = e.error as Partial<Problem> | null;
-          this.formError.set(
-            problem?.code === 'STALE_VERSION'
-              ? 'Someone else changed this customer. Reload and try again.'
-              : problem?.detail || 'Could not save the adjustment. Please try again.',
-          );
+          this.formError.set(errorDetail(e, 'Could not save the adjustment. Please try again.', 'Someone else changed this customer. Reload and try again.'));
         },
       });
   }

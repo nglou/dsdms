@@ -12,6 +12,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { startWith } from 'rxjs';
+import { daysValidator } from '../../shared/decimal.validator';
+import { blankToNull } from '../../shared/format';
 import {
   CustomerRequest,
   CustomerResponse,
@@ -20,18 +22,8 @@ import {
 } from './customers.api';
 
 /** Whole days 1-365, required only while the terms are POSTPAID. */
-function daysValidator(c: AbstractControl): ValidationErrors | null {
-  if (c.parent?.get('defaultPaymentTerm')?.value !== 'POSTPAID') {
-    return null;
-  }
-  const text = String(c.value ?? '').trim();
-  if (text === '') {
-    return { required: true };
-  }
-  return /^\d{1,3}$/.test(text) && Number(text) >= 1 && Number(text) <= 365 ? null : { days: true };
-}
-
-const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim());
+const postpaidDays = (c: AbstractControl): ValidationErrors | null =>
+  c.parent?.get('defaultPaymentTerm')?.value === 'POSTPAID' ? daysValidator(c) : null;
 
 /**
  * The customer fields, shared by the create/edit dialog and (Task 14) the order screen.
@@ -85,7 +77,7 @@ export class CustomerFormComponent implements OnInit {
       officeAddress: [''],
       taxId: [''],
       defaultPaymentTerm: ['COD' as PaymentTerm],
-      defaultPostpaidDays: ['', daysValidator],
+      defaultPostpaidDays: ['', postpaidDays],
       active: [true],
       notes: [''],
       address: fb.group({
@@ -127,14 +119,14 @@ export class CustomerFormComponent implements OnInit {
     const postpaid = v.defaultPaymentTerm === 'POSTPAID';
     const request: CustomerRequest = {
       name: v.name.trim(),
-      contactPerson: orNull(v.contactPerson),
-      phone: orNull(v.phone),
-      email: orNull(v.email),
-      officeAddress: orNull(v.officeAddress),
-      taxId: orNull(v.taxId),
+      contactPerson: blankToNull(v.contactPerson),
+      phone: blankToNull(v.phone),
+      email: blankToNull(v.email),
+      officeAddress: blankToNull(v.officeAddress),
+      taxId: blankToNull(v.taxId),
       defaultPaymentTerm: v.defaultPaymentTerm,
       defaultPostpaidDays: postpaid ? Number(v.defaultPostpaidDays.trim()) : null,
-      notes: orNull(v.notes),
+      notes: blankToNull(v.notes),
     };
     if (c) {
       request.active = v.active;
@@ -144,8 +136,8 @@ export class CustomerFormComponent implements OnInit {
         {
           label: v.address.label.trim(),
           address: v.address.address.trim(),
-          contactPerson: orNull(v.address.contactPerson),
-          phone: orNull(v.address.phone),
+          contactPerson: blankToNull(v.address.contactPerson),
+          phone: blankToNull(v.address.phone),
         },
       ];
     }
