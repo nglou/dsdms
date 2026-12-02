@@ -1,14 +1,10 @@
 package com.dsdms.order;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.math.BigDecimal;
@@ -16,13 +12,11 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import com.dsdms.support.Api;
 
 /** Shared seed and helpers for the order ITs. Order of a day: 2026-11-29 10:00 Manila. */
 abstract class OrderITBase extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -37,16 +31,11 @@ abstract class OrderITBase extends IntegrationTest {
     @BeforeEach
     void seedBase() {
         clock.set(Instant.parse("2026-11-29T02:00:00Z"));
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        users.save(new AppUser("ivy", encoder.encode("Ivy-Password-1"), "Ivy Inventory", Set.of(Role.INVENTORY), false));
-        users.save(new AppUser("dan", encoder.encode("Dan-Password-1"), "Dan Delivery", Set.of(Role.DELIVERY), false));
-        users.save(new AppUser("pat", encoder.encode("Pat-Password-1"), "Pat Payments", Set.of(Role.PAYMENTS), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
-        inventory = LoginHelper.loggedIn(rest, "ivy", "Ivy-Password-1");
-        delivery = LoginHelper.loggedIn(rest, "dan", "Dan-Password-1");
-        payments = LoginHelper.loggedIn(rest, "pat", "Pat-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
+        inventory = seedUser("ivy", "Ivy Inventory", Role.INVENTORY);
+        delivery = seedUser("dan", "Dan Delivery", Role.DELIVERY);
+        payments = seedUser("pat", "Pat Payments", Role.PAYMENTS);
     }
 
     /** Customer adjustment -0.5, price 62.5, 10,000 L received at 58, the review closed with Keep, tolerance 0. */
@@ -81,18 +70,11 @@ abstract class OrderITBase extends IntegrationTest {
 
     void setPrice(Object price) {
         tick();
-        manager.post().uri("/api/v1/prices").header("Content-Type", "application/json")
-                .body(Map.of("basePrice", price)).exchange().expectStatus().isCreated();
+        Api.setPrice(manager, price);
     }
 
     void receive(int litres, Object price) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("litres", litres);
-        m.put("reference", "DN " + litres);
-        m.put("mode", "DELIVERED");
-        m.put("purchasePrice", price);
-        manager.post().uri("/api/v1/stock/receipts").header("Content-Type", "application/json").body(m)
-                .exchange().expectStatus().isCreated();
+        Api.receive(manager, litres, price, "DN " + litres);
     }
 
     void stockAt(int onHand, int committed) {
@@ -112,11 +94,11 @@ abstract class OrderITBase extends IntegrationTest {
     }
 
     RestTestClient.ResponseSpec post(RestTestClient c, String uri, Object body) {
-        return c.post().uri("/api/v1" + uri).header("Content-Type", "application/json").body(body).exchange();
+        return Api.post(c, "/api/v1" + uri, body);
     }
 
     RestTestClient.ResponseSpec put(RestTestClient c, String uri, Object body) {
-        return c.put().uri("/api/v1" + uri).header("Content-Type", "application/json").body(body).exchange();
+        return Api.put(c, "/api/v1" + uri, body);
     }
 
     Map<?, ?> json(RestTestClient.ResponseSpec r) {
@@ -147,11 +129,11 @@ abstract class OrderITBase extends IntegrationTest {
 
     /** JSON numbers come back as doubles, so compare decimals by value. */
     static BigDecimal dec(Object o) {
-        return new BigDecimal(o.toString());
+        return Api.dec(o);
     }
 
     static long num(Object o) {
-        return ((Number) o).longValue();
+        return Api.num(o);
     }
 
     int committed() {

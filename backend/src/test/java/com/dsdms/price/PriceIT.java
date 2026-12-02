@@ -1,30 +1,25 @@
 package com.dsdms.price;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.dsdms.support.Api.id;
+import static com.dsdms.support.Api.version;
 
 class PriceIT extends IntegrationTest {
 
     static final Instant NOW = Instant.parse("2026-11-29T01:00:00Z"); // 09:00 Manila
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -32,10 +27,8 @@ class PriceIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
         clock.set(NOW);
     }
 
@@ -78,14 +71,6 @@ class PriceIT extends IntegrationTest {
     private void currentIs(RestTestClient c, double price) {
         c.get().uri("/api/v1/prices/current").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.basePrice").isEqualTo(price);
-    }
-
-    private static long id(Map<?, ?> m) {
-        return ((Number) m.get("id")).longValue();
-    }
-
-    private static int version(Map<?, ?> m) {
-        return ((Number) m.get("version")).intValue();
     }
 
     private String auditJson(String column, String action, long id) {

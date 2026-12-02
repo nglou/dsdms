@@ -1,27 +1,20 @@
 package com.dsdms.setting;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SettingIT extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -29,10 +22,8 @@ class SettingIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
     }
 
     private RestTestClient.ResponseSpec put(RestTestClient c, Object litres, Object version) {

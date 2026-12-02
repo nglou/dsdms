@@ -1,23 +1,18 @@
 package com.dsdms.audit;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
 import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-import java.util.Set;
 
 class AuditApiIT extends IntegrationTest {
 
     @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -26,11 +21,9 @@ class AuditApiIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        bossId = users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person",
-                Set.of(Role.MANAGEMENT), false)).getId();
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
+        bossId = users.findByUsername("boss").orElseThrow().getId();
     }
 
     private void row(String type, long id, String action, Long by, String at, String before, String after) {

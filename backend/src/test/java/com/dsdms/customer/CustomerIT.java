@@ -1,31 +1,28 @@
 package com.dsdms.customer;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.dsdms.support.Api.post;
+import static com.dsdms.support.Api.put;
+import static com.dsdms.support.Api.expect;
+import static com.dsdms.support.Api.id;
 
 class CustomerIT extends IntegrationTest {
 
     static final Instant NOW = Instant.parse("2026-11-29T01:00:00Z");
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -34,12 +31,9 @@ class CustomerIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        users.save(new AppUser("ivan", encoder.encode("Ivan-Password-1"), "Ivan Inventory", Set.of(Role.INVENTORY), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
-        inventory = LoginHelper.loggedIn(rest, "ivan", "Ivan-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
+        inventory = seedUser("ivan", "Ivan Inventory", Role.INVENTORY);
         clock.set(NOW);
     }
 
@@ -62,25 +56,9 @@ class CustomerIT extends IntegrationTest {
         return m;
     }
 
-    private RestTestClient.ResponseSpec post(RestTestClient c, String uri, Object body) {
-        return c.post().uri(uri).header("Content-Type", "application/json").body(body).exchange();
-    }
-
-    private RestTestClient.ResponseSpec put(RestTestClient c, String uri, Object body) {
-        return c.put().uri(uri).header("Content-Type", "application/json").body(body).exchange();
-    }
-
     private Map<?, ?> create(String name, String phone) {
         return post(sales, "/api/v1/customers", customer(name, phone)).expectStatus().isCreated()
                 .expectBody(Map.class).returnResult().getResponseBody();
-    }
-
-    private void expect(RestTestClient.ResponseSpec spec, int status, String code) {
-        spec.expectStatus().isEqualTo(status).expectBody().jsonPath("$.code").isEqualTo(code);
-    }
-
-    private static long id(Map<?, ?> m) {
-        return ((Number) m.get("id")).longValue();
     }
 
     private static long firstAddressId(Map<?, ?> customer) {

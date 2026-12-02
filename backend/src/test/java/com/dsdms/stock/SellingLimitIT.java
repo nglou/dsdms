@@ -4,15 +4,11 @@ import com.dsdms.price.PriceReviewService;
 import com.dsdms.setting.SettingService;
 import com.dsdms.setting.dto.ToleranceRequest;
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,8 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SellingLimitIT extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
     @Autowired SellingLimitService limits;
     @Autowired StockService stock;
@@ -33,7 +27,6 @@ class SellingLimitIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
         jdbc.update("UPDATE stock_level SET on_hand = 1000, committed = 0");
     }
 
@@ -110,7 +103,7 @@ class SellingLimitIT extends IntegrationTest {
 
     @Test
     void stockEndpointShowsConfirmable() {
-        RestTestClient sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        RestTestClient sales = seedUser("sally", "Sally Sales", Role.SALES);
         sales.get().uri("/api/v1/stock").exchange().expectStatus().isOk().expectBody()
                 .jsonPath("$.confirmableLitres").isEqualTo(1000).jsonPath("$.priceReviewOpen").isEqualTo(false);
         openReview(300);

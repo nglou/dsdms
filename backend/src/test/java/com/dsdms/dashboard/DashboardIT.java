@@ -1,15 +1,11 @@
 package com.dsdms.dashboard;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.math.BigDecimal;
@@ -17,14 +13,12 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.dsdms.support.Api;
 
 class DashboardIT extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
 
     RestTestClient manager;
@@ -38,14 +32,10 @@ class DashboardIT extends IntegrationTest {
     @BeforeEach
     void seed() {
         clock.set(Instant.parse("2026-11-29T02:00:00Z"));
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        users.save(new AppUser("ivy", encoder.encode("Ivy-Password-1"), "Ivy Inventory", Set.of(Role.INVENTORY), false));
-        users.save(new AppUser("dan", encoder.encode("Dan-Password-1"), "Dan Delivery", Set.of(Role.DELIVERY), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
-        inventory = LoginHelper.loggedIn(rest, "ivy", "Ivy-Password-1");
-        delivery = LoginHelper.loggedIn(rest, "dan", "Dan-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
+        inventory = seedUser("ivy", "Ivy Inventory", Role.INVENTORY);
+        delivery = seedUser("dan", "Dan Delivery", Role.DELIVERY);
         Map<?, ?> c = post(manager, "/customers", Map.of("name", "Acme Haulage", "defaultPaymentTerm", "COD",
                 "addresses", List.of(Map.of("label", "Yard", "address", "1 Port Road")))).expectStatus().isCreated()
                 .expectBody(Map.class).returnResult().getResponseBody();
@@ -56,7 +46,7 @@ class DashboardIT extends IntegrationTest {
     // ---- helpers
 
     private RestTestClient.ResponseSpec post(RestTestClient c, String uri, Object body) {
-        return c.post().uri("/api/v1" + uri).header("Content-Type", "application/json").body(body).exchange();
+        return Api.post(c, "/api/v1" + uri, body);
     }
 
     private void tick() {
@@ -65,16 +55,11 @@ class DashboardIT extends IntegrationTest {
 
     private void setPrice(Object price) {
         tick();
-        post(manager, "/prices", Map.of("basePrice", price)).expectStatus().isCreated();
+        Api.setPrice(manager, price);
     }
 
     private void receive(int litres, Object price) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("litres", litres);
-        m.put("reference", "DN " + litres);
-        m.put("mode", "DELIVERED");
-        m.put("purchasePrice", price);
-        post(manager, "/stock/receipts", m).expectStatus().isCreated();
+        Api.receive(manager, litres, price, "DN " + litres);
     }
 
     private Map<?, ?> newOrder(RestTestClient c, int litres, boolean submit) {
@@ -96,7 +81,7 @@ class DashboardIT extends IntegrationTest {
     }
 
     private static BigDecimal dec(Object o) {
-        return new BigDecimal(o.toString());
+        return Api.dec(o);
     }
 
     /** Price 62.5, 10,000 L received at 58 (opens a price review). */

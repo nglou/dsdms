@@ -1,30 +1,23 @@
 package com.dsdms.price;
 
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.dsdms.support.Api;
 
 class PriceReviewIT extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
     @Autowired PriceReviewService reviews;
     @Autowired TransactionTemplate tx;
@@ -35,15 +28,12 @@ class PriceReviewIT extends IntegrationTest {
     @BeforeEach
     void seed() {
         clock.set(Instant.parse("2026-12-01T02:00:00Z"));
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
     }
 
     private void setPrice(Object price) {
-        manager.post().uri("/api/v1/prices").header("Content-Type", "application/json")
-                .body(Map.of("basePrice", price)).exchange().expectStatus().isCreated();
+        Api.setPrice(manager, price);
     }
 
     private void stockAt(int onHand, int committed, String avg) {
@@ -51,13 +41,7 @@ class PriceReviewIT extends IntegrationTest {
     }
 
     private void receive(int litres, Object price, String ref) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("litres", litres);
-        m.put("reference", ref);
-        m.put("mode", "DELIVERED");
-        m.put("purchasePrice", price);
-        manager.post().uri("/api/v1/stock/receipts").header("Content-Type", "application/json").body(m)
-                .exchange().expectStatus().isCreated();
+        Api.receive(manager, litres, price, ref);
     }
 
     private Map<?, ?> review() {

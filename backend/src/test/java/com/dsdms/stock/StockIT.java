@@ -3,29 +3,23 @@ package com.dsdms.stock;
 import com.dsdms.stock.dto.StockResponse;
 import com.dsdms.stock.dto.VerifyResponse;
 import com.dsdms.support.IntegrationTest;
-import com.dsdms.support.LoginHelper;
-import com.dsdms.user.AppUser;
-import com.dsdms.user.AppUserRepository;
 import com.dsdms.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.dsdms.support.Api.expect;
 
 class StockIT extends IntegrationTest {
 
-    @Autowired AppUserRepository users;
-    @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
     @Autowired StockService stock;
     @Autowired TransactionTemplate tx;
@@ -36,12 +30,9 @@ class StockIT extends IntegrationTest {
 
     @BeforeEach
     void seed() {
-        users.save(new AppUser("boss", encoder.encode("Boss-Password-1"), "Boss Person", Set.of(Role.MANAGEMENT), false));
-        users.save(new AppUser("ivy", encoder.encode("Ivy-Password-1"), "Ivy Inventory", Set.of(Role.INVENTORY), false));
-        users.save(new AppUser("sally", encoder.encode("Sally-Password-1"), "Sally Sales", Set.of(Role.SALES), false));
-        manager = LoginHelper.loggedIn(rest, "boss", "Boss-Password-1");
-        inventory = LoginHelper.loggedIn(rest, "ivy", "Ivy-Password-1");
-        sales = LoginHelper.loggedIn(rest, "sally", "Sally-Password-1");
+        manager = seedUser("boss", "Boss Person", Role.MANAGEMENT);
+        inventory = seedUser("ivy", "Ivy Inventory", Role.INVENTORY);
+        sales = seedUser("sally", "Sally Sales", Role.SALES);
         // stock_movement.order_id references sales_order, and the service-level tests below use order 1.
         jdbc.update("INSERT INTO customer (code, name, default_payment_term) VALUES ('C-STOCK', 'Stock Test', 'COD')");
         jdbc.update("INSERT INTO customer_address (customer_id, label, address) SELECT id, 'Yard', '1 Road' FROM customer");
@@ -90,10 +81,6 @@ class StockIT extends IntegrationTest {
 
     private void inTx(Runnable r) {
         tx.executeWithoutResult(s -> r.run());
-    }
-
-    private void expect(RestTestClient.ResponseSpec spec, int status, String code) {
-        spec.expectStatus().isEqualTo(status).expectBody().jsonPath("$.code").isEqualTo(code);
     }
 
     // ---- receipts
