@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: process.env['E2E_BASE_URL'] ?? 'https://localhost',
+    baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
   },

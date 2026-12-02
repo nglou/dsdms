@@ -200,6 +200,30 @@ class StockIT extends IntegrationTest {
                 .jsonPath("$.content[0].avgCostAfter").isEmpty();
     }
 
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> movementOfType(RestTestClient c, String type) {
+        Map<?, ?> page = c.get().uri("/api/v1/stock/movements").exchange().expectStatus().isOk()
+                .expectBody(Map.class).returnResult().getResponseBody();
+        return ((java.util.List<Map<String, Object>>) page.get("content")).stream()
+                .filter(m -> type.equals(m.get("type"))).findFirst().orElseThrow();
+    }
+
+    @Test
+    void freeTextThatCouldHoldCostIsBlankedByRole() {
+        Map<String, Object> r = receipt(500, "DN 9", "DELIVERED", 58, null);
+        r.put("notes", "price up 1.20 on supplier invoice");
+        postReceipt(manager, r).expectStatus().isCreated();
+        manager.post().uri("/api/v1/stock/cost-reset").header("Content-Type", "application/json")
+                .body(Map.of("avgCost", 57.5, "reason", "receipt was 58.50 not 85.50")).exchange().expectStatus().isOk();
+
+        assertThat(movementOfType(manager, "COST_RESET").get("reason")).isEqualTo("receipt was 58.50 not 85.50");
+        assertThat(movementOfType(manager, "RECEIPT").get("notes")).isEqualTo("price up 1.20 on supplier invoice");
+        assertThat(movementOfType(inventory, "COST_RESET").get("reason")).isNull();
+        assertThat(movementOfType(inventory, "RECEIPT").get("notes")).isEqualTo("price up 1.20 on supplier invoice");
+        assertThat(movementOfType(sales, "COST_RESET").get("reason")).isNull();
+        assertThat(movementOfType(sales, "RECEIPT").get("notes")).isNull();
+    }
+
     @Test
     void receiptNeedsReference() {
         postReceipt(manager, receipt(100, null, "DELIVERED", 58, null)).expectStatus().isBadRequest();

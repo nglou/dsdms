@@ -20,7 +20,7 @@ docker run -d --name dsdms-db -p 5432:5432 -v dsdms-dev-pgdata:/var/lib/postgres
 cd frontend && npm start          # http://localhost:4200
 ```
 
-or the Compose stack (`deploy/README.md`, https://localhost, self-signed certificate; the config ignores HTTPS errors).
+or the Compose stack (`deploy/README.md`, https://localhost, self-signed certificate; the config ignores HTTPS errors). For a Compose run set `E2E_BASE_URL=https://localhost` yourself (see section 3); the specs write data.
 
 ## 2. Create the manager user
 
@@ -48,7 +48,7 @@ npx playwright install chromium        # once
 E2E_BASE_URL=http://localhost:4200 E2E_MANAGER_USER=admin E2E_MANAGER_PASSWORD='<your password>' npm run e2e
 ```
 
-`E2E_BASE_URL` defaults to `https://localhost`. Each run creates users named `e2e-<timestamp>`, so it works on
+`E2E_BASE_URL` defaults to the dev server, `http://localhost:4200`; for a Compose stack set `E2E_BASE_URL=https://localhost` explicitly, and never point it at a live server. Each run creates users named `e2e-<timestamp>`, so it works on
 any database; the users are left behind (deactivate them in the Users page if they bother you). `orders.spec.ts`
 adds fuel, a price change and a delivered order; `approval.spec.ts` sets the oversell tolerance to 0, sets a base
 price only if none exists, and cancels its order at the end. Run them on a test

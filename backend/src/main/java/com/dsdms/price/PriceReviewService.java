@@ -53,6 +53,7 @@ public class PriceReviewService {
 
     /** Runs inside the receipt transaction. While a review is open a further receipt changes nothing (spec 4.4). */
     @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
     public void onFuelReceived(FuelReceivedEvent e) {
         if (reviews.findOpenForUpdate().isPresent()) {
             return;

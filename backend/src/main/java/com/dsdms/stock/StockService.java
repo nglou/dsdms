@@ -199,7 +199,8 @@ public class StockService {
         }
     }
 
-    private void change(MovementType type, long orderId, int onHandDelta, int committedDelta) {        StockLevel l = levels.lockLevel();
+    private void change(MovementType type, long orderId, int onHandDelta, int committedDelta) {
+        StockLevel l = levels.lockLevel();
         int newCommitted = Math.addExact(l.getCommitted(), committedDelta);
         if (newCommitted < 0) {
             throw new IllegalStateException("Committed litres cannot go below zero (" + type + ", order " + orderId + ").");

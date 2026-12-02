@@ -21,8 +21,12 @@ public final class CostVisibility {
     public static MovementResponse forCaller(MovementResponse m, Authentication a) {
         boolean management = has(a, "ROLE_MANAGEMENT");
         boolean prices = management || has(a, "ROLE_INVENTORY");
+        // Free text can carry cost ("receipt was 58.50 not 85.50"): a cost-reset reason is Management's, receipt notes
+        // follow the receipt prices.
+        String reason = m.type() == MovementType.COST_RESET && !management ? null : m.reason();
+        String notes = m.type() == MovementType.RECEIPT && !prices ? null : m.notes();
         return new MovementResponse(m.id(), m.createdAt(), m.type(), m.onHandDelta(), m.committedDelta(),
-                m.onHandAfter(), m.committedAfter(), m.orderId(), m.orderNo(), m.reference(), m.reason(), m.notes(),
+                m.onHandAfter(), m.committedAfter(), m.orderId(), m.orderNo(), m.reference(), reason, notes,
                 m.receiptMode(), prices ? m.purchasePrice() : null, prices ? m.pickupCost() : null,
                 prices ? m.landedCost() : null, management ? m.avgCostAfter() : null, m.createdByName());
     }
