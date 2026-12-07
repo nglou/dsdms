@@ -31,6 +31,19 @@ h2 {
     background: #fff3cd;
     color: #4d3b00;
   }
+
+  // The text takes the room; the button keeps its one-line label and drops below the text on narrow screens.
+  flex-wrap: wrap;
+
+  > span {
+    flex: 1 1 280px;
+  }
+
+  > a,
+  > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 .tiles {
