@@ -48,7 +48,7 @@ Other framework errors (unknown path, wrong method, unsupported media type) use 
 | GET | `/prices/scheduled` | all scheduled (future) changes, oldest first; empty list when none (D36) |
 | POST | `/prices` | Mgmt; price (above 0, at most 9,999.9999, 4 decimals; else 400 `VALIDATION_FAILED`), `effectiveFrom` (null = now), notes; effective now closes an open price review |
 | PUT/DELETE | `/prices/{id}` | Mgmt; scheduled (future) changes only; an edit moves it to another future time (D36) |
-| GET | `/prices/review` | Mgmt: open review or 204 (D32) |
+| GET | `/prices/review` | Mgmt: open review or 204 (D32). Besides the opening receipt (`receiptReference`) it carries `receiptCount` (receipts since it opened, the opening one included), `latestReceiptAt` and `latestReceiptReference` (the most recent receipt; the opening one when there is only one) |
 | POST | `/prices/review/keep` | Mgmt: keep current price, closes the review |
 | GET/PUT | `/settings/oversell-tolerance` | Mgmt (D33); PUT carries `litres` (0 to 1,000,000) and `version` |
 

@@ -20,6 +20,8 @@ Orders are priced when they are confirmed and keep that price. A new price affec
 
 Every time Inventory records a receipt, a banner appears on your **Dashboard** and on the **Prices** screen: "Fuel received ... Review the base price." It shows the average cost now and what it was before. The hint says: until you review the price, Sales can sell only the litres that were in stock before the delivery at the current price.
 
+If more receipts come in before you review, they are added to the same review. The banner then says how many receipts came in since it opened and names the latest one. The average cost includes all of them.
+
 Close the review in one of two ways:
 
 - **Change price** with **Effective now**, to a new price or the same price again.
