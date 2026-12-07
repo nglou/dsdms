@@ -49,3 +49,10 @@ body {
   margin: 0 0 8px;
   color: var(--mat-sys-error);
 }
+
+/* Dynamic subscripts reserve no space, so keep a gap before the next element. */
+.mat-mdc-dialog-container
+  .mat-mdc-dialog-content.dialog-form
+  mat-form-field:has(.mat-mdc-form-field-subscript-dynamic-size) {
+  margin-bottom: 12px;
+}
