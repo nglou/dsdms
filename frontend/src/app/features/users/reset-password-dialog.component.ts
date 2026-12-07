@@ -11,6 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { PasswordToggleComponent } from '../../shared/password-toggle.component';
 import { problemOf } from '../../core/problem';
 import { UserResponse, UsersApi } from './users.api';
 
@@ -28,6 +29,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    PasswordToggleComponent,
   ],
   templateUrl: './reset-password-dialog.component.html',
   styles: `

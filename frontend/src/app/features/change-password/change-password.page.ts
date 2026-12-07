@@ -12,6 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { PasswordToggleComponent } from '../../shared/password-toggle.component';
 import { AuthService } from '../../core/auth.service';
 import { problemOf } from '../../core/problem';
 import { finalize } from 'rxjs';
@@ -30,6 +31,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    PasswordToggleComponent,
   ],
   templateUrl: './change-password.page.html',
   styleUrl: './change-password.page.scss',

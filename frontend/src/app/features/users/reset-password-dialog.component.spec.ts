@@ -68,4 +68,27 @@ describe('ResetPasswordDialogComponent', () => {
     expect(el().textContent).toContain('That password is too common.');
     expect(close).not.toHaveBeenCalled();
   });
+
+  it('toggles each password field independently without submitting', async () => {
+    await fill('Diesel-Truck-42', 'Diesel-Truck-42');
+    const a = el().querySelector<HTMLInputElement>('input[name=newPassword]')!;
+    const b = el().querySelector<HTMLInputElement>('input[name=confirmPassword]')!;
+    const toggles = el().querySelectorAll<HTMLButtonElement>('app-password-toggle button');
+    expect(toggles.length).toBe(2);
+    toggles[0].click();
+    await fixture.whenStable();
+    expect(a.type).toBe('text');
+    expect(b.type).toBe('password');
+    expect(a.value).toBe('Diesel-Truck-42');
+    expect(submit().disabled).toBe(false);
+    expect(resetPassword).not.toHaveBeenCalled();
+  });
+
+  it('gives the new password field a dynamic subscript so its hint cannot overlap', () => {
+    expect(
+      el()
+        .querySelector('mat-form-field:has(input[name=newPassword])')!
+        .querySelector('.mat-mdc-form-field-subscript-dynamic-size'),
+    ).not.toBeNull();
+  });
 });

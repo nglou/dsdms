@@ -119,4 +119,30 @@ describe('ChangePasswordPage', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/');
     expect(named('Sign out')).toBeDefined();
   });
+
+  it('toggles each password field independently without submitting', async () => {
+    await fill('old-password', 'Diesel-Truck-42', 'Diesel-Truck-42');
+    const toggles = el().querySelectorAll<HTMLButtonElement>('app-password-toggle button');
+    const types = () =>
+      ['currentPassword', 'newPassword', 'confirmPassword'].map(
+        (n) => el().querySelector<HTMLInputElement>(`input[name=${n}]`)!.type,
+      );
+    expect(toggles.length).toBe(3);
+    expect(types()).toEqual(['password', 'password', 'password']);
+    toggles[1].click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['password', 'text', 'password']);
+    expect(button().disabled).toBe(false);
+    expect(changePassword).not.toHaveBeenCalled();
+  });
+
+  it('gives the fields with a hint or server error a dynamic subscript', () => {
+    for (const n of ['currentPassword', 'newPassword']) {
+      expect(
+        el()
+          .querySelector(`mat-form-field:has(input[name=${n}])`)!
+          .querySelector('.mat-mdc-form-field-subscript-dynamic-size'),
+      ).not.toBeNull();
+    }
+  });
 });

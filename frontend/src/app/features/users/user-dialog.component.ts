@@ -12,6 +12,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { PasswordToggleComponent } from '../../shared/password-toggle.component';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { problemOf } from '../../core/problem';
 import { Problem, Role } from '../../core/models';
@@ -39,6 +40,7 @@ function atLeastOneRole(group: AbstractControl): ValidationErrors | null {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    PasswordToggleComponent,
     MatSlideToggleModule,
   ],
   templateUrl: './user-dialog.component.html',
