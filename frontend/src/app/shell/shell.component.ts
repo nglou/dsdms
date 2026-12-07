@@ -1,12 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { BreakpointObserver } from '@angular/cdk/layout';
+import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
@@ -24,6 +25,7 @@ import { visibleMenu } from './menu';
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatMenuModule,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -38,10 +40,14 @@ export class ShellComponent {
     const me = this.me();
     return me ? visibleMenu(me) : [];
   });
+  private readonly breakpoints = inject(BreakpointObserver);
   protected readonly narrow = toSignal(
-    inject(BreakpointObserver)
-      .observe('(max-width: 1023.98px)')
-      .pipe(map((state) => state.matches)),
+    this.breakpoints.observe('(max-width: 1023.98px)').pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  // Phone widths: the top bar folds the user name and its buttons into an account menu.
+  protected readonly phone = toSignal(
+    this.breakpoints.observe(Breakpoints.XSmall).pipe(map((state) => state.matches)),
     { initialValue: false },
   );
   protected readonly version = VERSION;

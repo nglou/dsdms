@@ -17,6 +17,16 @@
   margin-right: 8px;
 }
 
+.top-bar {
+  @media (max-width: 599.98px) {
+    padding: 0 4px 0 8px;
+  }
+}
+
+.account-name {
+  font-weight: 500;
+}
+
 .body {
   flex: 1;
 }

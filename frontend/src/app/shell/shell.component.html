@@ -6,9 +6,20 @@
   }
   <span class="app-name">DSDMS</span>
   <span class="spacer"></span>
-  <span class="user-name">{{ me()?.fullName }}</span>
-  <button mat-button type="button" (click)="changePassword()">Change password</button>
-  <button mat-button type="button" (click)="logout()">Log out</button>
+  @if (phone()) {
+    <button mat-icon-button type="button" aria-label="Account" [matMenuTriggerFor]="account">
+      <mat-icon>account_circle</mat-icon>
+    </button>
+    <mat-menu #account="matMenu">
+      <button mat-menu-item type="button" disabled class="account-name">{{ me()?.fullName }}</button>
+      <button mat-menu-item type="button" (click)="changePassword()">Change password</button>
+      <button mat-menu-item type="button" (click)="logout()">Log out</button>
+    </mat-menu>
+  } @else {
+    <span class="user-name">{{ me()?.fullName }}</span>
+    <button mat-button type="button" (click)="changePassword()">Change password</button>
+    <button mat-button type="button" (click)="logout()">Log out</button>
+  }
 </mat-toolbar>
 
 <mat-sidenav-container class="body">
