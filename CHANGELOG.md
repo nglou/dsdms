@@ -23,6 +23,13 @@ Fixed after the final review:
 - Confirm, submit for approval and approve refuse an inactive customer, and a unit price of 0 or less; base price and customer adjustment are capped at 9,999.9999. Confirm now reads the price under the review lock.
 - The order screen no longer sends Inventory users to the dashboard from the customer name; the Playwright default target is the dev server, not the office server.
 
+Changed after the first browser test:
+
+- The price review banner shows how many receipts came in since the review opened and the latest one, not only the first.
+- Password fields (Change password, New user, Reset password) have a show/hide button; the login page does not.
+- Long hints no longer overlap the field or error line below them (New user, Reset password, Change password, price adjustment).
+- On a phone the top bar folds the user name, Change password and Log out into an account menu; on a tablet a long name is shortened with "…".
+
 Not in this version: customer CSV import (moved out of M1, D37), delivery scheduling with trucks and drivers (M2), payments and receivables (M3).
 
 Upgrade notes:
