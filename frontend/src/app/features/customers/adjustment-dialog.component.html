@@ -1,7 +1,7 @@
 <h2 mat-dialog-title>Change price adjustment</h2>
 <form [formGroup]="form" (ngSubmit)="submit()">
   <mat-dialog-content class="dialog-form">
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Adjustment per litre (₱)</mat-label>
       <input
         matInput

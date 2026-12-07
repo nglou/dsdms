@@ -72,4 +72,13 @@ describe('AdjustmentDialogComponent', () => {
     await fixture.whenStable();
     expect(el().querySelector('[role=alert]')?.textContent).toContain('Someone else changed');
   });
+
+  it('uses a dynamic subscript so a wrapped hint cannot overlap the error line', async () => {
+    await setup();
+    expect(
+      el()
+        .querySelector('mat-form-field:has(input[name=priceAdjustment])')!
+        .querySelector('.mat-mdc-form-field-subscript-dynamic-size'),
+    ).not.toBeNull();
+  });
 });
