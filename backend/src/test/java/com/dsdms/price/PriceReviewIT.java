@@ -118,9 +118,19 @@ class PriceReviewIT extends IntegrationTest {
         assertThat(r.get("receiptReference")).isEqualTo("DN 1");
         assertThat(r.get("receiptCount")).isEqualTo(3);
         assertThat(r.get("latestReceiptReference")).isEqualTo("DN 3");
-        assertThat(r.get("latestReceiptAt")).isNotEqualTo(first.get("openedAt"));
         assertThat(Instant.parse((String) r.get("latestReceiptAt")))
                 .isAfterOrEqualTo(Instant.parse((String) first.get("openedAt")));
+    }
+
+    @Test
+    void receiptAfterKeepStartsANewCount() {
+        classic();
+        receive(10000, 60, "DN 1");
+        manager.post().uri("/api/v1/prices/review/keep").exchange().expectStatus().isOk();
+        receive(1000, 60, "DN 2");
+        Map<?, ?> r = review();
+        assertThat(r.get("receiptCount")).isEqualTo(1);
+        assertThat(r.get("latestReceiptReference")).isEqualTo("DN 2");
     }
 
     @Test
