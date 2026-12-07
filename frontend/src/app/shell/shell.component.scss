@@ -15,6 +15,11 @@
 
 .user-name {
   margin-right: 8px;
+  min-width: 0;
+  max-width: 30vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .top-bar {
@@ -24,7 +29,9 @@
 }
 
 .account-name {
+  padding: 12px 16px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .body {

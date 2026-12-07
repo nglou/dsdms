@@ -53,6 +53,8 @@ describe('ShellComponent', () => {
     await fixture.whenStable();
   }
 
+  afterEach(() => fixture?.destroy());
+
   const el = () => fixture.nativeElement as HTMLElement;
   const button = (text: string) =>
     Array.from(el().querySelectorAll<HTMLButtonElement>('button')).find((b) =>
@@ -105,9 +107,18 @@ describe('ShellComponent', () => {
     expect(el().querySelector('button[aria-label="Toggle menu"]')).not.toBeNull();
   });
 
+  it('keeps the text buttons and name, without the Account button, between 600 and 1023px', async () => {
+    await setup(true, false);
+    expect(el().querySelector('.user-name')?.textContent).toContain('Ada Admin');
+    expect(el().querySelector('.user-name')?.getAttribute('title')).toBe('Ada Admin');
+    expect(button('Log out')).toBeDefined();
+    expect(button('Change password')).toBeDefined();
+    expect(el().querySelector('button[aria-label^="Account"]')).toBeNull();
+  });
+
   describe('on a phone', () => {
     const accountButton = () =>
-      el().querySelector<HTMLButtonElement>('button[aria-label="Account"]');
+      el().querySelector<HTMLButtonElement>('button[aria-label^="Account"]');
     const menuItem = (text: string) =>
       Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button')).find(
         (b) => b.textContent?.includes(text),
@@ -120,6 +131,7 @@ describe('ShellComponent', () => {
     it('shows the Account button instead of the name and text buttons', async () => {
       await setup(true, true);
       expect(accountButton()).not.toBeNull();
+      expect(accountButton()!.getAttribute('aria-label')).toBe('Account, Ada Admin');
       expect(button('Log out')).toBeUndefined();
       expect(button('Change password')).toBeUndefined();
       expect(el().querySelector('.user-name')).toBeNull();
@@ -128,8 +140,9 @@ describe('ShellComponent', () => {
     it('shows the full name when the menu is opened', async () => {
       await setup(true, true);
       await openMenu();
-      expect(menuItem('Ada Admin')).toBeDefined();
-      expect(menuItem('Ada Admin')!.disabled).toBe(true);
+      const header = document.querySelector('.mat-mdc-menu-panel .account-name');
+      expect(header?.textContent).toContain('Ada Admin');
+      expect(header?.closest('button')).toBeNull();
     });
 
     it('logs out from the menu then navigates to /login', async () => {

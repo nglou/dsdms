@@ -7,16 +7,17 @@
   <span class="app-name">DSDMS</span>
   <span class="spacer"></span>
   @if (phone()) {
-    <button mat-icon-button type="button" aria-label="Account" [matMenuTriggerFor]="account">
+    <button mat-icon-button type="button" [attr.aria-label]="me()?.fullName ? 'Account, ' + me()!.fullName : 'Account'" [matMenuTriggerFor]="account">
       <mat-icon>account_circle</mat-icon>
     </button>
     <mat-menu #account="matMenu">
-      <button mat-menu-item type="button" disabled class="account-name">{{ me()?.fullName }}</button>
+      <div class="account-name">{{ me()?.fullName }}</div>
+      <mat-divider />
       <button mat-menu-item type="button" (click)="changePassword()">Change password</button>
       <button mat-menu-item type="button" (click)="logout()">Log out</button>
     </mat-menu>
   } @else {
-    <span class="user-name">{{ me()?.fullName }}</span>
+    <span class="user-name" [attr.title]="me()?.fullName">{{ me()?.fullName }}</span>
     <button mat-button type="button" (click)="changePassword()">Change password</button>
     <button mat-button type="button" (click)="logout()">Log out</button>
   }
