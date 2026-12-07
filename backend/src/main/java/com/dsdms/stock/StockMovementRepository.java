@@ -8,10 +8,15 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Optional;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
 
     long countByTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(MovementType type, Instant from, Instant to);
+
+    long countByTypeAndIdGreaterThanEqual(MovementType type, long id);
+
+    Optional<StockMovement> findFirstByTypeAndIdGreaterThanEqualOrderByIdDesc(MovementType type, long id);
 
     @Query("""
             select m from StockMovement m

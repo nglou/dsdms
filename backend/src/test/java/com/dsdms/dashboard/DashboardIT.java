@@ -209,6 +209,9 @@ class DashboardIT extends IntegrationTest {
         receive(10000, 58);
         Map<?, ?> review = (Map<?, ?>) dashboard(manager).get("priceReview");
         assertThat(review.get("receiptReference")).isEqualTo("DN 10000");
+        assertThat(review.get("receiptCount")).isEqualTo(1);
+        assertThat(review.get("latestReceiptReference")).isEqualTo("DN 10000");
+        assertThat(review.get("latestReceiptAt")).isEqualTo(review.get("openedAt"));
         assertThat(dec(review.get("avgCostNow"))).isEqualByComparingTo("58");
         post(manager, "/prices/review/keep", Map.of()).expectStatus().isOk();
         assertThat(dashboard(manager).get("priceReview")).isNull();

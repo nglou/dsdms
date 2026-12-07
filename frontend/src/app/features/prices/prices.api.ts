@@ -23,7 +23,7 @@ export interface PriceReviewResponse {
   id: number;
   /** ISO instant, UTC. */
   openedAt: string;
-  receiptReference: string;
+  receiptReference: string | null;
   avgCostBefore: number | null;
   avgCostNow: number | null;
   basePriceAtOpen: number | null;
@@ -32,6 +32,11 @@ export interface PriceReviewResponse {
   oldPriceLitresStart: number;
   oldPriceLitresRemaining: number;
   uncostedLitres: number;
+  /** Receipts since the review opened, including the opening one. */
+  receiptCount: number;
+  /** ISO instant, UTC. */
+  latestReceiptAt: string;
+  latestReceiptReference: string | null;
 }
 
 export interface Tolerance {

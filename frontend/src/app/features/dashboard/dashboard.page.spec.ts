@@ -6,6 +6,7 @@ import { signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { DashboardResponse } from './dashboard.api';
 import { DashboardPage } from './dashboard.page';
+import { review } from '../../../testing/fixtures';
 
 const stock = {
   onHand: 10000,
@@ -97,6 +98,9 @@ describe('DashboardPage', () => {
           oldPriceLitresStart: 5000,
           oldPriceLitresRemaining: 5000,
           uncostedLitres: 0,
+          receiptCount: 1,
+          latestReceiptAt: '2026-11-29T01:00:00Z',
+          latestReceiptReference: 'DN 4471',
         },
         price: {
           current: 62.5,
@@ -115,6 +119,43 @@ describe('DashboardPage', () => {
     expect(t).toContain("Prices don't change by themselves: review after each delivery.");
     expect(t).toContain('Average cost ₱59.2500/L');
     expect(t).toContain('Margin ₱3.2500/L');
+  });
+
+  it('reviewBannerCountsEveryReceipt', async () => {
+    await setup(
+      dashboard({
+        priceReview: {
+          id: 1,
+          openedAt: '2026-11-29T01:00:00Z',
+          receiptReference: 'DN 1',
+          avgCostBefore: 58.0714,
+          avgCostNow: 59.25,
+          basePriceAtOpen: 62.5,
+          basePriceNow: 62.5,
+          marginNow: 3.25,
+          oldPriceLitresStart: 5000,
+          oldPriceLitresRemaining: 5000,
+          uncostedLitres: 0,
+          receiptCount: 3,
+          latestReceiptAt: '2026-11-29T06:30:00Z',
+          latestReceiptReference: 'DN 3',
+        },
+      }),
+      ['MANAGEMENT'],
+    );
+    const t = text().replace(/\s+/g, ' ');
+    expect(t).toContain(
+      '3 fuel receipts since 29 Nov 2026 09:00 (DN 1); latest 29 Nov 2026 14:30 (DN 3). Average cost now ₱59.2500/L (was ₱58.0714/L). Review the base price.',
+    );
+  });
+
+  it('reviewBannerWithoutReference', async () => {
+    await setup(
+      dashboard({ priceReview: review({ receiptReference: null, latestReceiptReference: null }) }),
+      ['MANAGEMENT'],
+    );
+    expect(text()).not.toContain('null');
+    expect(text()).not.toContain('()');
   });
 
   it('setPriceButtonOnlyForManagement', async () => {

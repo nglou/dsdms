@@ -13,7 +13,11 @@
   @if (d.priceReview; as r) {
     <div class="banner warn" role="status">
       <span>
-        Fuel received ({{ r.receiptReference }}). Average cost now ₱{{ price(r.avgCostNow) }}/L{{ was(r.avgCostBefore) }}. Review the base price.
+        @if (r.receiptCount > 1) {
+          {{ r.receiptCount }} fuel receipts since {{ manila(r.openedAt) }}{{ r.receiptReference ? ' (' + r.receiptReference + ')' : '' }}; latest {{ manila(r.latestReceiptAt) }}{{ r.latestReceiptReference ? ' (' + r.latestReceiptReference + ')' : '' }}. Average cost now ₱{{ price(r.avgCostNow) }}/L{{ was(r.avgCostBefore) }}. Review the base price.
+        } @else {
+          Fuel received{{ r.receiptReference ? ' (' + r.receiptReference + ')' : '' }}. Average cost now ₱{{ price(r.avgCostNow) }}/L{{ was(r.avgCostBefore) }}. Review the base price.
+        }
       </span>
       <a mat-flat-button routerLink="/prices">Review price</a>
     </div>

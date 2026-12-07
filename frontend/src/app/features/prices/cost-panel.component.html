@@ -2,10 +2,16 @@
   <section class="cost-panel" aria-label="Cost and price review">
     @if (review(); as r) {
       <div class="banner" role="status">
-        <strong>Fuel received {{ manila(r.openedAt) }} ({{ r.receiptReference }}). Review the base price.</strong>
+        <strong>
+          @if (r.receiptCount > 1) {
+            {{ r.receiptCount }} fuel receipts since {{ manila(r.openedAt) }}{{ r.receiptReference ? ' (' + r.receiptReference + ')' : '' }}; latest {{ manila(r.latestReceiptAt) }}{{ r.latestReceiptReference ? ' (' + r.latestReceiptReference + ')' : '' }}. Review the base price.
+          } @else {
+            Fuel received {{ manila(r.openedAt) }}{{ r.receiptReference ? ' (' + r.receiptReference + ')' : '' }}. Review the base price.
+          }
+        </strong>
         @if (r.uncostedLitres > 0) {
           <p>
-            {{ litres(r.uncostedLitres) }} already in stock had no cost and were valued at this receipt's
+            {{ litres(r.uncostedLitres) }} already in stock had no cost and were valued at {{ r.receiptCount > 1 ? "the first receipt's" : "this receipt's" }}
             cost. Use Set average cost (Inventory screen) if that is wrong.
           </p>
         }

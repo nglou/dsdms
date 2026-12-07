@@ -8,6 +8,7 @@ import com.dsdms.price.dto.PriceReviewResponse;
 import com.dsdms.stock.FuelReceivedEvent;
 import com.dsdms.stock.StockLevelRepository;
 import com.dsdms.stock.StockMovement;
+import com.dsdms.stock.MovementType;
 import com.dsdms.stock.StockMovementRepository;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -138,8 +139,13 @@ public class PriceReviewService {
         BigDecimal baseNow = currentPrice().orElse(null);
         BigDecimal margin = avgNow == null || baseNow == null ? null : baseNow.subtract(avgNow);
         String reference = movements.findById(r.getOpenedByMovementId()).map(StockMovement::getReference).orElse(null);
+        long from = r.getOpenedByMovementId();
+        int receipts = (int) movements.countByTypeAndIdGreaterThanEqual(MovementType.RECEIPT, from);
+        Optional<StockMovement> latest = movements.findFirstByTypeAndIdGreaterThanEqualOrderByIdDesc(
+                MovementType.RECEIPT, from);
         return new PriceReviewResponse(r.getId(), r.getOpenedAt(), reference, r.getAvgCostBefore(), avgNow,
                 r.getBasePriceAtOpen(), baseNow, margin, r.getOldPriceLitresStart(), r.getOldPriceLitresRemaining(),
-                r.getUncostedLitres());
+                r.getUncostedLitres(), receipts, latest.map(StockMovement::getCreatedAt).orElse(r.getOpenedAt()),
+                latest.map(StockMovement::getReference).orElse(reference));
     }
 }

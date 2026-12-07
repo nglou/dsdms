@@ -79,6 +79,9 @@ class PriceReviewIT extends IntegrationTest {
         assertThat(num(r, "basePriceNow")).isEqualByComparingTo("62.5000");
         assertThat(num(r, "marginNow")).isEqualByComparingTo("4.4286");
         assertThat(r.get("receiptReference")).isEqualTo("DN 77");
+        assertThat(r.get("receiptCount")).isEqualTo(1);
+        assertThat(r.get("latestReceiptReference")).isEqualTo("DN 77");
+        assertThat(r.get("latestReceiptAt")).isEqualTo(r.get("openedAt"));
     }
 
     @Test
@@ -101,6 +104,23 @@ class PriceReviewIT extends IntegrationTest {
         assertThat(r.get("receiptReference")).isEqualTo("DN 1");
         // (18000*57 + 10000*60 + 10000*61) / 38000
         assertThat(num(r, "avgCostNow")).isEqualByComparingTo("58.8421");
+    }
+
+    @Test
+    void reviewCountsEveryReceiptAndNamesTheLatest() {
+        classic();
+        receive(10000, 60, "DN 1");
+        Map<?, ?> first = review();
+        clock.set(Instant.parse("2026-12-01T03:00:00Z"));
+        receive(1000, 60, "DN 2");
+        receive(1000, 60, "DN 3");
+        Map<?, ?> r = review();
+        assertThat(r.get("receiptReference")).isEqualTo("DN 1");
+        assertThat(r.get("receiptCount")).isEqualTo(3);
+        assertThat(r.get("latestReceiptReference")).isEqualTo("DN 3");
+        assertThat(r.get("latestReceiptAt")).isNotEqualTo(first.get("openedAt"));
+        assertThat(Instant.parse((String) r.get("latestReceiptAt")))
+                .isAfterOrEqualTo(Instant.parse((String) first.get("openedAt")));
     }
 
     @Test

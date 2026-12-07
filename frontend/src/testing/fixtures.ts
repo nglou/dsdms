@@ -38,6 +38,9 @@ export const review = (over: Partial<PriceReviewResponse> = {}): PriceReviewResp
   oldPriceLitresStart: 30000,
   oldPriceLitresRemaining: 12000,
   uncostedLitres: 0,
+  receiptCount: 1,
+  latestReceiptAt: '2026-11-29T01:14:00Z',
+  latestReceiptReference: 'DR-1001',
   ...over,
 });
 

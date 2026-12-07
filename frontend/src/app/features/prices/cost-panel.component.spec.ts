@@ -76,6 +76,33 @@ describe('CostPanelComponent', () => {
     );
   });
 
+  it('singleReceiptBanner', async () => {
+    await load({ review: review() });
+    expect(text().replace(/\s+/g, ' ')).toContain('Fuel received 29 Nov 2026 09:14 (DR-1001). Review the base price.');
+  });
+
+  it('banner counts every receipt and uncosted litres name the first one', async () => {
+    await load({
+      review: review({
+        receiptCount: 3,
+        latestReceiptAt: '2026-11-29T06:30:00Z',
+        latestReceiptReference: 'DR-1003',
+        uncostedLitres: 5000,
+      }),
+    });
+    const t = text().replace(/\s+/g, ' ');
+    expect(t).toContain(
+      '3 fuel receipts since 29 Nov 2026 09:14 (DR-1001); latest 29 Nov 2026 14:30 (DR-1003). Review the base price.',
+    );
+    expect(t).toContain("were valued at the first receipt's cost.");
+  });
+
+  it('banner leaves out a missing reference', async () => {
+    await load({ review: review({ receiptReference: null, latestReceiptReference: null }) });
+    expect(text()).not.toContain('null');
+    expect(text()).not.toContain('()');
+  });
+
   it('showsCostAndMargin', async () => {
     await load();
     expect(text()).toContain('58.0714');
