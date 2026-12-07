@@ -172,7 +172,7 @@ Buttons shown per role and state. An order awaiting approval shows Management an
 │ [ + Receive fuel ]   [ ± Adjust ]                               │
 │                                                                 │
 │ Log   Type [All ▾]  From [ ] To [ ]                             │
-│ When          Type        On hand Δ  Committed Δ  On hand  Ref/Order/Reason      By   │
+│ When          Type        On hand chg  Committed chg  On hand  Ref/Order/Reason      By   │
 │ 26 Nov 13:02  DELIVERY     -2,000     -2,000      48,000   SO-261125-0007        R.Tan│
 │ 26 Nov 09:15  COMMIT            0     +5,000      50,000   SO-261126-0003        A.Lim│
 │ 26 Nov 07:30  RECEIPT     +20,000          0      50,000   DN 55120 (supplier)   K.Go │

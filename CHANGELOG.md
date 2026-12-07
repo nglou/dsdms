@@ -29,6 +29,7 @@ Changed after the first browser test:
 - Password fields (Change password, New user, Reset password) have a show/hide button; the login page does not.
 - Long hints no longer overlap the field or error line below them (New user, Reset password, Change password, price adjustment).
 - On a phone the top bar folds the user name, Change password and Log out into an account menu; on a tablet a long name is shortened with "…".
+- The stock log columns "On hand Δ" and "Committed Δ" are now "On hand change" and "Committed change".
 
 Not in this version: customer CSV import (moved out of M1, D37), delivery scheduling with trucks and drivers (M2), payments and receivables (M3).
 
