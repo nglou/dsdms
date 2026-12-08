@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.2.0 (unreleased; tag after the final review and the browser check)
+## 0.2.0 (2026-12-08)
 
 Image file for the office server: `dsdms-0.2.0.tar` (both images, `dsdms-backend:0.2.0` and `dsdms-frontend:0.2.0`); load it with `docker load -i dsdms-0.2.0.tar`.
 

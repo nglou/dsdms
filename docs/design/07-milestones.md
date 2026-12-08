@@ -26,6 +26,7 @@ Approach A: one workflow stage per milestone. Each milestone is released as a ve
 - Basic audit log viewer (S16).
 
 **Done when** Sales can take and confirm a day's orders with correct prices and committed stock; Inventory can record receipts and recounts; the average cost matches the owner's own calculation; numbers match a parallel Excel run for one week.
+*Amended 2026-12-08 (D48):* M1 is released as `v0.2.0` before the parallel run; the customer's own trial takes its place, and findings ship as `0.2.x` patch releases.
 
 **Retires:** stock spreadsheet, order intake spreadsheet.
 
