@@ -6,13 +6,13 @@ Design documents: [docs/design/README.md](docs/design/README.md). Current status
 
 ## Building a release
 
-Images are built on a development machine and moved to the server as one file; there is no registry. Replace `0.1.0`
-with the release version.
+Images are built on a development machine and moved to the server as one file; there is no registry. Set the version to
+the release you are building (the examples show `0.2.0`, the latest release).
 
 Git Bash:
 
 ```sh
-VERSION=0.1.0
+VERSION=0.2.0
 docker build -t dsdms-backend:$VERSION backend
 docker build -t dsdms-frontend:$VERSION frontend
 docker save -o dsdms-$VERSION.tar dsdms-backend:$VERSION dsdms-frontend:$VERSION
@@ -21,14 +21,15 @@ docker save -o dsdms-$VERSION.tar dsdms-backend:$VERSION dsdms-frontend:$VERSION
 PowerShell:
 
 ```powershell
-$v = '0.1.0'
+$v = '0.2.0'
 docker build -t dsdms-backend:$v backend
 docker build -t dsdms-frontend:$v frontend
 docker save -o dsdms-$v.tar dsdms-backend:$v dsdms-frontend:$v
 ```
 
 Hand over `dsdms-<version>.tar` together with the `deploy/` folder. The operator loads it with
-`docker load -i dsdms-<version>.tar` (see [deploy/README.md](deploy/README.md)).
+`docker load -i dsdms-<version>.tar` (see [deploy/README.md](deploy/README.md), or the short
+[deploy/QUICKSTART.md](deploy/QUICKSTART.md) for a trial install).
 
 Release checklist:
 
@@ -116,8 +117,8 @@ curl -s -c $J -b $J -H "X-XSRF-TOKEN: $(tok)" -H 'Content-Type: application/json
 curl -s -c $J -b $J localhost:8080/api/v1/users
 ```
 
-Endpoints so far: `/api/v1/auth/{csrf,login,logout,me,change-password}` and `/api/v1/users` (list, create,
-`PUT /{id}`, `POST /{id}/reset-password`). See [docs/design/05-api.md](docs/design/05-api.md).
+Endpoint groups under `/api/v1`: `auth`, `users`, `prices`, `customers`, `stock`, `settings`, `orders`, `dashboard`
+and `audit`. Every endpoint, its roles and its error codes are in [docs/design/05-api.md](docs/design/05-api.md).
 
 To start over with an empty database (this deletes all local data): `docker rm -f dsdms-db`, then
 `docker volume rm dsdms-dev-pgdata`, and repeat step 1.
@@ -154,3 +155,6 @@ npx ng test --watch=false
 
 Change `D:\PortableApps\node-v24.22.3-win-x64` to wherever Node 24 is installed on your machine; check with
 `node -v`. The setting lasts only for that terminal.
+
+End-to-end tests (Playwright) run against the dev server by default; how to run them, and why only against a test
+database, is in [frontend/e2e/README.md](frontend/e2e/README.md).

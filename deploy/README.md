@@ -2,6 +2,8 @@
 
 DSDMS runs as Docker containers (Linux containers; on Windows use Docker Desktop with WSL 2). Every command below is given for bash (Linux, macOS, Git Bash) and for Windows PowerShell 5.1, or as one command that works in both. Run them from this `deploy/` folder.
 
+For a quick trial or demo install, [QUICKSTART.md](QUICKSTART.md) is the short version of this page.
+
 ## Install
 
 1. Get the release: this `deploy/` folder plus the image file `dsdms-<version>.tar` (both images, `dsdms-backend:<version>` and `dsdms-frontend:<version>`). Copy both to the server and load the images (same command in bash and PowerShell):
