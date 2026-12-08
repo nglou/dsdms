@@ -37,3 +37,22 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Shared layout and error text of the form dialogs (selectors as specific as Material's own dialog-content rules, which they must override); a dialog adjusts only what differs. */
+.mat-mdc-dialog-container .mat-mdc-dialog-content.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-content.dialog-form .error {
+  margin: 0 0 8px;
+  color: var(--mat-sys-error);
+}
+
+/* Dynamic subscripts reserve no space, so keep a gap before the next element. */
+.mat-mdc-dialog-container
+  .mat-mdc-dialog-content.dialog-form
+  mat-form-field:has(.mat-mdc-form-field-subscript-dynamic-size) {
+  margin-bottom: 12px;
+}

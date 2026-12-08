@@ -19,15 +19,17 @@
       <input matInput name="fullName" formControlName="fullName" autocomplete="off" />
     </mat-form-field>
     @if (!editing) {
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Initial password</mat-label>
         <input
           matInput
+          #pw1
           type="password"
           name="initialPassword"
           formControlName="initialPassword"
           autocomplete="new-password"
         />
+        <app-password-toggle matSuffix [input]="pw1" />
         <mat-hint>At least 8 characters. The user must change it at first login.</mat-hint>
         @if (form.controls.initialPassword.hasError('minlength')) {
           <mat-error>Must be at least 8 characters.</mat-error>

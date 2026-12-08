@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.search {
+  width: 280px;
+}
+
+.terms {
+  width: 160px;
+}
+
+.table {
+  width: 100%;
+}
+
+.num {
+  text-align: right;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.empty,
+.truncated {
+  padding: 16px;
+  color: var(--mat-sys-on-surface-variant);
+}

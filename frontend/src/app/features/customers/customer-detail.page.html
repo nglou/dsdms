@@ -1,0 +1,100 @@
+<a class="back" routerLink="/customers">&larr; Customers</a>
+
+@if (customer(); as c) {
+  <div class="toolbar">
+    <h1>{{ c.code }} {{ c.name }}</h1>
+    @if (!c.active) {
+      <span class="badge">Inactive</span>
+    }
+    @if (canEdit) {
+      <button mat-flat-button type="button" (click)="edit(c)">Edit</button>
+    }
+  </div>
+
+  <dl class="fields">
+    <dt>Contact</dt>
+    <dd>{{ c.contactPerson || '—' }}</dd>
+    <dt>Phone</dt>
+    <dd>{{ c.phone || '—' }}</dd>
+    <dt>Email</dt>
+    <dd>{{ c.email || '—' }}</dd>
+    <dt>Tax ID</dt>
+    <dd>{{ c.taxId || '—' }}</dd>
+    <dt>Office</dt>
+    <dd>{{ c.officeAddress || '—' }}</dd>
+    <dt>Default terms</dt>
+    <dd>{{ termsLabel(c.defaultPaymentTerm, c.defaultPostpaidDays) }}</dd>
+    <dt>Price adjustment</dt>
+    <dd>
+      {{ adjustment(c.priceAdjustment) }} /L
+      @if (canAdjust) {
+        <button mat-button type="button" (click)="changeAdjustment(c)">Change adjustment</button>
+      }
+    </dd>
+    <dt>Active</dt>
+    <dd>{{ c.active ? 'Yes' : 'No' }}</dd>
+    <dt>Notes</dt>
+    <dd>{{ c.notes || '—' }}</dd>
+  </dl>
+
+  <div class="section-head">
+    <h2>Delivery addresses</h2>
+    @if (canEdit) {
+      <button mat-stroked-button type="button" (click)="addAddress(c)">+ Add address</button>
+    }
+  </div>
+  <ul class="addresses">
+    @for (a of c.addresses; track a.id) {
+      <li [class.inactive]="!a.active">
+        <div>
+          <strong>{{ a.label }}</strong>
+          @if (!a.active) {
+            <span class="badge">Inactive</span>
+          }
+          <div>{{ a.address }}</div>
+          @if (a.contactPerson || a.phone) {
+            <div class="meta">{{ contactLine(a) }}</div>
+          }
+        </div>
+        @if (canEdit) {
+          <button mat-button type="button" (click)="editAddress(c, a)">Edit</button>
+        }
+      </li>
+    }
+  </ul>
+
+  <mat-tab-group>
+    <mat-tab label="Orders">
+      @if (orders(); as list) {
+        @if (list.length) {
+          <table class="orders">
+            <thead>
+              <tr>
+                <th>Order no</th>
+                <th class="num">Litres</th>
+                <th>Stage</th>
+                <th class="num">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of list; track o.id) {
+                <tr>
+                  <td><a [routerLink]="['/orders', o.id]">{{ o.orderNo }}</a></td>
+                  <td class="num">{{ int(o.quantityLitres) }}</td>
+                  <td>{{ stageLabels[o.stage] }}</td>
+                  <td class="num">{{ o.balance === null ? '—' : peso(o.balance) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="placeholder">No orders yet.</p>
+        }
+      } @else if (ordersError()) {
+        <p class="placeholder" role="alert">Could not load the orders.</p>
+      }
+    </mat-tab>
+  </mat-tab-group>
+} @else if (loadError(); as message) {
+  <p class="placeholder" role="alert">{{ message }}</p>
+}

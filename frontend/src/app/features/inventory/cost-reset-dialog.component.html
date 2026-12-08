@@ -1,0 +1,30 @@
+<h2 mat-dialog-title>Set average cost</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <app-hint>Use at go-live, or to correct a wrong receipt price.</app-hint>
+    <mat-form-field>
+      <mat-label>Average cost per litre (₱)</mat-label>
+      <input
+        matInput
+        name="avgCost"
+        formControlName="avgCost"
+        inputmode="decimal"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    @if (costError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <mat-form-field>
+      <mat-label>Reason</mat-label>
+      <input matInput name="reason" formControlName="reason" autocomplete="off" />
+    </mat-form-field>
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="!canSave()">Save</button>
+  </mat-dialog-actions>
+</form>

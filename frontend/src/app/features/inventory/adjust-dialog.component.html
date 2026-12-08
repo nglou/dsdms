@@ -1,0 +1,35 @@
+<h2 mat-dialog-title>Adjust stock</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <mat-radio-group formControlName="kind" class="mode" aria-label="Kind of adjustment">
+      <mat-radio-button value="counted">Counted on hand</mat-radio-button>
+      <mat-radio-button value="change">Change by (±)</mat-radio-button>
+    </mat-radio-group>
+    <mat-form-field>
+      <mat-label>{{
+        isCount() ? 'Counted on hand (litres)' : 'Change (litres, + or -)'
+      }}</mat-label>
+      <input
+        matInput
+        name="amount"
+        formControlName="amount"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    @if (amountError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <mat-form-field>
+      <mat-label>Reason</mat-label>
+      <input matInput name="reason" formControlName="reason" autocomplete="off" />
+    </mat-form-field>
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="!canSave()">Save</button>
+  </mat-dialog-actions>
+</form>

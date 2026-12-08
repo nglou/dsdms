@@ -8,7 +8,7 @@ Payment does not happen in one fixed place on that line. Prepaid orders are paid
 
 | Status | Values | Owned by |
 |--------|--------|----------|
-| `order_status` (lifecycle) | `NEW`, `CONFIRMED`, `CANCELLED`, `COMPLETED` | Sales (system sets COMPLETED) |
+| `order_status` (lifecycle) | `NEW`, `AWAITING_APPROVAL`, `CONFIRMED`, `CANCELLED`, `COMPLETED` | Sales (Management approves; system sets COMPLETED) |
 | `delivery_status` | `UNSCHEDULED`, `SCHEDULED`, `DELIVERED` | Delivery |
 | `payment_status` | `UNPAID`, `PARTIAL`, `PAID` | Derived from payment allocations |
 
@@ -17,6 +17,7 @@ Payment does not happen in one fixed place on that line. Prepaid orders are paid
 | Business name | How it shows in DSDMS |
 |---------------|------------------------|
 | New | `order_status = NEW` |
+| Awaiting approval (D33) | `order_status = AWAITING_APPROVAL` |
 | Confirmed | `order_status = CONFIRMED` |
 | For Delivery Schedule | `CONFIRMED` and `delivery_status` in (`UNSCHEDULED`, `SCHEDULED`) |
 | Customer Received | `delivery_status = DELIVERED` |
@@ -33,6 +34,10 @@ stateDiagram-v2
     [*] --> NEW : Sales records the call
     NEW --> CONFIRMED : Sales confirms (same day)\nprice locked, stock committed
     NEW --> CANCELLED : Customer declines / no stock
+    NEW --> AWAITING_APPROVAL : beyond oversell tolerance or\nold-price litres (D32, D33)
+    AWAITING_APPROVAL --> CONFIRMED : Management approves
+    AWAITING_APPROVAL --> NEW : returned / withdrawn
+    AWAITING_APPROVAL --> CANCELLED : cancelled
     CONFIRMED --> CANCELLED : Cancel before delivery\ncommitted stock released
     CONFIRMED --> COMPLETED : DELIVERED and PAID (automatic)
     COMPLETED --> CONFIRMED : payment voided / allocation reversed\n(balance reopens)
@@ -73,7 +78,7 @@ Sales records:
 - Whether the customer wants a sales invoice
 - Notes
 
-The screen shows live: **available stock** and **quoted unit price** (today's base price + customer adjustment). If today has no base price, the order can be saved as NEW but cannot be confirmed.
+The screen shows live: **available stock** and **quoted unit price** (the base price in force now + customer adjustment). If no base price has been set yet, the order can be saved as NEW but cannot be confirmed. If Sales may not confirm it alone (§3.3a), the screen offers **Submit for approval** instead and says why.
 
 An order number is assigned when the order is first saved (format in `03-data-model.md`).
 
@@ -82,12 +87,15 @@ Sales can create a customer inline: name, contact person, phone, email, office a
 
 ### 3.3 Confirmed — price and stock locked
 On confirm, in one database transaction:
-1. Re-read today's base price and the customer's adjustment; set `unit_price = base + adjustment` and `total_amount = unit_price × quantity`. These never change afterwards.
-2. Check `quantity ≤ available`. If not, refuse with a clear message.
+1. Re-read the base price in force now (D34) and the customer's adjustment; set `unit_price = base + adjustment` and `total_amount = unit_price × quantity`. These never change afterwards.
+2. Check the selling limits (§3.3a) unless the user is Management. If they fail, refuse with the reasons; Sales can submit the order for approval.
 3. Add the quantity to **committed** stock and write a `COMMIT` entry to the stock log.
 4. Set `order_status = CONFIRMED`, `delivery_status = UNSCHEDULED`. For PREPAID, set `payment_due_date` now (§5); COD and POSTPAID get theirs later.
 
-The rule (D3) is that orders are confirmed the same day they are taken. Exceptions (an order left NEW overnight) are **[Q-03]**. Default: it stays NEW; if confirmed on a later day it is priced at the confirmation day's base price and the screen warns that the quote has changed.
+The rule (D3) is that orders are confirmed the same day they are taken. Exceptions (an order left NEW overnight) are **[Q-03]**. Default: it stays NEW; if confirmed on a later day it is priced at the base price in force at confirmation and the screen warns that the quote has changed.
+
+### 3.3a Selling limits and Management approval (D32, D33)
+Sales may confirm alone only if: a base price is in force (this one blocks everyone); `committed + quantity ≤ on hand + oversell tolerance` (a Management setting in litres, default 0, on the depot's total); and, while a price review is open (§4), `quantity ≤ old-price litres remaining`. Otherwise the order goes to `AWAITING_APPROVAL` with the reasons (`OVERSELL`, `PRICE_REVIEW`); no stock is committed and no price is set. Management sees the shortfall, average cost and quote, then **approves** (confirmation as in §3.3, limits skipped; unit price = the quote or a price Management types with a reason, recorded as an override) or **returns** it to NEW with a reason. Sales may withdraw it to NEW to edit it. Any confirmation during an open review uses up old-price litres; cancelling or reducing such an order gives them back. Full rules: `docs/superpowers/specs/2026-11-30-fuel-cost-and-oversell-design.md` §4.5–4.6.
 
 ### 3.4 For Delivery Schedule — Delivery team
 The delivery board lists confirmed, undelivered orders by requested date. The team sets a scheduled date and a truck and/or driver. No conflict checks. Requested vs scheduled date may differ; both are kept.
@@ -103,10 +111,10 @@ Prepaid orders not fully paid at delivery time: **[Q-05]**. Default: allowed, wi
 ### 3.6 Payment collection and receipt — Payments team
 See §5 and `03-data-model.md` §6. A payment is recorded once and allocated to one or more orders of the same customer. `payment_status` and balance update immediately.
 
-Stock below the order quantity at delivery (builder's call): the fuel has physically left, so delivery is **always recorded**, even if it takes on-hand below zero. A negative on-hand is flagged on the dashboard and Inventory as "recount needed". Confirmation still refuses to commit more than is available.
+Stock below the order quantity at delivery (builder's call): the fuel has physically left, so delivery is **always recorded**, even if it takes on-hand below zero. A negative on-hand is flagged on the dashboard and Inventory as "recount needed". Committed may exceed on hand only through the oversell tolerance or a Management approval (D33); `committed − on hand` is shown as **oversold litres to procure**, not as a recount signal.
 
 ### 3.6a Corrections after confirmation (builder's call)
-- **Edit a confirmed, undelivered order** (Sales, Management): quantity, delivery address, requested date, payment terms, notes. Price stays locked. A quantity change re-checks availability and writes a `COMMIT`/`RELEASE` movement for the difference. Not allowed once delivered.
+- **Edit a confirmed, undelivered order** (Sales, Management): quantity, delivery address, requested date, payment terms, notes. Price stays locked. A quantity change writes a `COMMIT`/`RELEASE` movement for the difference; an increase by Sales must pass the selling limits (§3.3a) or is refused with "Ask Management to make this change". Not allowed once delivered.
 - **Undo Delivered** (Management only, reason required): `delivery_status` back to `SCHEDULED`, a `DELIVERY_REVERSAL` movement restores on-hand and committed; due dates recomputed.
 - **Cancelled is final.** Re-enter the order if it was cancelled by mistake.
 
@@ -118,11 +126,13 @@ Allowed from NEW or CONFIRMED while not DELIVERED. Requires a reason. If CONFIRM
 
 ## 4. Pricing
 
-- **Base price**: one price per litre per calendar date, set by Management. Future dates can be set in advance.
+- **Base price** (D34): set by Management as a timeline of changes; each change is in force from its date and time until the next one. A change is effective now or scheduled ahead (e.g. "64.00 from 1 Dec 00:00"). It carries over days; there is no daily re-entry. No back-dating; scheduled changes can be edited or deleted until they take effect.
+- **Average cost** (D31): the weighted average cost per litre of the fuel in stock, kept by the system from fuel receipts (purchase price + pickup cost for pickups). Shown to Management beside the base price with the margin (base − average); it never sets the price itself.
+- **Price review** (D32): every fuel receipt asks Management to review the base price. While the review is open, Sales may sell at the current price only up to the old-price litres (§3.3a). Saving today's price or choosing "Keep current price" closes it.
 - **Customer adjustment**: a signed amount per litre (e.g. −0.50, +0.25). This is the only form of preferential pricing: no percentage, contract or volume pricing (Q-08, D29).
-- **Unit price** = base price of the confirmation date + customer adjustment, locked at confirmation.
-- Editing a base price for a date that already has confirmed orders, including today mid-day, is allowed (logged), and does **not** change those orders (Q-02, D29).
-- No base price for today → dashboard shows a red banner; Sales cannot confirm.
+- **Unit price** = base price in force at confirmation + customer adjustment, locked at confirmation; the order records which price change it used. Exception: Management may type an order's unit price when approving it (reason required, recorded as an override; D33).
+- Changing the base price at any time, including several times a day, is allowed (each change is kept), and does **not** change confirmed orders (Q-02, D29, D34).
+- No base price set yet → dashboard shows a red banner; nobody can confirm.
 - Currency and precision (Q-01, D28): Philippine peso (PHP, shown as ₱); prices per litre stored to 4 decimals, money to 2 decimals, quantity in whole litres. Rounding: `total = round_half_up(unit_price × quantity, 2)`.
 
 ## 5. Payment terms and when an order is "collectible"

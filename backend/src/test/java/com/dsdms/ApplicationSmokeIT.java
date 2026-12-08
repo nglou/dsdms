@@ -16,6 +16,6 @@ class ApplicationSmokeIT extends IntegrationTest {
     void infoShowsVersion() {
         rest.get().uri("/actuator/info").exchange()
                 .expectStatus().isOk()
-                .expectBody().jsonPath("$.build.version").isEqualTo("0.1.0");
+                .expectBody().jsonPath("$.build.version").isEqualTo("0.2.0");
     }
 }

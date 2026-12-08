@@ -3,7 +3,10 @@ package com.dsdms.user;
 import com.dsdms.audit.AuditService;
 import com.dsdms.common.ApiException;
 import com.dsdms.user.dto.CreateUserRequest;
-import com.dsdms.user.dto.PageResponse;
+import com.dsdms.common.PageResponse;
+import com.dsdms.common.Paging;
+import com.dsdms.common.Strings;
+import com.dsdms.common.Versions;
 import com.dsdms.user.dto.ResetPasswordRequest;
 import com.dsdms.user.dto.UpdateUserRequest;
 import com.dsdms.user.dto.UserResponse;
@@ -21,14 +24,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 @Service
 public class UserService {
 
-    private static final int MAX_PAGE_SIZE = 200;
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final AppUserRepository users;
@@ -51,9 +52,8 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> list(String q, Boolean active, int page, int size) {
-        int safeSize = size < 1 ? 50 : Math.min(size, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(Math.max(page, 0), safeSize, Sort.by("username").ascending());
-        return PageResponse.of(users.search(likePattern(q), active, pageable), UserResponse::of);
+        PageRequest pageable = Paging.request(page, size, Sort.by("username").ascending());
+        return PageResponse.of(users.search(Strings.likePattern(q), active, pageable), UserResponse::of);
     }
 
     @Transactional
@@ -81,9 +81,7 @@ public class UserService {
     @Transactional
     public UserResponse update(long id, UpdateUserRequest request) {
         AppUser user = find(id);
-        if (user.getVersion() != request.version()) {
-            throw staleVersion();
-        }
+        Versions.check(request.version(), user.getVersion(), "user");
         Map<String, Object> before = snapshot(user);
         boolean active = request.active();
         Set<Role> roles = request.roles();
@@ -165,21 +163,7 @@ public class UserService {
                 "roles", u.getRoles().stream().map(Role::name).sorted().toList(), "active", u.isActive());
     }
 
-    private static String likePattern(String q) {
-        if (q == null || q.isBlank()) {
-            return "%";
-        }
-        String escaped = q.trim().toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
-    }
-
     private static ApiException usernameTaken() {
         return new ApiException(HttpStatus.CONFLICT, "USERNAME_TAKEN", "That username is already in use.");
-    }
-
-    private static ApiException staleVersion() {
-        return new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
-                "This user was changed by someone else. Reload and try again.");
     }
 }

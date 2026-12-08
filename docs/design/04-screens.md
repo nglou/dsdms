@@ -9,7 +9,7 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 | S1 | Login | all | M0 |
 | S2 | Users | Management | M0 |
 | S3 | Dashboard | all (tiles per role) | M1 (price + stock), grows to M4 |
-| S4 | Base price calendar | Management (edit), others view | M1 |
+| S4 | Base price | Management (edit), others view | M1 |
 | S5 | Customers list | Sales, Mgmt (+ view: Delivery, Payments) | M1 |
 | S6 | Customer detail / edit | same | M1 (credit + statement in M3) |
 | S7 | Orders list | all | M1 |
@@ -25,42 +25,67 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 
 ---
 
+## Screen hints (D35)
+
+Screens carry a one-line hint (ⓘ) where behaviour isn't obvious; the exact texts are in the M1 plan's Global Constraints and must match the user guide (`docs/user-guide/`).
+
 ## S3 Dashboard (Management view, M1)
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
 │ DSDMS                                         Today: Thu 26 Nov 2026  │
 ├───────────────────────────────────────────────────────────────────────┤
-│ ⚠ No base price set for today.  [ Set today's price ]                 │  ← red banner when missing
+│ ⚠ No base price has been set yet.  [ Set the price ]                  │  ← red banner when none yet
+│ ⚠ Fuel received 30 Nov 10:15 (DN 55120). Average cost now 58.0714/L   │  ← price review open (Mgmt, D32)
+│   (was 57.0000). Review the base price.  [ Review price ]             │
 ├──────────────────────────┬────────────────────────────────────────────┤
 │ BASE PRICE               │ STOCK (litres)                             │
-│ Today     62.5000 /L     │ On hand     48,000                         │
+│ Now       62.5000 /L     │ On hand     48,000                         │
 │ Tomorrow  62.7500 /L     │ Committed   12,500                         │
 │ Fri 28    — not set —    │ Available   35,500                         │
-│ [ Open price calendar ]  │ [ Open inventory ]                         │
+│ [ Open prices ]          │ [ Open inventory ]                         │
 ├──────────────────────────┴────────────────────────────────────────────┤
 │ ORDERS TODAY   New 3 · Confirmed 7 · Delivered 4 · Cancelled 0        │
 │ DELIVERIES     Unscheduled 5 · Scheduled for today 6                  │  (M2)
 │ COLLECTIONS    Due today 4 (210,000) · Overdue 2 (95,500)         │  (M3)
+│ APPROVALS      2 orders awaiting approval                [ Open ]     │  (Mgmt, D33)
+│ OVERSOLD       4,000 L to procure                                     │  (D33)
 │ ALERTS         1 stock adjustment today · 0 voided payments           │
 └───────────────────────────────────────────────────────────────────────┘
 ```
-Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Money is shown in Philippine pesos with the ₱ symbol (Q-01, D28).
+Management also sees the average cost and margin under the base price (D31). Other roles see the tiles for their own work (Sales: price + available stock + their open NEW orders; Delivery: deliveries; Payments: collections; Inventory: stock). More dashboard content is decided in M4 **[Q-13]**. Money is shown in Philippine pesos with the ₱ symbol (Q-01, D28).
 
-## S4 Base price calendar
+## S4 Base price
+
+A timeline of price changes (D34): each is in force from its date and time until the next.
 
 ```
 ┌ Base price ─────────────────────────────────────────────────────────┐
-│  ◀ November 2026 ▶                                                  │
-│  Mon     Tue     Wed     Thu     Fri     Sat     Sun                │
-│  23      24      25      26      27      28      29                 │
-│  62.00   62.00   62.25   62.50   62.75   —       —                  │
-│                          (today)                                    │
-│                                                                     │
-│  Date [ 27/11/2026 ]  Base price per litre [ 62.7500 ]  Notes [   ] │
-│  [ Save ]    (also: [ Copy to next N days ])                        │
-│                                                                     │
-│  History for 26 Nov: set 62.50 by M. Cruz 07:02                     │
+│ Current   62.5000 /L   since 30 Nov 07:02 · set by M. Cruz           │
+│ Next      64.0000 /L   from 1 Dec 00:00 (scheduled)   [Edit][Delete] │
+│ ⓘ A price stays in force until you change it. Change it after fuel  │
+│   arrives, or schedule a change ahead.                               │
+│                                         [ Change price ]  (Mgmt)     │
+│ Changes   From [ 1 Nov ] To [ 30 Nov ]                               │
+│ From              Price     Notes                 Set by             │
+│ 30 Nov 14:15      63.0000   after DN 55120        M. Cruz            │
+│ 30 Nov 07:02      62.5000                         M. Cruz            │
+│ 27 Nov 08:00      62.7500                         M. Cruz            │
+└──────────────────────────────────────────────────────────────────────┘
+```
+Change price dialog: price per litre, **Effective now** (default) or **From** a date and time, notes.
+
+Management additions (D31–D33; screen renamed "Base price and cost"):
+
+```
+┌ Cost and review (Management) ──────────────────────────────────────┐
+│ ⚠ Fuel received 30 Nov 10:15 (DN 55120). Review price.              │
+│ Average cost now   58.0714 /L   (was 57.0000)                       │
+│ Base price now     62.5000 /L   margin 4.4286 /L                    │
+│ Old-price litres left  9,000 L                                      │
+│ [ Keep current price ]   (or change the price effective now)        │
+│ Oversell tolerance [ 0 ] L  [ Save ]                                │
+│ Cost history: receipts and cost resets, avg after each              │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,14 +132,14 @@ Stage filter uses the business names from `01-workflow.md` §1.
 │ Invoice requested [✓]                                            │
 │ Notes [                                                   ]      │
 │ ─────────────────────────────────────────────────────────────    │
-│ Base price today   62.5000                                       │
+│ Base price now     62.5000                                       │
 │ Customer adj.      -0.5000                                       │
 │ Unit price         62.0000 /L     Total   310,000.00             │
 │                                                                  │
 │ [ Save as New ]                         [ Save and Confirm ]     │
 └──────────────────────────────────────────────────────────────────┘
 ```
-"Save and Confirm" is disabled with a reason if no base price today or quantity > available.
+"Save and Confirm" is disabled with a reason if no base price has been set yet. If Sales may not confirm alone (beyond the oversell tolerance, or beyond the old-price litres while a price review is open — D32, D33), the button becomes **"Submit for approval"** and the reason is shown in words (no cost figures).
 
 ## S9 Order detail
 
@@ -137,7 +162,7 @@ Stage filter uses the business names from `01-workflow.md` §1.
 │ [ Cancel order ]  [ Mark delivered ]  [ Record payment ]               │
 └────────────────────────────────────────────────────────────────────────┘
 ```
-Buttons shown per role and state.
+Buttons shown per role and state. An order awaiting approval shows Management an approval panel (quantity, available, shortfall, old-price litres left, average cost, base price, adjustment, quote; optional unit price + reason; **Approve** / **Return to Sales**) and Sales a **Withdraw** button (D33).
 
 ## S10 Inventory
 
@@ -147,14 +172,14 @@ Buttons shown per role and state.
 │ [ + Receive fuel ]   [ ± Adjust ]                               │
 │                                                                 │
 │ Log   Type [All ▾]  From [ ] To [ ]                             │
-│ When          Type        On hand Δ  Committed Δ  On hand  Ref/Order/Reason      By   │
+│ When          Type        On hand chg  Committed chg  On hand  Ref/Order/Reason      By   │
 │ 26 Nov 13:02  DELIVERY     -2,000     -2,000      48,000   SO-261125-0007        R.Tan│
 │ 26 Nov 09:15  COMMIT            0     +5,000      50,000   SO-261126-0003        A.Lim│
 │ 26 Nov 07:30  RECEIPT     +20,000          0      50,000   DN 55120 (supplier)   K.Go │
 │ 25 Nov 17:00  ADJUSTMENT     -150          0      30,000   Dip check recount     K.Go │
 └─────────────────────────────────────────────────────────────────┘
 ```
-Receive dialog: litres, reference, notes. Adjust dialog: new counted on-hand **or** ± litres, mandatory reason.
+Receive dialog: litres, reference, notes, mode (**Delivered by supplier** / **Picked up**), purchase price per litre, pickup cost per litre (only for Picked up), and a live landed-cost line (D31). Adjust dialog: new counted on-hand **or** ± litres, mandatory reason. The totals bar adds **Oversold** (litres to procure) when committed > on hand; Management also sees average cost and stock value and has **Set average cost** (value + reason). The log shows receipt cost columns to Inventory and Management.
 
 ## S11 Delivery board (M2)
 

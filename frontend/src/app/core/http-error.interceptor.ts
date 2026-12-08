@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
-import { Problem } from './models';
+import { problemOf } from './problem';
 
 const FALLBACK = 'Something went wrong. Please try again.';
 // The login and "who am I" calls report their own 401s to the page that made them.
@@ -18,6 +18,25 @@ const INLINE_CODES = [
   'INVALID_USERNAME',
   'LAST_MANAGER',
   'STALE_VERSION',
+  'PRICE_IN_PAST',
+  'PRICE_TIME_TAKEN',
+  'PRICE_ALREADY_EFFECTIVE',
+  'POSTPAID_DAYS_REQUIRED',
+  'INVALID_ADJUSTMENT',
+  'NEGATIVE_STOCK',
+  'INVALID_RECEIPT',
+  // Shown inline by the order form.
+  'PRICE_CHANGED',
+  'APPROVAL_REQUIRED',
+  'APPROVAL_NOT_NEEDED',
+  'ADDRESS_MISMATCH',
+  'CUSTOMER_INACTIVE',
+  'INVALID_ORDER_STATE',
+  // Shown inline by the price cost panel.
+  'NO_PRICE_REVIEW',
+  'NO_BASE_PRICE',
+  // The prices screen turns this 404 into its empty state.
+  'PRICE_NOT_FOUND',
 ];
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -27,7 +46,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const problem = error.error as Partial<Problem> | null;
+      const problem = problemOf(error);
       const code = problem?.code;
 
       if (error.status === 401) {

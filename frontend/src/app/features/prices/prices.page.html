@@ -1,0 +1,89 @@
+<div class="toolbar">
+  <h1>{{ canEdit ? 'Base price and cost' : 'Base price' }}</h1>
+  @if (canEdit) {
+    <button mat-flat-button type="button" (click)="change()">Change price</button>
+  }
+</div>
+
+<app-hint>
+  A price stays in force until you change it. Change it after fuel arrives, or schedule a change
+  ahead.
+</app-hint>
+
+@if (loaded()) {
+  <section class="current">
+    @if (current(); as c) {
+      <div>
+        <span class="price">{{ fmt(c.basePrice) }}</span>
+        <span class="unit"> ₱ per litre</span>
+      </div>
+      <p class="meta">In force since {{ c.effectiveFrom | manilaDate }} · set by {{ c.createdByName }}</p>
+    } @else {
+      <p class="empty">No base price has been set yet.</p>
+    }
+  </section>
+
+  @for (s of scheduled(); track s.id; let first = $first) {
+    <div class="scheduled">
+      @if (first) {
+        <span class="label">Next</span>
+      }
+      <span class="price">{{ fmt(s.basePrice) }}</span>
+      <span>from {{ s.effectiveFrom | manilaDate }}</span>
+      <mat-chip-set aria-label="Status"><mat-chip>Scheduled</mat-chip></mat-chip-set>
+      @if (s.notes) {
+        <span class="meta">{{ s.notes }}</span>
+      }
+      @if (canEdit) {
+        <button mat-button type="button" (click)="edit(s)">Edit</button>
+        <button mat-button type="button" (click)="remove(s)">Delete</button>
+      }
+    </div>
+  }
+}
+
+@if (canEdit) {
+  <app-cost-panel [basePrice]="current()?.basePrice ?? null" />
+}
+
+<h2>Changes</h2>
+<div class="filters">
+  <mat-form-field>
+    <mat-label>From</mat-label>
+    <input matInput type="date" name="from" [formControl]="from" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>To</mat-label>
+    <input matInput type="date" name="to" [formControl]="to" />
+  </mat-form-field>
+  <button mat-stroked-button type="button" [disabled]="rangeError() !== null" (click)="apply()">
+    Apply
+  </button>
+</div>
+@if (rangeError(); as message) {
+  <p class="range-error" role="alert">{{ message }}</p>
+}
+
+<table mat-table [dataSource]="changes()" class="table">
+  <ng-container matColumnDef="effectiveFrom">
+    <th mat-header-cell *matHeaderCellDef>From</th>
+    <td mat-cell *matCellDef="let p">{{ p.effectiveFrom | manilaDate }}</td>
+  </ng-container>
+  <ng-container matColumnDef="basePrice">
+    <th mat-header-cell *matHeaderCellDef>Price</th>
+    <td mat-cell *matCellDef="let p">{{ fmt(p.basePrice) }}</td>
+  </ng-container>
+  <ng-container matColumnDef="notes">
+    <th mat-header-cell *matHeaderCellDef>Notes</th>
+    <td mat-cell *matCellDef="let p">{{ p.notes }}</td>
+  </ng-container>
+  <ng-container matColumnDef="createdByName">
+    <th mat-header-cell *matHeaderCellDef>Set by</th>
+    <td mat-cell *matCellDef="let p">{{ p.createdByName }}</td>
+  </ng-container>
+  <tr mat-header-row *matHeaderRowDef="columns"></tr>
+  <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  <tr class="mat-row" *matNoDataRow>
+    <td class="mat-cell empty" [attr.colspan]="columns.length">No price changes in this period.</td>
+  </tr>
+</table>

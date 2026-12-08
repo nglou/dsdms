@@ -1,0 +1,154 @@
+<a class="back" routerLink="/orders">&larr; Orders</a>
+
+@if (order(); as o) {
+  <div class="toolbar">
+    <h1>{{ o.orderNo }} · @if (canOpenCustomer) {<a [routerLink]="['/customers', o.customerId]">{{ o.customerName }}</a>} @else {{{ o.customerName }}}</h1>
+    <span class="statuses">
+      {{ humanize(o.orderStatus) }} · {{ humanize(o.deliveryStatus) }} ·
+      {{ humanize(o.paymentStatus) }}
+    </span>
+    @if (o.priceOverridden) {
+      <span class="badge" [title]="o.priceOverrideReason ?? ''">Price set by Management</span>
+    }
+  </div>
+
+  <dl class="fields">
+    <dt>Quantity</dt>
+    <dd>
+      @if (o.unitPrice !== null && o.totalAmount !== null) {
+        {{ litres(o.quantityLitres) }} @ {{ price(o.unitPrice) }} = {{ peso(o.totalAmount) }}
+      } @else {
+        {{ litres(o.quantityLitres) }} (the price is set when the order is confirmed)
+      }
+    </dd>
+    @if (o.priceOverridden && o.priceOverrideReason) {
+      <dt>Price reason</dt>
+      <dd>{{ o.priceOverrideReason }}</dd>
+    }
+    @if (o.totalAmount !== null) {
+      <dt>Paid</dt>
+      <dd>{{ peso(o.amountPaid) }}</dd>
+      <dt>Balance</dt>
+      <dd>{{ peso(o.balance) }}</dd>
+    }
+    <dt>Terms</dt>
+    <dd>
+      {{ terms(o.paymentTerm, o.postpaidDays) }}
+      @if (o.paymentDueDate) {
+        · Due {{ date(o.paymentDueDate) }}
+      }
+    </dd>
+    <dt>Deliver to</dt>
+    <dd>{{ o.deliveryAddressLabel }} · {{ o.deliveryAddress }}</dd>
+    <dt>Requested</dt>
+    <dd>{{ date(o.requestedDeliveryDate) }}</dd>
+    @if (o.deliveredAt) {
+      <dt>Delivered</dt>
+      <dd>{{ manila(o.deliveredAt) }}{{ o.deliveredByName ? ' by ' + o.deliveredByName : '' }}</dd>
+    }
+    <dt>Invoice</dt>
+    <dd>
+      {{ o.invoiceRequested ? 'Requested' : 'Not requested' }}
+      @if (o.invoiceNo) {
+        · No. {{ o.invoiceNo }}{{ o.invoiceDate ? ' dated ' + date(o.invoiceDate) : '' }}
+      }
+    </dd>
+    @if (o.notes) {
+      <dt>Notes</dt>
+      <dd>{{ o.notes }}</dd>
+    }
+    @if (o.orderStatus === 'CANCELLED') {
+      <dt>Cancelled</dt>
+      <dd>{{ o.cancelReason }}</dd>
+    }
+  </dl>
+
+  @if (o.orderStatus === 'AWAITING_APPROVAL') {
+    <app-hint>Management will approve or return this order.</app-hint>
+    @if (reasons().length) {
+      <ul class="reasons" aria-label="Why approval is needed">
+        @for (r of reasons(); track r) {
+          <li>{{ r }}</li>
+        }
+      </ul>
+    }
+  }
+
+  @if (showPanel()) {
+    <app-approval-panel [order]="o" (done)="applied($event)" (stale)="onStale()" />
+  }
+
+  @if (showInvoice()) {
+    <form name="invoice" class="invoice" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
+      <mat-form-field>
+        <mat-label>Invoice no</mat-label>
+        <input
+          matInput
+          name="invoiceNo"
+          maxlength="50"
+          autocomplete="off"
+          formControlName="invoiceNo"
+        />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Invoice date</mat-label>
+        <input matInput type="date" name="invoiceDate" formControlName="invoiceDate" />
+      </mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="invoiceForm.invalid || busy()">
+        Save
+      </button>
+    </form>
+    @if (invoiceError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  }
+
+  @if (actionError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (hasActions()) {
+    <div class="actions">
+      @if (canEdit()) {
+        <a mat-stroked-button [routerLink]="['/orders', o.id, 'edit']">Edit</a>
+      }
+      @if (canConfirm()) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="confirm()">
+          {{ mustSubmit() ? 'Submit for approval' : 'Confirm' }}
+        </button>
+      }
+      @if (canWithdraw()) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="withdraw()">
+          Withdraw
+        </button>
+      }
+      @if (canDeliver()) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="markDelivered()">
+          Mark delivered
+        </button>
+      }
+      @if (canUndo()) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="undoDelivered()">
+          Undo delivered
+        </button>
+      }
+      @if (canCancel()) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancel()">
+          Cancel order
+        </button>
+      }
+    </div>
+  }
+
+  <h2>Timeline</h2>
+  <ul class="timeline">
+    @for (e of history(); track $index) {
+      <li>
+        <span class="when">{{ manila(e.at) }}</span>
+        <span>{{ describe(e) }}{{ e.byName ? ' by ' + e.byName : '' }}</span>
+      </li>
+    }
+  </ul>
+} @else if (loadError(); as message) {
+  <p class="placeholder" role="alert">{{ message }}</p>
+}

@@ -15,6 +15,27 @@
 
 .user-name {
   margin-right: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  // Tablet widths: the hamburger and both text buttons share the bar, so a long name is cut (full name in its title).
+  @media (max-width: 1023.98px) {
+    max-width: 30vw;
+  }
+}
+
+.top-bar {
+  @media (max-width: 599.98px) {
+    padding: 0 4px 0 8px;
+  }
+}
+
+.account-name {
+  padding: 12px 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .body {

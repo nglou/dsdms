@@ -1,0 +1,76 @@
+<div class="toolbar">
+  <h1>Orders</h1>
+  @if (canCreate) {
+    <button mat-flat-button type="button" (click)="create()">+ New order</button>
+  }
+</div>
+
+<div class="filters">
+  <mat-form-field class="stage">
+    <mat-label>Stage</mat-label>
+    <mat-select [formControl]="stage" aria-label="Stage">
+      <mat-option value="">All</mat-option>
+      @for (s of stageOptions; track s) {
+        <mat-option [value]="s">{{ stageLabel(s) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="search">
+    <mat-label>Customer</mat-label>
+    <input matInput type="search" name="search" [formControl]="search" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field class="date">
+    <mat-label>Requested from</mat-label>
+    <input matInput type="date" name="from" [formControl]="from" />
+  </mat-form-field>
+  <mat-form-field class="date">
+    <mat-label>Requested to</mat-label>
+    <input matInput type="date" name="to" [formControl]="to" />
+  </mat-form-field>
+</div>
+
+@if (result(); as page) {
+  <table mat-table [dataSource]="page.content" class="table">
+    <ng-container matColumnDef="orderNo">
+      <th mat-header-cell *matHeaderCellDef>Order no</th>
+      <td mat-cell *matCellDef="let o">{{ o.orderNo }}</td>
+    </ng-container>
+    <ng-container matColumnDef="customer">
+      <th mat-header-cell *matHeaderCellDef>Customer</th>
+      <td mat-cell *matCellDef="let o">{{ o.customerName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="litres">
+      <th mat-header-cell *matHeaderCellDef class="num">Litres</th>
+      <td mat-cell *matCellDef="let o" class="num">
+        {{ int(o.quantityLitres) }}
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>Req. date</th>
+      <td mat-cell *matCellDef="let o">{{ date(o.requestedDeliveryDate) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="stage">
+      <th mat-header-cell *matHeaderCellDef>Stage</th>
+      <td mat-cell *matCellDef="let o">{{ stageLabel(o.stage) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="balance">
+      <th mat-header-cell *matHeaderCellDef class="num">Balance</th>
+      <td mat-cell *matCellDef="let o" class="num">
+        {{ o.balance === null ? '—' : peso(o.balance) }}
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns.length">No orders found.</td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="page.totalElements"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[25, 50, 100, 200]"
+    (page)="paged($event)"
+    aria-label="Orders pages"
+  />
+}

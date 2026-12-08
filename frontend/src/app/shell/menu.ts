@@ -11,8 +11,18 @@ const ALL_ROLES: Role[] = ['SALES', 'DELIVERY', 'PAYMENTS', 'INVENTORY', 'MANAGE
 
 /** Later milestones append entries here. */
 export const MENU: MenuItem[] = [
-  { label: 'Home', path: '/', icon: 'home', roles: ALL_ROLES },
+  { label: 'Dashboard', path: '/', icon: 'dashboard', roles: ALL_ROLES },
+  { label: 'Prices', path: '/prices', icon: 'sell', roles: ALL_ROLES },
+  {
+    label: 'Customers',
+    path: '/customers',
+    icon: 'business',
+    roles: ['SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT'],
+  },
+  { label: 'Orders', path: '/orders', icon: 'receipt_long', roles: ALL_ROLES },
+  { label: 'Inventory', path: '/inventory', icon: 'local_gas_station', roles: ALL_ROLES },
   { label: 'Users', path: '/users', icon: 'group', roles: ['MANAGEMENT'] },
+  { label: 'Audit log', path: '/audit', icon: 'history', roles: ['MANAGEMENT'] },
 ];
 
 /** MANAGEMENT counts as every role, as in AuthService.hasRole. */

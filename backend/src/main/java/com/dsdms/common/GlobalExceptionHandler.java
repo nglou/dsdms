@@ -37,7 +37,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
-        return problem(ex.status(), ex.code(), ex.getMessage());
+        ResponseEntity<ProblemDetail> response = problem(ex.status(), ex.code(), ex.getMessage());
+        ex.properties().forEach(response.getBody()::setProperty);
+        return response;
     }
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)

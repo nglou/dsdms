@@ -1,10 +1,10 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { UserDialogComponent } from './user-dialog.component';
 import { UsersApi, UserResponse } from './users.api';
+import { problem } from '../../../testing/fixtures';
 
 const existing: UserResponse = {
   id: 5,
@@ -16,9 +16,6 @@ const existing: UserResponse = {
   lastLoginAt: null,
   version: 3,
 };
-
-const problem = (status: number, code: string, detail = 'x') =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code, detail } }));
 
 describe('UserDialogComponent', () => {
   const create = vi.fn();
@@ -166,5 +163,28 @@ describe('UserDialogComponent', () => {
     submit().click();
     await fixture.whenStable();
     expect(el().textContent).toContain('Someone else changed this user. Reload and try again.');
+  });
+
+  it('shows the password with a toggle that does not submit, and the hint wraps cleanly', async () => {
+    await setup({});
+    await fillCreate(['SALES']);
+    const input = el().querySelector<HTMLInputElement>('input[name=initialPassword]')!;
+    const toggle = el().querySelector<HTMLButtonElement>('app-password-toggle button')!;
+    expect(input.type).toBe('password');
+    toggle.click();
+    await fixture.whenStable();
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('Diesel-Truck-42');
+    expect(create).not.toHaveBeenCalled();
+    expect(
+      el()
+        .querySelector('mat-form-field:has(input[name=initialPassword])')!
+        .querySelector('.mat-mdc-form-field-subscript-dynamic-size'),
+    ).not.toBeNull();
+  });
+
+  it('edit mode has no password toggle', async () => {
+    await setup({ user: existing });
+    expect(el().querySelector('app-password-toggle')).toBeNull();
   });
 });

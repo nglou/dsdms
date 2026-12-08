@@ -1,0 +1,101 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+.back {
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+
+  h1 {
+    margin: 0;
+    margin-right: auto;
+  }
+
+  h1 a {
+    color: inherit;
+  }
+}
+
+.statuses {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.badge {
+  border-radius: 4px;
+  background: var(--mat-sys-surface-variant);
+  padding: 2px 8px;
+  font-size: 0.75rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 24px;
+  margin: 16px 0;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.reasons {
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+
+.invoice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.error {
+  margin: 8px 0;
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.timeline {
+  margin: 8px 0 24px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 16px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    padding: 6px 0;
+  }
+
+  .when {
+    flex: none;
+    min-width: 11em;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.placeholder {
+  padding: 16px 0;
+  color: var(--mat-sys-on-surface-variant);
+}

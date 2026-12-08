@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.id {
+  width: 140px;
+}
+
+.range-error {
+  margin: 0 0 8px;
+  color: var(--mat-sys-error);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  > thead > tr > th,
+  > tbody > tr > td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  > thead > tr > th {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 500;
+  }
+}
+
+.toggle {
+  width: 48px;
+  padding: 0 !important;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.diff {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .changed {
+    background: #fff3c4;
+    color: #3d2f00;
+  }
+
+  .added {
+    background: #d7f0d9;
+    color: #0b3d12;
+  }
+
+  .removed {
+    background: #fbd9d9;
+    color: #5c1010;
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px 0;
+}

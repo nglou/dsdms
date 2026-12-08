@@ -1,0 +1,78 @@
+<ng-container [formGroup]="form">
+  <mat-form-field>
+    <mat-label>Name</mat-label>
+    <input matInput name="name" formControlName="name" autocomplete="off" />
+    <mat-error>Enter the customer name.</mat-error>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Contact person</mat-label>
+    <input matInput name="contactPerson" formControlName="contactPerson" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Phone</mat-label>
+    <input matInput name="phone" formControlName="phone" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Email</mat-label>
+    <input matInput type="email" name="email" formControlName="email" autocomplete="off" />
+    <mat-error>Enter a valid email address.</mat-error>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Office address</mat-label>
+    <input matInput name="officeAddress" formControlName="officeAddress" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Tax ID</mat-label>
+    <input matInput name="taxId" formControlName="taxId" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Default terms</mat-label>
+    <mat-select name="defaultPaymentTerm" formControlName="defaultPaymentTerm">
+      @for (t of terms; track t) {
+        <mat-option [value]="t">{{ t }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (postpaid()) {
+    <mat-form-field>
+      <mat-label>Postpaid days</mat-label>
+      <input
+        matInput
+        name="defaultPostpaidDays"
+        formControlName="defaultPostpaidDays"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+      <mat-error>Enter a whole number of days, 1 to 365.</mat-error>
+    </mat-form-field>
+  }
+  <mat-form-field>
+    <mat-label>Notes</mat-label>
+    <textarea matInput name="notes" formControlName="notes" rows="2"></textarea>
+  </mat-form-field>
+  @if (editing()) {
+    <mat-checkbox name="active" formControlName="active">Active</mat-checkbox>
+  } @else {
+    <h3>First delivery address</h3>
+    <div formGroupName="address" class="address">
+      <mat-form-field>
+        <mat-label>Label</mat-label>
+        <input matInput name="addressLabel" formControlName="label" autocomplete="off" />
+        <mat-error>Enter a label, e.g. Plant 1.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Address</mat-label>
+        <input matInput name="addressAddress" formControlName="address" autocomplete="off" />
+        <mat-error>Enter the delivery address.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Contact person</mat-label>
+        <input matInput name="addressContact" formControlName="contactPerson" autocomplete="off" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Phone</mat-label>
+        <input matInput name="addressPhone" formControlName="phone" autocomplete="off" />
+      </mat-form-field>
+    </div>
+  }
+</ng-container>

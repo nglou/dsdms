@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+}
+
+h2 {
+  margin: 24px 0 0;
+  font-size: 1.125rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.totals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .label {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+  }
+
+  .value {
+    font-size: 1.5rem;
+    font-weight: 500;
+  }
+
+  .oversold {
+    --mat-chip-elevated-container-color: #ffe0b2;
+    --mat-chip-label-text-color: #4e2a00;
+  }
+
+  .recount {
+    --mat-chip-elevated-container-color: var(--mat-sys-error-container);
+    --mat-chip-label-text-color: var(--mat-sys-on-error-container);
+  }
+}
+
+.verify {
+  margin: 0 0 8px;
+  &.bad {
+    color: var(--mat-sys-error);
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.range-error {
+  margin: 0 0 8px;
+  color: var(--mat-sys-error);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+}
+
+.num {
+  text-align: right;
+}
+
+.empty {
+  padding: 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px 0;
+}

@@ -12,7 +12,7 @@
 
     <groupId>com.dsdms</groupId>
     <artifactId>dsdms-backend</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>dsdms-backend</name>
     <description>Diesel Sales and Distribution Management System - REST API</description>
 

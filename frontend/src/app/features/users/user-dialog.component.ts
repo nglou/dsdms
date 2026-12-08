@@ -12,7 +12,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { PasswordToggleComponent } from '../../shared/password-toggle.component';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { problemOf } from '../../core/problem';
 import { Problem, Role } from '../../core/models';
 import { UserResponse, UsersApi } from './users.api';
 
@@ -38,19 +40,13 @@ function atLeastOneRole(group: AbstractControl): ValidationErrors | null {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    PasswordToggleComponent,
     MatSlideToggleModule,
   ],
   templateUrl: './user-dialog.component.html',
   styles: `
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 8px;
-    }
-    .error {
+    .dialog-form .error {
       margin: 0;
-      color: var(--mat-sys-error);
     }
     .roles {
       display: flex;
@@ -115,7 +111,7 @@ export class UserDialogComponent {
       next: () => this.ref.close(this.user ? 'User updated.' : 'User created.'),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.showError(e.error as Partial<Problem> | null);
+        this.showError(problemOf(e));
       },
     });
   }

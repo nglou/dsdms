@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>{{ editing ? 'Edit scheduled change' : 'Change price' }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-form">
+    <mat-form-field>
+      <mat-label>Price per litre (₱)</mat-label>
+      <input
+        matInput
+        name="basePrice"
+        formControlName="basePrice"
+        inputmode="decimal"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    @if (priceError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (!editing) {
+      <mat-radio-group formControlName="when" class="when" aria-label="When it takes effect">
+        <mat-radio-button value="now">Effective now</mat-radio-button>
+        <mat-radio-button value="later">From a date and time</mat-radio-button>
+      </mat-radio-group>
+    }
+    @if (later()) {
+      <mat-form-field>
+        <mat-label>Date (Manila)</mat-label>
+        <input matInput type="date" name="date" formControlName="date" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Time (Manila)</mat-label>
+        <input matInput type="time" name="time" formControlName="time" />
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>Notes (optional)</mat-label>
+      <input matInput name="notes" formControlName="notes" autocomplete="off" />
+    </mat-form-field>
+    @if (formError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="!canSave()">Save</button>
+  </mat-dialog-actions>
+</form>
