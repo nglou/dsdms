@@ -9,7 +9,7 @@ Changed:
 
 Fixed:
 
-- On the order form, a long error under Quantity overlapped the line below. Long field errors (the date fields on the lists, the price dialog, the oversell tolerance) now push the content down.
+- On the order form, a long error under Quantity overlapped the line below. Long field errors (the date fields on the lists, the price dialog, the oversell tolerance) now push the content down. On a phone, the order form no longer leaves a large gap under Customer and Delivery to.
 
 ## 0.2.0 (2026-12-08)
 

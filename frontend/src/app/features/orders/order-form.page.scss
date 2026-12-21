@@ -85,3 +85,11 @@ h1 {
   gap: 16px;
   padding-top: 8px;
 }
+
+// On a phone the button and "Available now" wrap below the field: the row gap is enough, no centring offset.
+@media (max-width: 599.98px) {
+  .row > button,
+  .available {
+    margin-top: 0;
+  }
+}

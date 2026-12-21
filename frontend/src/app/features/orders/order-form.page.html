@@ -5,8 +5,8 @@
 >
 
 <form [formGroup]="form" (ngSubmit)="save('save')" class="order-form">
-  <div class="row">
-    <mat-form-field class="wide">
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic" class="wide">
       <mat-label>Customer</mat-label>
       <input
         matInput
@@ -30,8 +30,8 @@
     }
   </div>
 
-  <div class="row">
-    <mat-form-field class="wide">
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic" class="wide">
       <mat-label>Delivery to</mat-label>
       <mat-select formControlName="addressId" aria-label="Delivery to">
         @for (a of addressOptions(); track a.id) {
