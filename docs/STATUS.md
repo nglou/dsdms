@@ -72,10 +72,9 @@ e2e "new user appears" assumes the user is on the first page of 50 (test users a
 assertion that a chunk was actually 404'd in the stale-tab flow; `roles` typed `string[]` in `e2e/support.ts`;
 `e2e/` is not type-checked.
 
-Local dev state (2026-11-30: Docker Desktop was started for Tasks 3–6 and left running; `dsdms-db` still stopped, Testcontainers needs no dev DB) (2026-11-29): Docker container `dsdms-db` (volume `dsdms-dev-pgdata`) exists, **stopped**; start it
-with `docker start dsdms-db`. Its bootstrap `admin` password was changed for the e2e runs (value in the SDD ledger,
-not in git); it holds a few `e2e-*` test users. Docker Desktop was not running at session start; start it before
-backend tests or the dev stack.
+Local dev state (2026-12-21): the dev database was removed (container `dsdms-db` and volume `dsdms-dev-pgdata`).
+To run the app locally again, create it fresh with step 1 of the README's local-dev section; the backend then
+bootstraps a new `admin`. Backend tests need only Docker running (Testcontainers starts its own PostgreSQL).
 
 ## M0 build progress
 
