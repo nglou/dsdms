@@ -11,7 +11,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { EMPTY, catchError, debounceTime, filter, switchMap } from 'rxjs';
+import { EMPTY, catchError, debounceTime, filter, switchMap, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { errorDetail, problemOf } from '../../core/problem';
 import { Problem } from '../../core/models';
@@ -88,6 +88,7 @@ export class OrderFormPage {
   protected readonly management = inject(AuthService).me()?.roles.includes('MANAGEMENT') ?? false;
   /** Bumped whenever the customer changes, so late answers for the old one are ignored. */
   private epoch = 0;
+  private reviewRequest?: Subscription;
 
   protected readonly editing = this.orderId !== null;
   protected readonly order = signal<OrderResponse | null>(null);
@@ -443,11 +444,14 @@ export class OrderFormPage {
 
   /** Management sees the old-price litres left while a review is open; a failed load shows nothing. */
   private loadOldPriceLeft(reviewOpen: boolean): void {
-    this.oldPriceLeft.set(null);
+    // A newer stock load supersedes any review request still in flight.
+    this.reviewRequest?.unsubscribe();
+    this.reviewRequest = undefined;
     if (!this.management || !reviewOpen) {
+      this.oldPriceLeft.set(null);
       return;
     }
-    this.prices
+    this.reviewRequest = this.prices
       .review()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

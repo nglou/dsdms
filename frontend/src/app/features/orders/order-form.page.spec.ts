@@ -476,6 +476,80 @@ describe('OrderFormPage', () => {
     expect(el().textContent).not.toContain('Old-price litres left');
   });
 
+  const approvalRequired = {
+    status: 409,
+    code: 'APPROVAL_REQUIRED',
+    detail: 'Stock moved; this order needs approval.',
+    reasons: ['OVERSELL'],
+  };
+
+  it('olderReviewResponseAfterTheReviewClosedIsIgnored', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    await pickCustomer();
+    await typeQuantity('100');
+    // First reload: review still open, its answer stays pending.
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl.expectOne('/api/v1/stock').flush(stock({ priceReviewOpen: true }));
+    const older = ctrl.expectOne('/api/v1/prices/review');
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Old-price litres left: 2,500 L'); // no flicker
+    // Second reload: the review has closed.
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl.expectOne('/api/v1/stock').flush(stock({ priceReviewOpen: false }));
+    await fixture.whenStable();
+    expect(older.cancelled).toBe(true);
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('limitLineHiddenWhileTheStockReloadHasFailed', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('2000');
+    expect(limitLine()).not.toBeNull();
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl
+      .expectOne('/api/v1/stock')
+      .flush({ status: 500, code: 'INTERNAL', detail: 'Boom' }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(limitLine()).toBeNull();
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('oldPriceLineHiddenWhileTheStockReloadHasFailed', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    await pickCustomer();
+    await typeQuantity('100');
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl
+      .expectOne('/api/v1/stock')
+      .flush({ status: 500, code: 'INTERNAL', detail: 'Boom' }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('confirmedEditAtOrBelowTheConfirmedQuantityShowsTick', async () => {
+    await setupEdit(stock({ confirmableLitres: 0 }));
+    await typeQuantity('4000');
+    expect(limitLine()!.textContent).toContain('\u2713');
+    expect(limitLine()!.classList).not.toContain('amber');
+    await typeQuantity('5000');
+    expect(limitLine()!.textContent).toContain('\u2713');
+  });
+
   async function setupEdit(stockBody = stock()) {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
