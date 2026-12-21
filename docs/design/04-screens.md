@@ -149,7 +149,7 @@ Stage filter uses the business names from `01-workflow.md` §1.
 ```
 "Save and Confirm" is disabled with a reason if no base price has been set yet. If Sales may not confirm alone (beyond the oversell tolerance, or beyond the old-price litres while a price review is open — D32, D33), the button becomes **"Submit for approval"** and the reason is shown in words (no cost figures).
 
-Next to **Available now**, Sales sees the limit before pressing anything (D50): "Confirm without approval: up to {n} L" (from `GET /stock` `confirmableLitres`), followed by "— fuel received, new price not set yet" while a price review is open. A ✓ while the quantity fits; when it does not, the line turns amber and adds "This order is {x} L over, so it goes to Management for approval." Editing a confirmed order upward compares the increase, not the whole quantity. Management sees "Old-price litres left: {n} L" while a review is open, as information only.
+Next to **Available now**, Sales sees the limit before pressing anything (D50): "Confirm without approval: up to {n} L" (from `GET /stock` `confirmableLitres`), followed by "— fuel received, new price not set yet" while a price review is open. A ✓ while the quantity fits; when it does not, the line turns amber and adds "This order is {x} L over, so it goes to Management for approval." Editing a confirmed order upward compares the increase, not the whole quantity; when over: "This change is {x} L over, so ask Management to make this change." Management sees "Old-price litres left: {n} L" (from `GET /prices/review`) while a review is open, as information only.
 
 ## S9 Order detail
 
