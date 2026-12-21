@@ -46,11 +46,20 @@
   }
 }
 
+.tolerance button {
+  margin-top: 8px; // centres the 40px button on the 56px field
+}
+
+.tolerance span {
+  margin-top: 16px; // centres the 24px message line on the 56px field
+}
+
 .tolerance {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 12px;
+  padding-bottom: 16px;
 }
 
 h2 {

@@ -7,6 +7,10 @@ Changed:
 - One date format on every screen: MM/DD/YYYY, and MM/DD/YYYY hh:mm AM/PM with a time, in Manila time. Date fields are datepickers with a calendar button that show and accept MM/DD/YYYY the same way on every PC (D49).
 - The order form shows how many litres can be confirmed without approval, and why when it is lower (fuel received, new price not set yet), and by how many litres an order is over before it goes to Management (D50).
 
+Fixed:
+
+- On the order form, a long error under Quantity overlapped the line below. Long field errors (the date fields on the lists, the price dialog, the oversell tolerance) now push the content down.
+
 ## 0.2.0 (2026-12-08)
 
 Image file for the office server: `dsdms-0.2.0.tar` (both images, `dsdms-backend:0.2.0` and `dsdms-frontend:0.2.0`); load it with `docker load -i dsdms-0.2.0.tar`.

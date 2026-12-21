@@ -47,8 +47,8 @@
     }
   </div>
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Quantity (L)</mat-label>
       <input
         matInput
@@ -100,8 +100,8 @@
     }
   }
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Delivery date</mat-label>
       <input
         matInput
@@ -121,8 +121,8 @@
     </mat-form-field>
   </div>
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Payment terms</mat-label>
       <mat-select formControlName="term" aria-label="Payment terms">
         @for (t of termOptions; track t) {
@@ -131,7 +131,7 @@
       </mat-select>
     </mat-form-field>
     @if (term() === 'POSTPAID') {
-      <mat-form-field class="days">
+      <mat-form-field subscriptSizing="dynamic" class="days">
         <mat-label>Days</mat-label>
         <input matInput name="days" formControlName="days" inputmode="numeric" autocomplete="off" />
         @if (form.controls.days.invalid) {
@@ -139,7 +139,7 @@
         }
       </mat-form-field>
     }
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Method</mat-label>
       <mat-select formControlName="method" aria-label="Method">
         @for (m of methodOptions; track m) {
