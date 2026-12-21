@@ -23,7 +23,17 @@
     @if (later()) {
       <mat-form-field>
         <mat-label>Date (Manila)</mat-label>
-        <input matInput type="date" name="date" formControlName="date" />
+        <input
+          matInput
+          [matDatepicker]="datePicker"
+          placeholder="MM/DD/YYYY"
+          autocomplete="off"
+          name="date"
+          formControlName="date"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
+        <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Time (Manila)</mat-label>

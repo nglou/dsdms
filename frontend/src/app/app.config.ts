@@ -10,6 +10,7 @@ import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
 import { httpErrorInterceptor } from './core/http-error.interceptor';
 import { handleNavigationError } from './core/chunk-reload';
+import { provideIsoDates } from './shared/iso-date-adapter';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,6 +23,7 @@ export const appConfig: ApplicationConfig = {
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
       withInterceptors([httpErrorInterceptor]),
     ),
+    provideIsoDates(),
     provideAppInitializer(() => inject(AuthService).init()),
   ],
 };

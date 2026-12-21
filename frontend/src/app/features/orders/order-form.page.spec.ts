@@ -13,6 +13,7 @@ import { CustomerResponse, QuoteResponse } from '../customers/customers.api';
 import { OrderFormPage } from './order-form.page';
 import { OrderResponse } from './orders.api';
 import { quote, stock } from '../../../testing/fixtures';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const customer = (over: Partial<CustomerResponse> = {}): CustomerResponse => ({
   id: 1,
@@ -76,6 +77,7 @@ describe('OrderFormPage', () => {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -227,6 +229,34 @@ describe('OrderFormPage', () => {
     req.flush({ id: 9 });
   });
 
+  it('sendsTheTypedDeliveryDateAsIso', async () => {
+    await setup();
+    await pickCustomer();
+    await typeQuantity('5000');
+    const date = el().querySelector<HTMLInputElement>('input[name=date]')!;
+    date.value = '1/5/2027';
+    date.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save as New')!.click();
+    const req = ctrl.expectOne('/api/v1/orders');
+    expect(req.request.body.requestedDeliveryDate).toBe('2027-01-05');
+    req.flush({ id: 9 });
+  });
+
+  it('refusesADeliveryDateThatCannotBeRead', async () => {
+    await setup();
+    await pickCustomer();
+    await typeQuantity('5000');
+    const date = el().querySelector<HTMLInputElement>('input[name=date]')!;
+    date.value = '02/30/2026';
+    date.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save as New')!.click();
+    await fixture.whenStable();
+    ctrl.expectNone('/api/v1/orders');
+    expect(el().textContent).toContain('Enter the date as MM/DD/YYYY.');
+  });
+
   it('priceChangedRefreshesQuote', async () => {
     await setup();
     await pickCustomer();
@@ -347,6 +377,7 @@ describe('OrderFormPage', () => {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {

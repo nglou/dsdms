@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -28,6 +29,7 @@ const MAX_DAYS = 92;
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
@@ -50,9 +52,9 @@ export class PricesPage {
   protected readonly fmt = formatPrice;
   protected readonly columns = ['effectiveFrom', 'basePrice', 'notes', 'createdByName'];
 
-  protected readonly from = new FormControl(addDays(this.today, -29), { nonNullable: true });
-  protected readonly to = new FormControl(this.today, { nonNullable: true });
-  private range = { from: this.from.value, to: this.to.value };
+  protected readonly from = new FormControl<string | null>(addDays(this.today, -29));
+  protected readonly to = new FormControl<string | null>(this.today);
+  private range = { from: addDays(this.today, -29), to: this.today };
   private readonly typed = toSignal(
     merge(this.from.valueChanges, this.to.valueChanges).pipe(
       map(() => ({ from: this.from.value, to: this.to.value })),
@@ -101,7 +103,7 @@ export class PricesPage {
 
   protected apply(): void {
     if (!this.rangeError()) {
-      this.range = { from: this.from.value, to: this.to.value };
+      this.range = { from: this.from.value!, to: this.to.value! };
       this.reload$.next();
     }
   }

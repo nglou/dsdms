@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -45,6 +46,7 @@ export function diffFields(
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -60,13 +62,16 @@ export class AuditPage {
   protected readonly types = AUDIT_ENTITY_TYPES;
   protected readonly entityType = new FormControl('', { nonNullable: true });
   protected readonly entityId = new FormControl('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly result = signal<Page<AuditEntry> | null>(null);
   protected readonly expanded = signal<number | null>(null);
 
-  private readonly filters = signal({ from: '', to: '' });
+  private readonly filters = signal<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
   protected readonly rangeError = computed(() => {
     const { from, to } = this.filters();
     return from && to && from > to ? 'From must not be after To.' : null;

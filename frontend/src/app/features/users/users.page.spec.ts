@@ -73,7 +73,7 @@ describe('UsersPage', () => {
     expect(rows[0].querySelectorAll('mat-chip').length).toBe(2);
     expect(rows[0].textContent).toContain('SALES');
     // 16:30 UTC is 00:30 the next day at +0800
-    expect(rows[0].textContent).toContain('2026-11-27 00:30');
+    expect(rows[0].textContent).toContain('11/27/2026 12:30 AM');
     expect(rows[1].textContent).toContain('Never');
     expect(list).toHaveBeenCalledWith(undefined, true);
   });

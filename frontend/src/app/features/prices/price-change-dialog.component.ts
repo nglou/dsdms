@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
@@ -25,6 +26,7 @@ export interface PriceChangeDialogData {
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatRadioModule,
@@ -82,7 +84,7 @@ export class PriceChangeDialogComponent {
     return fb.group({
       basePrice: [p ? String(p.basePrice) : '', decimalValidator({ nonZero: true })],
       when: [(p ? 'later' : 'now') as 'now' | 'later'],
-      date: [p ? manilaDateOf(p.effectiveFrom) : ''],
+      date: new FormControl<string | null>(p ? manilaDateOf(p.effectiveFrom) : null),
       time: [p ? manilaTimeOf(p.effectiveFrom) : ''],
       notes: [p?.notes ?? ''],
     });
@@ -95,7 +97,7 @@ export class PriceChangeDialogComponent {
     const v = this.form.getRawValue();
     const basePrice = Number(v.basePrice.trim());
     const notes = v.notes;
-    const effectiveFrom = this.later() ? manilaToInstant(v.date, v.time) : undefined;
+    const effectiveFrom = this.later() ? manilaToInstant(v.date!, v.time) : undefined;
     this.formError.set(null);
     this.busy.set(true);
     const request = this.price

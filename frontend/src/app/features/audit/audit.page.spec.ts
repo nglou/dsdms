@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuditPage } from './audit.page';
 import { AuditEntry } from './audit.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const entry = (over: Partial<AuditEntry> = {}): AuditEntry => ({
   id: 1,
@@ -24,7 +25,7 @@ describe('AuditPage', () => {
   async function setup() {
     TestBed.configureTestingModule({
       imports: [AuditPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideIsoDates(), provideHttpClient(), provideHttpClientTesting()],
     });
     ctrl = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AuditPage);
@@ -44,7 +45,7 @@ describe('AuditPage', () => {
     flush([entry()]);
     await fixture.whenStable();
     const row = el().querySelector('tbody tr')!;
-    expect(row.textContent).toContain('26 Nov 2026 15:30');
+    expect(row.textContent).toContain('11/26/2026 03:30 PM');
     expect(row.textContent).toContain('Boss Person');
     expect(row.textContent).toContain('CUSTOMER #7');
     expect(row.textContent).toContain('UPDATE');
@@ -95,7 +96,7 @@ describe('AuditPage', () => {
     id.value = '12';
     id.dispatchEvent(new Event('input'));
     const from = el().querySelector('input[name="from"]') as HTMLInputElement;
-    from.value = '2026-11-01';
+    from.value = '11/01/2026';
     from.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     const reqs = ctrl.match((r) => r.url === '/api/v1/audit');

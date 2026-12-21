@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
@@ -30,7 +31,13 @@ import {
   ConfirmOrderDialogData,
   STALE,
 } from './confirm-order-dialog.component';
-import { ApprovalReason, HistoryEntry, ORDER_CHANGED, OrderResponse, OrdersApi } from './orders.api';
+import {
+  ApprovalReason,
+  HistoryEntry,
+  ORDER_CHANGED,
+  OrderResponse,
+  OrdersApi,
+} from './orders.api';
 import { ReasonDialogComponent, ReasonDialogData } from './reason-dialog.component';
 import { beyondLimits, limitReason } from './selling-limits';
 import { describeEntry } from './timeline';
@@ -47,6 +54,7 @@ const REASON_SENTENCES: Record<ApprovalReason, string> = {
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     ApprovalPanelComponent,
@@ -69,7 +77,12 @@ export class OrderDetailPage {
   private readonly isSales = this.auth.hasRole('SALES');
   private readonly isDelivery = this.auth.hasRole('DELIVERY');
   /** The customer screens are closed to Inventory (route guard), so the name is a link only for the other roles. */
-  protected readonly canOpenCustomer = this.auth.hasRole('SALES', 'DELIVERY', 'PAYMENTS', 'MANAGEMENT');
+  protected readonly canOpenCustomer = this.auth.hasRole(
+    'SALES',
+    'DELIVERY',
+    'PAYMENTS',
+    'MANAGEMENT',
+  );
   protected readonly canInvoice = this.auth.hasRole('SALES', 'PAYMENTS');
 
   protected readonly order = signal<OrderResponse | null>(null);
@@ -88,10 +101,7 @@ export class OrderDetailPage {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(50)],
     }),
-    invoiceDate: new FormControl(manilaToday(), {
-      nonNullable: true,
-      validators: Validators.required,
-    }),
+    invoiceDate: new FormControl<string | null>(manilaToday(), Validators.required),
   });
 
   private readonly status = computed(() => this.order()?.orderStatus);
@@ -112,7 +122,9 @@ export class OrderDetailPage {
       (this.forceSubmit() || beyondLimits(this.stock(), o.quantityLitres))
     );
   });
-  protected readonly canWithdraw = computed(() => this.isSales && this.status() === 'AWAITING_APPROVAL');
+  protected readonly canWithdraw = computed(
+    () => this.isSales && this.status() === 'AWAITING_APPROVAL',
+  );
   protected readonly canCancel = computed(
     () =>
       this.isSales &&
@@ -287,7 +299,7 @@ export class OrderDetailPage {
     const v = this.invoiceForm.getRawValue();
     this.invoiceError.set(null);
     this.busy.set(true);
-    this.orders.setInvoice(o.id, v.invoiceNo.trim(), v.invoiceDate, o.version).subscribe({
+    this.orders.setInvoice(o.id, v.invoiceNo.trim(), v.invoiceDate!, o.version).subscribe({
       next: (saved) => this.applied(saved),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);

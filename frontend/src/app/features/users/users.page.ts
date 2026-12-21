@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ComponentType } from '@angular/cdk/portal';
@@ -13,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { EMPTY, Subject, catchError, debounceTime, merge, startWith, switchMap } from 'rxjs';
 import { Page } from '../../core/models';
+import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { ResetPasswordDialogComponent } from './reset-password-dialog.component';
 import { UserDialogComponent } from './user-dialog.component';
 import { UserResponse, UsersApi } from './users.api';
@@ -20,7 +20,7 @@ import { UserResponse, UsersApi } from './users.api';
 @Component({
   selector: 'app-users-page',
   imports: [
-    DatePipe,
+    ManilaDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,

@@ -14,6 +14,7 @@ import { OrderDetailPage } from './order-detail.page';
 import { HistoryEntry, OrderResponse } from './orders.api';
 import { ReasonDialogComponent } from './reason-dialog.component';
 import { quote, stock } from '../../../testing/fixtures';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const order = (over: Partial<OrderResponse> = {}): OrderResponse =>
   ({
@@ -108,6 +109,7 @@ describe('OrderDetailPage', () => {
     TestBed.configureTestingModule({
       imports: [OrderDetailPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -170,7 +172,7 @@ describe('OrderDetailPage', () => {
     expect(t).toContain('₱100,000.00');
     expect(t).toContain('₱210,000.00');
     expect(t).toContain('POSTPAID 30');
-    expect(t).toContain('27 Dec 2026');
+    expect(t).toContain('12/27/2026');
     expect(t).toContain('Plant 2');
     expect(t).toContain('Created (New)');
     expect(t).toContain('Confirmed @ 62.0000');
@@ -254,7 +256,7 @@ describe('OrderDetailPage', () => {
     no.value = '004512';
     no.dispatchEvent(new Event('input'));
     const date = el().querySelector<HTMLInputElement>('input[name=invoiceDate]')!;
-    date.value = '2026-11-27';
+    date.value = '11/27/2026';
     date.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     button('Save')!.click();

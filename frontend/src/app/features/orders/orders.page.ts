@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -20,6 +21,7 @@ import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
@@ -38,10 +40,12 @@ export class OrdersPage {
   protected readonly columns = ['orderNo', 'customer', 'litres', 'date', 'stage', 'balance'];
   protected readonly stageOptions = STAGE_FILTER_OPTIONS;
   protected readonly stageLabel = (s: Stage): string => STAGE_LABELS[s];
-  protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), { nonNullable: true });
+  protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), {
+    nonNullable: true,
+  });
   protected readonly search = new FormControl('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(50);
   protected readonly result = signal<Page<OrderSummary> | null>(null);

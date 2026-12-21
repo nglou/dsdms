@@ -17,7 +17,9 @@
         <span class="price">{{ fmt(c.basePrice) }}</span>
         <span class="unit"> ₱ per litre</span>
       </div>
-      <p class="meta">In force since {{ c.effectiveFrom | manilaDate }} · set by {{ c.createdByName }}</p>
+      <p class="meta">
+        In force since {{ c.effectiveFrom | manilaDate }} · set by {{ c.createdByName }}
+      </p>
     } @else {
       <p class="empty">No base price has been set yet.</p>
     }
@@ -50,11 +52,31 @@
 <div class="filters">
   <mat-form-field>
     <mat-label>From</mat-label>
-    <input matInput type="date" name="from" [formControl]="from" />
+    <input
+      matInput
+      [matDatepicker]="fromPicker"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="from"
+      [formControl]="from"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+    <mat-datepicker #fromPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
   <mat-form-field>
     <mat-label>To</mat-label>
-    <input matInput type="date" name="to" [formControl]="to" />
+    <input
+      matInput
+      [matDatepicker]="toPicker"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="to"
+      [formControl]="to"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+    <mat-datepicker #toPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
   <button mat-stroked-button type="button" [disabled]="rangeError() !== null" (click)="apply()">
     Apply

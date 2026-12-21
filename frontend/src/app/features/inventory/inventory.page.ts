@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -35,6 +36,7 @@ const PAGE_SIZE = 50;
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
@@ -63,15 +65,18 @@ export class InventoryPage {
   protected readonly types = MOVEMENT_TYPES;
 
   protected readonly typeFilter = new FormControl<MovementType | ''>('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
 
   protected readonly stock = signal<StockResponse | null>(null);
   protected readonly log = signal<Page<MovementResponse> | null>(null);
   protected readonly verified = signal<VerifyResponse | null>(null);
 
-  private readonly filters = signal({ from: '', to: '' });
+  private readonly filters = signal<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
   protected readonly rangeError = computed(() => {
     const { from, to } = this.filters();
     return from && to && from > to ? 'From must not be after To.' : null;

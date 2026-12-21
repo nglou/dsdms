@@ -7,6 +7,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -64,6 +65,7 @@ type SaveMode = 'save' | 'confirm' | 'submit';
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -113,7 +115,7 @@ export class OrderFormPage {
       nonNullable: true,
       validators: litresValidator({ max: MAX_LITRES }),
     }),
-    date: new FormControl(manilaToday(), { nonNullable: true, validators: Validators.required }),
+    date: new FormControl<string | null>(manilaToday(), Validators.required),
     term: new FormControl<PaymentTerm>('PREPAID', { nonNullable: true }),
     days: new FormControl('', { nonNullable: true }),
     method: new FormControl<PaymentMethod>('CASH', { nonNullable: true }),
@@ -273,7 +275,7 @@ export class OrderFormPage {
       customerId,
       deliveryAddressId: v.addressId!,
       quantityLitres: Number(v.quantity),
-      requestedDeliveryDate: v.date,
+      requestedDeliveryDate: v.date!,
       paymentTerm: v.term,
       postpaidDays: v.term === 'POSTPAID' ? Number(v.days) : null,
       expectedPaymentMethod: v.method,
@@ -415,7 +417,9 @@ export class OrderFormPage {
           this.stockError.set(null);
         },
         error: (e: HttpErrorResponse) =>
-          this.stockError.set(errorDetail(e, 'Could not load the available stock. Please try again.')),
+          this.stockError.set(
+            errorDetail(e, 'Could not load the available stock. Please try again.'),
+          ),
       });
   }
 

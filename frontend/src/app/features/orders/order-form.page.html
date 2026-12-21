@@ -77,8 +77,19 @@
   <div class="row">
     <mat-form-field>
       <mat-label>Delivery date</mat-label>
-      <input matInput type="date" name="date" formControlName="date" />
-      @if (form.controls.date.invalid) {
+      <input
+        matInput
+        [matDatepicker]="datePicker"
+        placeholder="MM/DD/YYYY"
+        autocomplete="off"
+        name="date"
+        formControlName="date"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+      <mat-datepicker #datePicker />
+      @if (form.controls.date.hasError('matDatepickerParse')) {
+        <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
+      } @else if (form.controls.date.invalid) {
         <mat-error>Choose a delivery date.</mat-error>
       }
     </mat-form-field>

@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { vi } from 'vitest';
 import { PriceChangeDialogComponent } from './price-change-dialog.component';
 import { PriceResponse } from './prices.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 describe('PriceChangeDialogComponent', () => {
   const close = vi.fn();
@@ -15,6 +16,7 @@ describe('PriceChangeDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [PriceChangeDialogComponent],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: MatDialogRef, useValue: { close } },
@@ -59,7 +61,7 @@ describe('PriceChangeDialogComponent', () => {
     await setup();
     await type('basePrice', '63');
     await chooseLater();
-    await type('date', '2026-11-30');
+    await type('date', '11/30/2026');
     await type('time', '00:00');
     save().click();
     const req = ctrl.expectOne('/api/v1/prices');
@@ -106,7 +108,7 @@ describe('PriceChangeDialogComponent', () => {
     });
     expect(el().textContent).not.toContain('Effective now');
     expect(el().querySelector<HTMLInputElement>('input[name=basePrice]')!.value).toBe('64');
-    expect(el().querySelector<HTMLInputElement>('input[name=date]')!.value).toBe('2026-12-01');
+    expect(el().querySelector<HTMLInputElement>('input[name=date]')!.value).toBe('12/01/2026');
     expect(el().querySelector<HTMLInputElement>('input[name=time]')!.value).toBe('09:30');
     save().click();
     const req = ctrl.expectOne('/api/v1/prices/9');

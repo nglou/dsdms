@@ -21,11 +21,31 @@
   </mat-form-field>
   <mat-form-field class="date">
     <mat-label>Requested from</mat-label>
-    <input matInput type="date" name="from" [formControl]="from" />
+    <input
+      matInput
+      [matDatepicker]="fromPicker"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="from"
+      [formControl]="from"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+    <mat-datepicker #fromPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
   <mat-form-field class="date">
     <mat-label>Requested to</mat-label>
-    <input matInput type="date" name="to" [formControl]="to" />
+    <input
+      matInput
+      [matDatepicker]="toPicker"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="to"
+      [formControl]="to"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+    <mat-datepicker #toPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
 </div>
 

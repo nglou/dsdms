@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { OrdersPage } from './orders.page';
 import { OrderSummary } from './orders.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const summary = (over: Partial<OrderSummary> = {}): OrderSummary => ({
   id: 7,
@@ -33,6 +34,7 @@ describe('OrdersPage', () => {
     TestBed.configureTestingModule({
       imports: [OrdersPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -44,7 +46,10 @@ describe('OrdersPage', () => {
           },
         },
         { provide: Router, useValue: { navigate } },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
       ],
     });
     ctrl = TestBed.inject(HttpTestingController);

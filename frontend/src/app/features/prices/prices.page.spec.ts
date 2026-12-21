@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { PricesPage } from './prices.page';
 import { PriceResponse } from './prices.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const price = (over: Partial<PriceResponse>): PriceResponse => ({
   id: 1,
@@ -47,6 +48,7 @@ describe('PricesPage', () => {
     TestBed.configureTestingModule({
       imports: [PricesPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -147,10 +149,10 @@ describe('PricesPage', () => {
     await setup(false);
     flush({ current: null });
     const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
-    from.value = '2026-01-01';
+    from.value = '01/01/2026';
     from.dispatchEvent(new Event('input'));
     const to = el().querySelector<HTMLInputElement>('input[name=to]')!;
-    to.value = '2026-06-01';
+    to.value = '06/01/2026';
     to.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     expect(button('Apply')!.disabled).toBe(true);
