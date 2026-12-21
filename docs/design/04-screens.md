@@ -25,6 +25,14 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 
 ---
 
+## Dates and times (D49)
+
+Every screen shows dates as `MM/DD/YYYY` (`12/21/2026`) and dates with a time as `MM/DD/YYYY hh:mm AM/PM` (`12/21/2026 02:05 PM`), in Manila time (D20). There is no other date format on any screen.
+
+Date inputs are datepickers: a text box that shows and accepts `MM/DD/YYYY` (typed, or picked from the calendar button), the same on every PC whatever its regional setting; "today" in the calendar is today in Manila. A date that cannot be read shows "Enter the date as MM/DD/YYYY." The price change dialog's time field stays the browser's own time input.
+
+---
+
 ## Screen hints (D35)
 
 Screens carry a one-line hint (ⓘ) where behaviour isn't obvious; the exact texts are in the M1 plan's Global Constraints and must match the user guide (`docs/user-guide/`).
