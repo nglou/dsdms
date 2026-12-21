@@ -5,7 +5,7 @@
 Changed:
 
 - One date format on every screen: MM/DD/YYYY, and MM/DD/YYYY hh:mm AM/PM with a time, in Manila time. Date fields are datepickers with a calendar button that show and accept MM/DD/YYYY the same way on every PC (D49).
-- The order form shows how many litres can be confirmed without approval, and why when it is lower (fuel received, new price not set yet), and by how many litres an order is over before it goes to Management (D50).
+- The order form shows how many litres can be confirmed without approval, and why when it is lower (fuel received, new price not set yet), and by how many litres an order is over before it goes to Management; Management sees the old-price litres left there while a price review is open (D50).
 
 Fixed:
 
