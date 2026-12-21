@@ -11,7 +11,7 @@ Short pages, one per role. Each is written to be printed. The words in **bold** 
 
 A person can hold several roles; read the page for each one.
 
-This is version 0.2.0 (orders, prices and stock). Delivery scheduling with trucks and drivers, payments and receivables come in later versions; until then, delivery is recorded with **Mark delivered** and payments stay in your current records.
+This is version 0.2.1 (orders, prices and stock). Delivery scheduling with trucks and drivers, payments and receivables come in later versions; until then, delivery is recorded with **Mark delivered** and payments stay in your current records.
 
 ## Going live
 

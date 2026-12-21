@@ -7,12 +7,12 @@ Design documents: [docs/design/README.md](docs/design/README.md). Current status
 ## Building a release
 
 Images are built on a development machine and moved to the server as one file; there is no registry. Set the version to
-the release you are building (the examples show `0.2.0`, the latest release).
+the release you are building (the examples show `0.2.1`, the latest release).
 
 Git Bash:
 
 ```sh
-VERSION=0.2.0
+VERSION=0.2.1
 docker build -t dsdms-backend:$VERSION backend
 docker build -t dsdms-frontend:$VERSION frontend
 docker save -o dsdms-$VERSION.tar dsdms-backend:$VERSION dsdms-frontend:$VERSION
@@ -21,7 +21,7 @@ docker save -o dsdms-$VERSION.tar dsdms-backend:$VERSION dsdms-frontend:$VERSION
 PowerShell:
 
 ```powershell
-$v = '0.2.0'
+$v = '0.2.1'
 docker build -t dsdms-backend:$v backend
 docker build -t dsdms-frontend:$v frontend
 docker save -o dsdms-$v.tar dsdms-backend:$v dsdms-frontend:$v
@@ -44,6 +44,10 @@ Release checklist:
    grep DSDMS_VERSION deploy/.env.example
    ```
 2. Write the CHANGELOG entry with its upgrade notes (template at the bottom of `CHANGELOG.md`) and set its date.
+   Sweep the docs for the old version before tagging, so the tag lands on a commit with the docs right: the examples
+   above, `deploy/QUICKSTART.md` (title and tar name), the version line in `docs/user-guide/README.md`, the version in
+   `ApplicationSmokeIT` and the shell footer spec, `docs/STATUS.md`, and
+   `git grep -n '<old version>' -- . ':!CHANGELOG.md' ':!docs/design' ':!docs/superpowers'` (those keep history).
 3. Run `./mvnw verify` in `backend` and `npx ng test --watch=false` plus `npm run build` in `frontend`.
 4. Build and save the images as above.
 5. On a clean machine or folder: `docker load`, `docker compose up -d`, run the smoke test; for an upgrade, follow the

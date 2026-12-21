@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.1 (2026-12-21)
+
+Image file for the office server: `dsdms-0.2.1.tar` (both images, `dsdms-backend:0.2.1` and `dsdms-frontend:0.2.1`); load it with `docker load -i dsdms-0.2.1.tar`.
+
+Fixes from the customer trial of 0.2.0.
+
 Changed:
 
 - One date format on every screen: MM/DD/YYYY, and MM/DD/YYYY hh:mm AM/PM with a time, in Manila time. Date fields are datepickers with a calendar button that show and accept MM/DD/YYYY the same way on every PC (D49).
@@ -11,6 +17,14 @@ Fixed:
 
 - On the order form, a long error under Quantity overlapped the line below. Long field errors (the date fields on the lists, the price dialog, the oversell tolerance) now push the content down. On a phone, the order form no longer leaves a large gap under Customer and Delivery to.
 - In Microsoft Edge, password fields with the show/hide button (New user, Reset password, Change password) also showed Edge's own reveal eye, so two eyes appeared; Edge's is now hidden there (the login page keeps it).
+
+Upgrade notes:
+
+- Upgrading from: 0.2.0. Database migrations in this release: none (front-end changes only; the backend image only changes its version).
+- Steps: follow the Upgrade section of `deploy/README.md` (dump `pre-upgrade-0.2.1.dump`, set `DSDMS_VERSION=0.2.1`, `docker load -i dsdms-0.2.1.tar`, `docker compose up -d`, smoke test). Tabs left open reload themselves.
+- Changes to `.env`: only `DSDMS_VERSION`.
+- Rollback: set `DSDMS_VERSION=0.2.0` and `docker compose up -d`; no data change to undo, so the dump is a precaution.
+- If users see errors after the upgrade: `TRUNCATE spring_session CASCADE` in the database (command in `deploy/README.md`); this signs everyone out.
 
 ## 0.2.0 (2026-12-08)
 
