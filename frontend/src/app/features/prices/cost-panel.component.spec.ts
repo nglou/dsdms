@@ -78,7 +78,7 @@ describe('CostPanelComponent', () => {
 
   it('singleReceiptBanner', async () => {
     await load({ review: review() });
-    expect(text().replace(/\s+/g, ' ')).toContain('Fuel received 29 Nov 2026 09:14 (DR-1001). Review the base price.');
+    expect(text().replace(/\s+/g, ' ')).toContain('Fuel received 11/29/2026 09:14 AM (DR-1001). Review the base price.');
   });
 
   it('banner counts every receipt and uncosted litres name the first one', async () => {
@@ -92,7 +92,7 @@ describe('CostPanelComponent', () => {
     });
     const t = text().replace(/\s+/g, ' ');
     expect(t).toContain(
-      '3 fuel receipts since 29 Nov 2026 09:14 (DR-1001); latest 29 Nov 2026 14:30 (DR-1003). Review the base price.',
+      '3 fuel receipts since 11/29/2026 09:14 AM (DR-1001); latest 11/29/2026 02:30 PM (DR-1003). Review the base price.',
     );
     expect(t).toContain("were valued at the first receipt's cost.");
   });
@@ -113,7 +113,7 @@ describe('CostPanelComponent', () => {
 
   it('bannerAndKeepOnlyWithOpenReview', async () => {
     await load({ review: review(), stock: stock({ priceReviewOpen: true }) });
-    expect(text()).toContain('Fuel received 29 Nov 2026 09:14 (DR-1001). Review the base price.');
+    expect(text()).toContain('Fuel received 11/29/2026 09:14 AM (DR-1001). Review the base price.');
     expect(text()).toContain(
       'Fuel received: review the price. Until you do, Sales can sell only the litres that were in stock before at the current price.',
     );

@@ -2,7 +2,14 @@
 
 @if (order(); as o) {
   <div class="toolbar">
-    <h1>{{ o.orderNo }} · @if (canOpenCustomer) {<a [routerLink]="['/customers', o.customerId]">{{ o.customerName }}</a>} @else {{{ o.customerName }}}</h1>
+    <h1>
+      {{ o.orderNo }} ·
+      @if (canOpenCustomer) {
+        <a [routerLink]="['/customers', o.customerId]">{{ o.customerName }}</a>
+      } @else {
+        {{ o.customerName }}
+      }
+    </h1>
     <span class="statuses">
       {{ humanize(o.orderStatus) }} · {{ humanize(o.deliveryStatus) }} ·
       {{ humanize(o.paymentStatus) }}
@@ -80,7 +87,7 @@
 
   @if (showInvoice()) {
     <form name="invoice" class="invoice" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Invoice no</mat-label>
         <input
           matInput
@@ -90,9 +97,25 @@
           formControlName="invoiceNo"
         />
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Invoice date</mat-label>
-        <input matInput type="date" name="invoiceDate" formControlName="invoiceDate" />
+        <input
+          matInput
+          [matDatepicker]="invoiceDatePicker"
+          [min]="minDate"
+          [max]="maxDate"
+          placeholder="MM/DD/YYYY"
+          autocomplete="off"
+          name="invoiceDate"
+          formControlName="invoiceDate"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="invoiceDatePicker" />
+        <mat-datepicker #invoiceDatePicker />
+        @if (invoiceForm.controls.invoiceDate.hasError('matDatepickerParse')) {
+          <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
+        } @else if (invoiceForm.controls.invoiceDate.invalid) {
+          <mat-error>Enter the invoice date.</mat-error>
+        }
       </mat-form-field>
       <button mat-stroked-button type="submit" [disabled]="invoiceForm.invalid || busy()">
         Save

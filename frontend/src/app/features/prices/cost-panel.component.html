@@ -59,7 +59,7 @@
     }
 
     <form class="tolerance" (submit)="$event.preventDefault(); saveTolerance()">
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Oversell tolerance (litres)</mat-label>
         <input matInput type="number" name="tolerance" min="0" max="1000000" [formControl]="tolerance" />
         @if (tolerance.invalid) {

@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -26,6 +27,7 @@ import {
   StockResponse,
   VerifyResponse,
 } from './stock.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const PAGE_SIZE = 50;
 
@@ -35,6 +37,7 @@ const PAGE_SIZE = 50;
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
@@ -46,6 +49,9 @@ const PAGE_SIZE = 50;
   styleUrl: './inventory.page.scss',
 })
 export class InventoryPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(StockApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -63,15 +69,18 @@ export class InventoryPage {
   protected readonly types = MOVEMENT_TYPES;
 
   protected readonly typeFilter = new FormControl<MovementType | ''>('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
 
   protected readonly stock = signal<StockResponse | null>(null);
   protected readonly log = signal<Page<MovementResponse> | null>(null);
   protected readonly verified = signal<VerifyResponse | null>(null);
 
-  private readonly filters = signal({ from: '', to: '' });
+  private readonly filters = signal<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
   protected readonly rangeError = computed(() => {
     const { from, to } = this.filters();
     return from && to && from > to ? 'From must not be after To.' : null;
@@ -95,6 +104,9 @@ export class InventoryPage {
     merge(this.from.valueChanges, this.to.valueChanges)
       .pipe(takeUntilDestroyed(destroy))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.filters.set({ from: this.from.value, to: this.to.value });
         this.firstPage();
       });
@@ -114,7 +126,7 @@ export class InventoryPage {
       .pipe(
         startWith(null),
         switchMap(() => {
-          if (this.rangeError()) {
+          if (this.rangeError() || this.unreadableDate()) {
             return EMPTY;
           }
           return this.api
@@ -135,6 +147,11 @@ export class InventoryPage {
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.log()?.totalElements ?? 0) / PAGE_SIZE)),
   );
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
+  }
 
   protected go(step: number): void {
     this.pageIndex.update((i) => Math.max(0, i + step));

@@ -25,6 +25,14 @@ Layout (builder's call): top bar with user and logout; left menu showing only wh
 
 ---
 
+## Dates and times (D49)
+
+Every screen shows dates as `MM/DD/YYYY` (`12/21/2026`) and dates with a time as `MM/DD/YYYY hh:mm AM/PM` (`12/21/2026 02:05 PM`), in Manila time (D20). There is no other date format on any screen.
+
+Date inputs are datepickers: a text box that shows and accepts `MM/DD/YYYY` (typed, or picked from the calendar button), the same on every PC whatever its regional setting; "today" in the calendar is today in Manila. A date that cannot be read shows "Enter the date as MM/DD/YYYY." The price change dialog's time field stays the browser's own time input.
+
+---
+
 ## Screen hints (D35)
 
 Screens carry a one-line hint (ⓘ) where behaviour isn't obvious; the exact texts are in the M1 plan's Global Constraints and must match the user guide (`docs/user-guide/`).
@@ -33,7 +41,7 @@ Screens carry a one-line hint (ⓘ) where behaviour isn't obvious; the exact tex
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ DSDMS                                         Today: Thu 26 Nov 2026  │
+│ DSDMS                                          Today: Thu 11/26/2026  │
 ├───────────────────────────────────────────────────────────────────────┤
 │ ⚠ No base price has been set yet.  [ Set the price ]                  │  ← red banner when none yet
 │ ⚠ Fuel received 30 Nov 10:15 (DN 55120). Average cost now 58.0714/L   │  ← price review open (Mgmt, D32)
@@ -141,12 +149,14 @@ Stage filter uses the business names from `01-workflow.md` §1.
 ```
 "Save and Confirm" is disabled with a reason if no base price has been set yet. If Sales may not confirm alone (beyond the oversell tolerance, or beyond the old-price litres while a price review is open — D32, D33), the button becomes **"Submit for approval"** and the reason is shown in words (no cost figures).
 
+Next to **Available now**, Sales sees the limit before pressing anything (D50): "Confirm without approval: up to {n} L" (from `GET /stock` `confirmableLitres`), followed by "— fuel received, new price not set yet" while a price review is open. A ✓ while the quantity fits; when it does not, the line turns amber and adds "This order is {x} L over, so it goes to Management for approval." Editing a confirmed order upward compares the increase, not the whole quantity; when over: "This change is {x} L over, so ask Management to make this change." Management sees "Old-price litres left: {n} L" (from `GET /prices/review`) while a review is open, as information only.
+
 ## S9 Order detail
 
 ```
 ┌ SO-261126-0003 · Acme Construction ── CONFIRMED · SCHEDULED · PARTIAL ┐
 │ 5,000 L @ 62.0000 = 310,000.00     Paid 100,000.00   Balance 210,000  │
-│ Terms POSTPAID 30   Due 27 Dec 2026                                    │
+│ Terms POSTPAID 30   Due 12/27/2026                                     │
 │ Deliver to Plant 2 · Requested 27 Nov · Scheduled 27 Nov               │
 │ Truck ABC-1234 · Driver P. Santos                                      │
 │ Invoice: requested · No. [ 004512 ] Date [ 27/11 ] [Save]              │

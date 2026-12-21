@@ -67,7 +67,7 @@ describe('timeline describe', () => {
           { deliveryAddressId: 11, requestedDeliveryDate: '2026-11-27', paymentTerm: 'PREPAID' },
         ),
       ),
-    ).toBe('Edited: address; requested date 27 Nov 2026 → 28 Nov 2026; terms PREPAID → COD');
+    ).toBe('Edited: address; requested date 11/27/2026 → 11/28/2026; terms PREPAID → COD');
   });
 
   it('CANCEL carries the reason', () => {
@@ -79,7 +79,7 @@ describe('timeline describe', () => {
   it('INVOICE', () => {
     expect(
       describeEntry(entry('INVOICE', { invoiceNo: '004512', invoiceDate: '2026-11-27' })),
-    ).toBe('Invoice 004512 dated 27 Nov 2026');
+    ).toBe('Invoice 004512 dated 11/27/2026');
   });
 
   it('DELIVER', () => {

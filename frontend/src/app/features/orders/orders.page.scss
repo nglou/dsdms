@@ -15,10 +15,11 @@
 
 .filters {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 24px;
   padding-top: 16px;
+  padding-bottom: 16px;
 }
 
 .stage {
@@ -30,7 +31,7 @@
 }
 
 .date {
-  width: 180px;
+  width: 190px;
 }
 
 .table {

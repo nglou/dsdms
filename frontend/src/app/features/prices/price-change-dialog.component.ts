@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
@@ -13,6 +14,7 @@ import { Problem } from '../../core/models';
 import { DECIMALS_MESSAGE, decimalValidator } from '../../shared/decimal.validator';
 import { manilaDateOf, manilaTimeOf, manilaToInstant } from '../../shared/format';
 import { PriceResponse, PricesApi } from './prices.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 export interface PriceChangeDialogData {
   /** Present when editing a scheduled change; absent when creating. */
@@ -25,6 +27,7 @@ export interface PriceChangeDialogData {
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatRadioModule,
@@ -39,6 +42,9 @@ export interface PriceChangeDialogData {
   `,
 })
 export class PriceChangeDialogComponent {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(PricesApi);
   private readonly ref = inject<MatDialogRef<PriceChangeDialogComponent, string>>(MatDialogRef);
   private readonly price = inject<PriceChangeDialogData>(MAT_DIALOG_DATA).price;
@@ -82,7 +88,7 @@ export class PriceChangeDialogComponent {
     return fb.group({
       basePrice: [p ? String(p.basePrice) : '', decimalValidator({ nonZero: true })],
       when: [(p ? 'later' : 'now') as 'now' | 'later'],
-      date: [p ? manilaDateOf(p.effectiveFrom) : ''],
+      date: new FormControl<string | null>(p ? manilaDateOf(p.effectiveFrom) : null),
       time: [p ? manilaTimeOf(p.effectiveFrom) : ''],
       notes: [p?.notes ?? ''],
     });
@@ -95,7 +101,7 @@ export class PriceChangeDialogComponent {
     const v = this.form.getRawValue();
     const basePrice = Number(v.basePrice.trim());
     const notes = v.notes;
-    const effectiveFrom = this.later() ? manilaToInstant(v.date, v.time) : undefined;
+    const effectiveFrom = this.later() ? manilaToInstant(v.date!, v.time) : undefined;
     this.formError.set(null);
     this.busy.set(true);
     const request = this.price

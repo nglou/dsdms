@@ -71,10 +71,11 @@ h2 {
 
 .filters {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 12px;
+  padding-bottom: 16px;
 }
 
 .range-error {

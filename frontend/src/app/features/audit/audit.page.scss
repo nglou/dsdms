@@ -9,10 +9,11 @@ h1 {
 
 .filters {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 24px;
   padding-top: 16px;
+  padding-bottom: 16px;
 }
 
 .id {

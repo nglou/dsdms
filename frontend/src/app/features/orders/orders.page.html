@@ -6,7 +6,7 @@
 </div>
 
 <div class="filters">
-  <mat-form-field class="stage">
+  <mat-form-field subscriptSizing="dynamic" class="stage">
     <mat-label>Stage</mat-label>
     <mat-select [formControl]="stage" aria-label="Stage">
       <mat-option value="">All</mat-option>
@@ -15,17 +15,41 @@
       }
     </mat-select>
   </mat-form-field>
-  <mat-form-field class="search">
+  <mat-form-field subscriptSizing="dynamic" class="search">
     <mat-label>Customer</mat-label>
     <input matInput type="search" name="search" [formControl]="search" autocomplete="off" />
   </mat-form-field>
-  <mat-form-field class="date">
+  <mat-form-field subscriptSizing="dynamic" class="date">
     <mat-label>Requested from</mat-label>
-    <input matInput type="date" name="from" [formControl]="from" />
+    <input
+      matInput
+      [matDatepicker]="fromPicker"
+      [min]="minDate"
+      [max]="maxDate"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="from"
+      [formControl]="from"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+    <mat-datepicker #fromPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
-  <mat-form-field class="date">
+  <mat-form-field subscriptSizing="dynamic" class="date">
     <mat-label>Requested to</mat-label>
-    <input matInput type="date" name="to" [formControl]="to" />
+    <input
+      matInput
+      [matDatepicker]="toPicker"
+      [min]="minDate"
+      [max]="maxDate"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="to"
+      [formControl]="to"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+    <mat-datepicker #toPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
 </div>
 

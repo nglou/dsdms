@@ -11,7 +11,7 @@ Short pages, one per role. Each is written to be printed. The words in **bold** 
 
 A person can hold several roles; read the page for each one.
 
-This is version 0.2.0 (orders, prices and stock). Delivery scheduling with trucks and drivers, payments and receivables come in later versions; until then, delivery is recorded with **Mark delivered** and payments stay in your current records.
+This is version 0.2.1 (orders, prices and stock). Delivery scheduling with trucks and drivers, payments and receivables come in later versions; until then, delivery is recorded with **Mark delivered** and payments stay in your current records.
 
 ## Going live
 
@@ -27,6 +27,6 @@ Then compare the screens with your Excel sheet for a week: stock on hand, the av
 ## Good to know
 
 - Money is in pesos (₱). Prices are per litre with 4 decimals, totals have 2. Quantities are whole litres.
-- Dates and times are Philippine time (Manila).
+- Dates and times are Philippine time (Manila). Dates are shown and typed as MM/DD/YYYY (for example 12/21/2026) and times as hh:mm AM/PM (for example 12/21/2026 02:05 PM). Every date field has a calendar button, and works the same on every PC. If a typed date cannot be read, the field says "Enter the date as MM/DD/YYYY."
 - A hint line under a screen's title explains behaviour that is not obvious. If a hint and this guide ever differ, follow the screen and tell the project owner.
 - After an upgrade you normally stay signed in. If a page looks stuck or shows an error, reload it (F5); if that does not help, sign out and sign in again.

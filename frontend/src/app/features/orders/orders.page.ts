@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -14,12 +15,14 @@ import { Page } from '../../core/models';
 import { formatDate, formatInt, formatPeso } from '../../shared/format';
 import { OrderSummary, OrdersApi } from './orders.api';
 import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 @Component({
   selector: 'app-orders-page',
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
@@ -30,6 +33,9 @@ import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
   styleUrl: './orders.page.scss',
 })
 export class OrdersPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -38,10 +44,12 @@ export class OrdersPage {
   protected readonly columns = ['orderNo', 'customer', 'litres', 'date', 'stage', 'balance'];
   protected readonly stageOptions = STAGE_FILTER_OPTIONS;
   protected readonly stageLabel = (s: Stage): string => STAGE_LABELS[s];
-  protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), { nonNullable: true });
+  protected readonly stage = new FormControl<Stage | ''>(this.initialStage(), {
+    nonNullable: true,
+  });
   protected readonly search = new FormControl('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(50);
   protected readonly result = signal<Page<OrderSummary> | null>(null);
@@ -61,6 +69,9 @@ export class OrdersPage {
     )
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.pageIndex.set(0);
         this.reload.next();
       });
@@ -69,17 +80,19 @@ export class OrdersPage {
       .pipe(
         startWith(undefined),
         switchMap(() =>
-          this.api
-            .list({
-              stage: this.stage.value || undefined,
-              q: this.search.value.trim() || undefined,
-              from: this.from.value || undefined,
-              to: this.to.value || undefined,
-              page: this.pageIndex(),
-              size: this.pageSize(),
-            })
-            // The interceptor has already told the user; keep the stream alive for the next change.
-            .pipe(catchError(() => EMPTY)),
+          this.unreadableDate()
+            ? EMPTY
+            : this.api
+                .list({
+                  stage: this.stage.value || undefined,
+                  q: this.search.value.trim() || undefined,
+                  from: this.from.value || undefined,
+                  to: this.to.value || undefined,
+                  page: this.pageIndex(),
+                  size: this.pageSize(),
+                })
+                // The interceptor has already told the user; keep the stream alive for the next change.
+                .pipe(catchError(() => EMPTY)),
         ),
         takeUntilDestroyed(inject(DestroyRef)),
       )
@@ -90,6 +103,11 @@ export class OrdersPage {
   private initialStage(): Stage | '' {
     const wanted = this.route.snapshot.queryParamMap.get('stage');
     return STAGE_FILTER_OPTIONS.find((s) => s === wanted) ?? '';
+  }
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
   }
 
   protected paged(event: PageEvent): void {

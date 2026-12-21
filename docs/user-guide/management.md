@@ -33,7 +33,7 @@ The screen also shows **Average cost**, **Base price** and **Margin per litre** 
 
 ## Old-price litres
 
-While a price review is open, the panel shows **Old-price litres left**: the litres that were free to sell just before the first receipt of the review. Sales may confirm at the current price only up to this figure; beyond it, their orders come to you. Each confirmation uses some of it, and a cancellation gives it back.
+While a price review is open, the panel (and the New/Edit order form, under the quantity) shows **Old-price litres left**: the litres that were free to sell just before the first receipt of the review. Sales may confirm at the current price only up to this figure; beyond it, their orders come to you. Each confirmation uses some of it, and a cancellation gives it back.
 
 ## Oversell tolerance
 

@@ -12,3 +12,8 @@ export function limitReason(stock: StockResponse | null, litres: number): string
     ? 'Fuel was received and the new price is not set yet'
     : 'Beyond what can be sold without approval';
 }
+
+/** Litres by which `litres` exceed what Sales may confirm alone; 0 when it fits or stock is unknown. */
+export function litresOver(stock: StockResponse | null, litres: number): number {
+  return stock === null ? 0 : Math.max(0, litres - stock.confirmableLitres);
+}

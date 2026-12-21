@@ -12,7 +12,9 @@ import { Role } from '../../core/models';
 import { CustomerResponse, QuoteResponse } from '../customers/customers.api';
 import { OrderFormPage } from './order-form.page';
 import { OrderResponse } from './orders.api';
-import { quote, stock } from '../../../testing/fixtures';
+import { quote, review, stock } from '../../../testing/fixtures';
+import { PriceReviewResponse } from '../prices/prices.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const customer = (over: Partial<CustomerResponse> = {}): CustomerResponse => ({
   id: 1,
@@ -72,10 +74,16 @@ describe('OrderFormPage', () => {
   let fixture: ComponentFixture<OrderFormPage>;
   let ctrl: HttpTestingController;
 
-  async function setup(roles: Role[] = ['SALES'], id: string | null = null, stockBody = stock()) {
+  async function setup(
+    roles: Role[] = ['SALES'],
+    id: string | null = null,
+    stockBody = stock(),
+    reviewBody: PriceReviewResponse | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -97,6 +105,9 @@ describe('OrderFormPage', () => {
     fixture = TestBed.createComponent(OrderFormPage);
     await fixture.whenStable();
     ctrl.expectOne('/api/v1/stock').flush(stockBody);
+    if (roles.includes('MANAGEMENT') && stockBody.priceReviewOpen) {
+      ctrl.expectOne('/api/v1/prices/review').flush(reviewBody);
+    }
     await fixture.whenStable();
   }
 
@@ -227,6 +238,34 @@ describe('OrderFormPage', () => {
     req.flush({ id: 9 });
   });
 
+  it('sendsTheTypedDeliveryDateAsIso', async () => {
+    await setup();
+    await pickCustomer();
+    await typeQuantity('5000');
+    const date = el().querySelector<HTMLInputElement>('input[name=date]')!;
+    date.value = '1/5/2027';
+    date.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save as New')!.click();
+    const req = ctrl.expectOne('/api/v1/orders');
+    expect(req.request.body.requestedDeliveryDate).toBe('2027-01-05');
+    req.flush({ id: 9 });
+  });
+
+  it('refusesADeliveryDateThatCannotBeRead', async () => {
+    await setup();
+    await pickCustomer();
+    await typeQuantity('5000');
+    const date = el().querySelector<HTMLInputElement>('input[name=date]')!;
+    date.value = '02/30/2026';
+    date.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save as New')!.click();
+    await fixture.whenStable();
+    ctrl.expectNone('/api/v1/orders');
+    expect(el().textContent).toContain('Enter the date as MM/DD/YYYY.');
+  });
+
   it('priceChangedRefreshesQuote', async () => {
     await setup();
     await pickCustomer();
@@ -343,10 +382,179 @@ describe('OrderFormPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/orders', 7]);
   });
 
-  async function setupEdit() {
+  const limitLine = () => el().querySelector('p.limit');
+
+  it('limitLineWithoutReview', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('2000');
+    const line = limitLine()!;
+    expect(line.textContent).toContain('Confirm without approval: up to 3,000 L');
+    expect(line.textContent).not.toContain('new price not set yet');
+    expect(line.textContent).toContain('\u2713');
+    expect(line.classList).not.toContain('amber');
+  });
+
+  it('limitLineWithReviewSuffix', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000, priceReviewOpen: true }));
+    await pickCustomer();
+    expect(limitLine()!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Confirm without approval: up to 3,000 L \u2014 fuel received, new price not set yet',
+    );
+  });
+
+  it('limitLineOverIsAmberAndMatchesButton', async () => {
+    await setup(['SALES'], null, stock({ available: 3000, confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('4500');
+    const line = limitLine()!;
+    expect(line.classList).toContain('amber');
+    expect(line.textContent).toContain(
+      'This order is 1,500 L over, so it goes to Management for approval.',
+    );
+    expect(line.textContent).not.toContain('\u2713');
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('limitLineZeroConfirmable', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 0 }));
+    await pickCustomer();
+    await typeQuantity('10');
+    expect(limitLine()!.textContent).toContain('up to 0 L');
+    expect(limitLine()!.textContent).toContain('This order is 10 L over');
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('managementSeesNoSalesLimitLine', async () => {
+    await setup(['MANAGEMENT'], null, stock({ confirmableLitres: 3000, priceReviewOpen: true }));
+    await pickCustomer();
+    await typeQuantity('4000');
+    expect(limitLine()).toBeNull();
+    expect(el().textContent).not.toContain('Confirm without approval');
+  });
+
+  it('confirmedEditCountsOnlyTheIncrease', async () => {
+    await setupEdit(stock({ confirmableLitres: 1000 }));
+    await typeQuantity('5800'); // order holds 5,000: increase 800 fits
+    expect(limitLine()!.textContent).toContain('\u2713');
+    expect(limitLine()!.classList).not.toContain('amber');
+    await typeQuantity('6500'); // increase 1,500: 500 over
+    expect(limitLine()!.classList).toContain('amber');
+    expect(limitLine()!.textContent).toContain('This change is 500 L over');
+    expect(button('Save')).toBeDefined();
+  });
+
+  it('managementSeesOldPriceLitresLeft', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ confirmableLitres: 3000, priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    const text = el().textContent!;
+    expect(text).toContain('Old-price litres left: 2,500 L');
+    const note = Array.from(el().querySelectorAll('p.note')).find((p) =>
+      p.textContent!.includes('Old-price litres left'),
+    )!;
+    expect(note.classList).not.toContain('amber');
+  });
+
+  it('managementWithNoReviewSeesNoOldPriceLine', async () => {
+    await setup(['MANAGEMENT'], null, stock({ priceReviewOpen: true }), null);
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('managementWithoutOpenReviewMakesNoReviewCall', async () => {
+    await setup(['MANAGEMENT'], null, stock({ priceReviewOpen: false }));
+    ctrl.expectNone('/api/v1/prices/review');
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('salesNeverCallsTheReviewEndpoint', async () => {
+    await setup(['SALES'], null, stock({ priceReviewOpen: true }));
+    ctrl.expectNone('/api/v1/prices/review');
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  const approvalRequired = {
+    status: 409,
+    code: 'APPROVAL_REQUIRED',
+    detail: 'Stock moved; this order needs approval.',
+    reasons: ['OVERSELL'],
+  };
+
+  it('olderReviewResponseAfterTheReviewClosedIsIgnored', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    await pickCustomer();
+    await typeQuantity('100');
+    // First reload: review still open, its answer stays pending.
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl.expectOne('/api/v1/stock').flush(stock({ priceReviewOpen: true }));
+    const older = ctrl.expectOne('/api/v1/prices/review');
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Old-price litres left: 2,500 L'); // no flicker
+    // Second reload: the review has closed.
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl.expectOne('/api/v1/stock').flush(stock({ priceReviewOpen: false }));
+    await fixture.whenStable();
+    expect(older.cancelled).toBe(true);
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('limitLineHiddenWhileTheStockReloadHasFailed', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('2000');
+    expect(limitLine()).not.toBeNull();
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl
+      .expectOne('/api/v1/stock')
+      .flush({ status: 500, code: 'INTERNAL', detail: 'Boom' }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(limitLine()).toBeNull();
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('oldPriceLineHiddenWhileTheStockReloadHasFailed', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    await pickCustomer();
+    await typeQuantity('100');
+    button('Save and Confirm')!.click();
+    ctrl.expectOne('/api/v1/orders').flush(approvalRequired, { status: 409, statusText: 'x' });
+    ctrl
+      .expectOne('/api/v1/stock')
+      .flush({ status: 500, code: 'INTERNAL', detail: 'Boom' }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('confirmedEditAtOrBelowTheConfirmedQuantityShowsTick', async () => {
+    await setupEdit(stock({ confirmableLitres: 0 }));
+    await typeQuantity('4000');
+    expect(limitLine()!.textContent).toContain('\u2713');
+    expect(limitLine()!.classList).not.toContain('amber');
+    await typeQuantity('5000');
+    expect(limitLine()!.textContent).toContain('\u2713');
+  });
+
+  async function setupEdit(stockBody = stock()) {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -373,7 +581,7 @@ describe('OrderFormPage', () => {
     ctrl = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OrderFormPage);
     await fixture.whenStable();
-    ctrl.expectOne('/api/v1/stock').flush(stock());
+    ctrl.expectOne('/api/v1/stock').flush(stockBody);
     ctrl.expectOne('/api/v1/orders/7').flush(confirmedOrder());
     await fixture.whenStable();
     ctrl.expectOne('/api/v1/customers/1').flush(customer());

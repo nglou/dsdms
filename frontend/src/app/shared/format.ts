@@ -67,20 +67,17 @@ export function manilaTimeOf(instant: string): string {
   return new Date(new Date(instant).getTime() + MANILA_OFFSET_MS).toISOString().slice(11, 16);
 }
 
-/** `29 Nov 2026 09:14` (or `29 Nov 2026` without time), in Manila. */
+/** `12/21/2026 02:05 PM` (or `12/21/2026` without time), in Manila. */
 export function formatManila(instant: string, withTime = true): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: MANILA,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(instant));
-  const p = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
-  const date = `${p('day')} ${p('month')} ${p('year')}`;
-  return withTime ? `${date} ${p('hour')}:${p('minute')}` : date;
+  const manila = new Date(new Date(instant).getTime() + MANILA_OFFSET_MS);
+  const date = formatDate(manila.toISOString().slice(0, 10));
+  if (!withTime) {
+    return date;
+  }
+  const hour24 = manila.getUTCHours();
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const minute = String(manila.getUTCMinutes()).padStart(2, '0');
+  return `${date} ${String(hour12).padStart(2, '0')}:${minute} ${hour24 < 12 ? 'AM' : 'PM'}`;
 }
 
 /** A Manila date (`yyyy-MM-dd`) and time (`HH:mm`) as an ISO UTC instant. */
@@ -105,14 +102,9 @@ export function formatSignedPrice(v: number): string {
   return `${v >= 0 ? '+' : ''}${formatPrice(v)}`;
 }
 
-/** `27 Nov 2026` from a `yyyy-MM-dd` date; no time zone involved. */
+/** `11/27/2026` from a `yyyy-MM-dd` date; no time zone involved. */
 export function formatDate(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(`${date}T00:00:00Z`));
+  return `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
 }
 
 /** total = HALF_UP(unit price x litres) to 2 decimals, in integer arithmetic (prices have 4 decimals). */

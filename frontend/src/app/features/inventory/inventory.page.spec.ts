@@ -12,6 +12,7 @@ import { MovementResponse, StockResponse } from './stock.api';
 import { ReceiveDialogComponent } from './receive-dialog.component';
 import { CostResetDialogComponent } from './cost-reset-dialog.component';
 import { stock } from '../../../testing/fixtures';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const movement = (over: Partial<MovementResponse> = {}): MovementResponse => ({
   id: 1,
@@ -45,6 +46,7 @@ describe('InventoryPage', () => {
     TestBed.configureTestingModule({
       imports: [InventoryPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -92,7 +94,7 @@ describe('InventoryPage', () => {
     expect(text()).toContain('35,500 L');
     expect(text()).toContain('DN 55120');
     expect(text()).toContain('K.Go');
-    expect(text()).toContain('26 Nov 2026 15:30');
+    expect(text()).toContain('11/26/2026 03:30 PM');
     expect(text()).toContain('Landed');
     expect(text()).toContain('58.0000');
     expect(text()).not.toContain('Average cost after');
@@ -230,5 +232,17 @@ describe('InventoryPage', () => {
     expect(headers).not.toContain('Purchase');
     expect(headers).not.toContain('Pickup');
     expect(headers).not.toContain('Landed');
+  });
+
+  it('does not reload the log while a typed date cannot be read', async () => {
+    await setup(['INVENTORY']);
+    flush(stock(), [movement({ reference: 'DN 55120' })]);
+    await fixture.whenStable();
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    ctrl.expectNone((r) => r.url === '/api/v1/stock/movements');
+    expect(text()).toContain('DN 55120');
   });
 });

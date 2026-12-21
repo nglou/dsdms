@@ -16,9 +16,18 @@ h1 {
 
 .row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 16px;
+}
+
+.row > button {
+  margin-top: 8px; // centres the 40px button on the 56px field
+}
+
+// Rows of dynamic-subscript fields keep the old 22px below the field, so errors push down instead of overlapping.
+.dyn {
+  padding-bottom: 18px;
 }
 
 .wide {
@@ -34,6 +43,7 @@ h1 {
 }
 
 .available {
+  margin-top: 16px;
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -58,7 +68,7 @@ h1 {
 }
 
 .note {
-  margin: 4px 0;
+  margin: 4px 0 12px;
 
   &.amber {
     color: #8a5a00;
@@ -74,4 +84,12 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   padding-top: 8px;
+}
+
+// On a phone the button and "Available now" wrap below the field: the row gap is enough, no centring offset.
+@media (max-width: 599.98px) {
+  .row > button,
+  .available {
+    margin-top: 0;
+  }
 }

@@ -56,10 +56,15 @@ h2 {
 
 .filters {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 12px;
+  padding-bottom: 16px;
+}
+
+.filters button {
+  margin-top: 8px; // centres the 40px button on the 56px field row
 }
 
 .range-error {

@@ -1,7 +1,7 @@
 <h1>Audit log</h1>
 
 <div class="filters">
-  <mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
     <mat-label>Entity type</mat-label>
     <select matNativeControl name="entityType" [formControl]="entityType">
       <option value="">All</option>
@@ -10,17 +10,41 @@
       }
     </select>
   </mat-form-field>
-  <mat-form-field class="id">
+  <mat-form-field subscriptSizing="dynamic" class="id">
     <mat-label>Entity id</mat-label>
     <input matInput type="number" min="1" name="entityId" [formControl]="entityId" />
   </mat-form-field>
-  <mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
     <mat-label>From</mat-label>
-    <input matInput type="date" name="from" [formControl]="from" />
+    <input
+      matInput
+      [matDatepicker]="fromPicker"
+      [min]="minDate"
+      [max]="maxDate"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="from"
+      [formControl]="from"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+    <mat-datepicker #fromPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
-  <mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
     <mat-label>To</mat-label>
-    <input matInput type="date" name="to" [formControl]="to" />
+    <input
+      matInput
+      [matDatepicker]="toPicker"
+      [min]="minDate"
+      [max]="maxDate"
+      placeholder="MM/DD/YYYY"
+      autocomplete="off"
+      name="to"
+      [formControl]="to"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+    <mat-datepicker #toPicker />
+    <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
   </mat-form-field>
 </div>
 <app-hint>Stock changes, receipts and cost resets are in the Inventory log, not here.</app-hint>

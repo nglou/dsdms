@@ -1,4 +1,4 @@
-# DSDMS 0.2.0 — quick install for a trial
+# DSDMS 0.2.1 — quick install for a trial
 
 This page gets DSDMS running on one computer in about 15 minutes. The full manual, covering upgrades, restores and
 certificates, is [README.md](README.md) in this folder.
@@ -9,7 +9,7 @@ certificates, is [README.md](README.md) in this folder.
   - **Linux** (Ubuntu LTS recommended): Docker Engine with the Compose plugin.
   - **Windows 10/11 Pro**: Docker Desktop (WSL 2), set to start when Windows starts. Docker Desktop is not free for
     companies with more than 250 staff or more than USD 10M yearly revenue.
-- This `deploy/` folder and the file `dsdms-0.2.0.tar`, copied onto that computer.
+- This `deploy/` folder and the file `dsdms-0.2.1.tar`, copied onto that computer.
 
 Run every command below in a terminal opened **in this `deploy/` folder**. Each command works in both bash and
 PowerShell unless two versions are given.
@@ -19,7 +19,7 @@ PowerShell unless two versions are given.
 1. **Load the application.**
 
    ```
-   docker load -i dsdms-0.2.0.tar
+   docker load -i dsdms-0.2.1.tar
    ```
 
 2. **Create the settings file.**
@@ -70,7 +70,7 @@ Each role has a one-page guide in `docs/user-guide/` (`sales.md`, `inventory.md`
 
 - **Keep Excel going alongside DSDMS.** Each day, compare stock on hand, the average cost and order totals. Note any
   difference, any screen that confuses someone and any error message (a screenshot helps), and send them to the
-  project owner. Fixes arrive as small updates (0.2.1, 0.2.2, and so on) that keep your data.
+  project owner. Fixes arrive as small updates (0.2.2, 0.2.3, and so on) that keep your data. To install one over a running trial, follow the **Upgrade** section of [README.md](README.md) (take a backup first).
 - **Backups** run every night at 01:00 into `deploy/backups/`. Copy that folder somewhere else now and then.
 - **Stop and start:** `docker compose down` and `docker compose up -d`. Your data is kept.
 

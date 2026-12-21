@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -10,6 +11,7 @@ import { Page } from '../../core/models';
 import { HintComponent } from '../../shared/hint.component';
 import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { AUDIT_ENTITY_TYPES, AuditApi, AuditEntry } from './audit.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const PAGE_SIZE = 50;
 
@@ -45,6 +47,7 @@ export function diffFields(
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -55,18 +58,24 @@ export function diffFields(
   styleUrl: './audit.page.scss',
 })
 export class AuditPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(AuditApi);
 
   protected readonly types = AUDIT_ENTITY_TYPES;
   protected readonly entityType = new FormControl('', { nonNullable: true });
   protected readonly entityId = new FormControl('', { nonNullable: true });
-  protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly to = new FormControl('', { nonNullable: true });
+  protected readonly from = new FormControl<string | null>(null);
+  protected readonly to = new FormControl<string | null>(null);
   protected readonly pageIndex = signal(0);
   protected readonly result = signal<Page<AuditEntry> | null>(null);
   protected readonly expanded = signal<number | null>(null);
 
-  private readonly filters = signal({ from: '', to: '' });
+  private readonly filters = signal<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
   protected readonly rangeError = computed(() => {
     const { from, to } = this.filters();
     return from && to && from > to ? 'From must not be after To.' : null;
@@ -91,6 +100,9 @@ export class AuditPage {
     )
       .pipe(takeUntilDestroyed(destroy))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.filters.set({ from: this.from.value, to: this.to.value });
         this.pageIndex.set(0);
         this.reload.next();
@@ -100,7 +112,7 @@ export class AuditPage {
       .pipe(
         startWith(undefined),
         switchMap(() => {
-          if (this.rangeError()) {
+          if (this.rangeError() || this.unreadableDate()) {
             return EMPTY;
           }
           // A number input yields a number once typed, so go through String.
@@ -126,6 +138,11 @@ export class AuditPage {
         this.expanded.set(null);
         this.result.set(page);
       });
+  }
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
   }
 
   protected toggle(entry: AuditEntry): void {

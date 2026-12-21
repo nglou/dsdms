@@ -7,10 +7,11 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { EMPTY, catchError, debounceTime, filter, switchMap } from 'rxjs';
+import { EMPTY, catchError, debounceTime, filter, switchMap, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { errorDetail, problemOf } from '../../core/problem';
 import { Problem } from '../../core/models';
@@ -36,6 +37,7 @@ import {
   QuoteResponse,
 } from '../customers/customers.api';
 import { StockApi, StockResponse } from '../inventory/stock.api';
+import { PricesApi } from '../prices/prices.api';
 import {
   OrderRequest,
   OrderResponse,
@@ -43,7 +45,8 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
 } from './orders.api';
-import { beyondLimits, limitReason } from './selling-limits';
+import { limitReason, litresOver } from './selling-limits';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
@@ -64,6 +67,7 @@ type SaveMode = 'save' | 'confirm' | 'submit';
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -73,9 +77,13 @@ type SaveMode = 'save' | 'confirm' | 'submit';
   styleUrl: './order-form.page.scss',
 })
 export class OrderFormPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly orders = inject(OrdersApi);
   private readonly customers = inject(CustomersApi);
   private readonly stockApi = inject(StockApi);
+  private readonly prices = inject(PricesApi);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -84,6 +92,7 @@ export class OrderFormPage {
   protected readonly management = inject(AuthService).me()?.roles.includes('MANAGEMENT') ?? false;
   /** Bumped whenever the customer changes, so late answers for the old one are ignored. */
   private epoch = 0;
+  private reviewRequest?: Subscription;
 
   protected readonly editing = this.orderId !== null;
   protected readonly order = signal<OrderResponse | null>(null);
@@ -98,6 +107,8 @@ export class OrderFormPage {
   protected readonly quote = signal<QuoteResponse | null>(null);
   protected readonly noPrice = signal(false);
   protected readonly stock = signal<StockResponse | null>(null);
+  /** Old-price litres left in the open price review; Management only, null when unknown (D50). */
+  protected readonly oldPriceLeft = signal<number | null>(null);
   protected readonly forceSubmit = signal(false);
   protected readonly formError = signal<string | null>(null);
   /** The server's APPROVAL_REQUIRED message; goes away when the quantity changes. */
@@ -113,7 +124,7 @@ export class OrderFormPage {
       nonNullable: true,
       validators: litresValidator({ max: MAX_LITRES }),
     }),
-    date: new FormControl(manilaToday(), { nonNullable: true, validators: Validators.required }),
+    date: new FormControl<string | null>(manilaToday(), Validators.required),
     term: new FormControl<PaymentTerm>('PREPAID', { nonNullable: true }),
     days: new FormControl('', { nonNullable: true }),
     method: new FormControl<PaymentMethod>('CASH', { nonNullable: true }),
@@ -149,12 +160,25 @@ export class OrderFormPage {
     const s = this.stock();
     return s && this.qty() > s.available ? this.qty() - s.available : 0;
   });
+  /**
+   * Litres Sales may not confirm alone (D50). A new or returned order counts its whole quantity; a
+   * confirmed order edited upward counts only the increase (its own litres are already committed).
+   */
+  protected readonly limitOver = computed(() => {
+    if (this.management || this.qty() <= 0) {
+      return 0;
+    }
+    const increase = this.confirmedEdit()
+      ? this.qty() - (this.order()?.quantityLitres ?? 0)
+      : this.qty();
+    return litresOver(this.stock(), increase);
+  });
   /** Sales may not confirm this alone (or the server just said so). Management is never limited. */
   protected readonly mustSubmit = computed(() => {
     if (this.management || this.confirmedEdit() || this.qty() <= 0) {
       return false;
     }
-    return this.forceSubmit() || beyondLimits(this.stock(), this.qty());
+    return this.forceSubmit() || this.limitOver() > 0;
   });
   protected readonly submitReason = computed(() =>
     this.mustSubmit() ? limitReason(this.stock(), this.qty()) : null,
@@ -273,7 +297,7 @@ export class OrderFormPage {
       customerId,
       deliveryAddressId: v.addressId!,
       quantityLitres: Number(v.quantity),
-      requestedDeliveryDate: v.date,
+      requestedDeliveryDate: v.date!,
       paymentTerm: v.term,
       postpaidDays: v.term === 'POSTPAID' ? Number(v.days) : null,
       expectedPaymentMethod: v.method,
@@ -412,10 +436,31 @@ export class OrderFormPage {
       .subscribe({
         next: (s) => {
           this.stock.set(s);
+          this.loadOldPriceLeft(s.priceReviewOpen);
           this.stockError.set(null);
         },
         error: (e: HttpErrorResponse) =>
-          this.stockError.set(errorDetail(e, 'Could not load the available stock. Please try again.')),
+          this.stockError.set(
+            errorDetail(e, 'Could not load the available stock. Please try again.'),
+          ),
+      });
+  }
+
+  /** Management sees the old-price litres left while a review is open; a failed load shows nothing. */
+  private loadOldPriceLeft(reviewOpen: boolean): void {
+    // A newer stock load supersedes any review request still in flight.
+    this.reviewRequest?.unsubscribe();
+    this.reviewRequest = undefined;
+    if (!this.management || !reviewOpen) {
+      this.oldPriceLeft.set(null);
+      return;
+    }
+    this.reviewRequest = this.prices
+      .review()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => this.oldPriceLeft.set(r?.oldPriceLitresRemaining ?? null),
+        error: () => this.oldPriceLeft.set(null),
       });
   }
 

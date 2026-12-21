@@ -145,7 +145,7 @@ describe('DashboardPage', () => {
     );
     const t = text().replace(/\s+/g, ' ');
     expect(t).toContain(
-      '3 fuel receipts since 29 Nov 2026 09:00 (DN 1); latest 29 Nov 2026 14:30 (DN 3). Average cost now ₱59.2500/L (was ₱58.0714/L). Review the base price.',
+      '3 fuel receipts since 11/29/2026 09:00 AM (DN 1); latest 11/29/2026 02:30 PM (DN 3). Average cost now ₱59.2500/L (was ₱58.0714/L). Review the base price.',
     );
   });
 

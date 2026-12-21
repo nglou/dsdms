@@ -18,7 +18,7 @@ Open **Orders** and press **+ New order** (or press **+ New customer** on this s
 
 1. Choose the **Customer**: type part of the name or code and pick from the list.
 2. Check **Delivery to** (press **+ Add address** if needed).
-3. Enter the **Quantity (L)**: whole litres, 1 to 10,000,000. Next to it you see **Available now**.
+3. Enter the **Quantity (L)**: whole litres, 1 to 10,000,000. Next to it you see **Available now** and **Confirm without approval: up to … L**, the most you can confirm yourself. After a fuel delivery, until Management sets the new price, that limit is the fuel left from before the delivery ("fuel received, new price not set yet"). If your quantity is over the limit, the line turns amber and says by how much; the order then goes to Management for approval.
 4. Check the **Delivery date**, **Payment terms** (and **Days** for POSTPAID) and **Method**. Tick **Invoice requested** if the customer wants an invoice. Add **Notes** if useful.
 
 ## The quote

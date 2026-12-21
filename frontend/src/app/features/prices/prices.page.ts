@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -19,6 +20,7 @@ import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { CostPanelComponent } from './cost-panel.component';
 import { PriceChangeDialogComponent } from './price-change-dialog.component';
 import { PriceResponse, PricesApi } from './prices.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const MAX_DAYS = 92;
 
@@ -28,6 +30,7 @@ const MAX_DAYS = 92;
     ReactiveFormsModule,
     MatButtonModule,
     MatChipsModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatTableModule,
@@ -39,6 +42,9 @@ const MAX_DAYS = 92;
   styleUrl: './prices.page.scss',
 })
 export class PricesPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(PricesApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -50,9 +56,9 @@ export class PricesPage {
   protected readonly fmt = formatPrice;
   protected readonly columns = ['effectiveFrom', 'basePrice', 'notes', 'createdByName'];
 
-  protected readonly from = new FormControl(addDays(this.today, -29), { nonNullable: true });
-  protected readonly to = new FormControl(this.today, { nonNullable: true });
-  private range = { from: this.from.value, to: this.to.value };
+  protected readonly from = new FormControl<string | null>(addDays(this.today, -29));
+  protected readonly to = new FormControl<string | null>(this.today);
+  private range = { from: addDays(this.today, -29), to: this.today };
   private readonly typed = toSignal(
     merge(this.from.valueChanges, this.to.valueChanges).pipe(
       map(() => ({ from: this.from.value, to: this.to.value })),
@@ -67,6 +73,10 @@ export class PricesPage {
 
   protected readonly rangeError = computed(() => {
     const { from, to } = this.typed();
+    if (this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse')) {
+      // The field already shows its own error; an empty message keeps Apply disabled without a second one.
+      return '';
+    }
     if (!from || !to) {
       return 'Choose both dates.';
     }
@@ -100,8 +110,8 @@ export class PricesPage {
   }
 
   protected apply(): void {
-    if (!this.rangeError()) {
-      this.range = { from: this.from.value, to: this.to.value };
+    if (this.rangeError() === null) {
+      this.range = { from: this.from.value!, to: this.to.value! };
       this.reload$.next();
     }
   }

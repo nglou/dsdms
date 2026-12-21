@@ -5,8 +5,8 @@
 >
 
 <form [formGroup]="form" (ngSubmit)="save('save')" class="order-form">
-  <div class="row">
-    <mat-form-field class="wide">
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic" class="wide">
       <mat-label>Customer</mat-label>
       <input
         matInput
@@ -30,8 +30,8 @@
     }
   </div>
 
-  <div class="row">
-    <mat-form-field class="wide">
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic" class="wide">
       <mat-label>Delivery to</mat-label>
       <mat-select formControlName="addressId" aria-label="Delivery to">
         @for (a of addressOptions(); track a.id) {
@@ -47,8 +47,8 @@
     }
   </div>
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Quantity (L)</mat-label>
       <input
         matInput
@@ -73,19 +73,58 @@
   @if (management && overStock() > 0) {
     <p class="note amber">{{ formatLitres(overStock()) }} beyond stock</p>
   }
+  @if (management && oldPriceLeft() !== null && !stockError()) {
+    <p class="note">Old-price litres left: {{ formatLitres(oldPriceLeft()!) }}</p>
+  }
+  @if (stock(); as s) {
+    @if (!management && !stockError()) {
+      <p class="note limit" aria-live="polite" [class.amber]="limitOver() > 0">
+        Confirm without approval: up to {{ formatLitres(s.confirmableLitres) }}
+        @if (s.priceReviewOpen) {
+          &mdash; fuel received, new price not set yet
+        }
+        @if (qty() > 0 && limitOver() === 0) {
+          <span aria-hidden="true">&#10003;</span>
+        }
+        @if (limitOver() > 0) {
+          <br />
+          {{ confirmedEdit() ? 'This change is' : 'This order is' }}
+          {{ formatLitres(limitOver()) }} over,
+          {{
+            confirmedEdit()
+              ? 'so ask Management to make this change.'
+              : 'so it goes to Management for approval.'
+          }}
+        }
+      </p>
+    }
+  }
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Delivery date</mat-label>
-      <input matInput type="date" name="date" formControlName="date" />
-      @if (form.controls.date.invalid) {
+      <input
+        matInput
+        [matDatepicker]="datePicker"
+        [min]="minDate"
+        [max]="maxDate"
+        placeholder="MM/DD/YYYY"
+        autocomplete="off"
+        name="date"
+        formControlName="date"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+      <mat-datepicker #datePicker />
+      @if (form.controls.date.hasError('matDatepickerParse')) {
+        <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
+      } @else if (form.controls.date.invalid) {
         <mat-error>Choose a delivery date.</mat-error>
       }
     </mat-form-field>
   </div>
 
-  <div class="row">
-    <mat-form-field>
+  <div class="row dyn">
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Payment terms</mat-label>
       <mat-select formControlName="term" aria-label="Payment terms">
         @for (t of termOptions; track t) {
@@ -94,7 +133,7 @@
       </mat-select>
     </mat-form-field>
     @if (term() === 'POSTPAID') {
-      <mat-form-field class="days">
+      <mat-form-field subscriptSizing="dynamic" class="days">
         <mat-label>Days</mat-label>
         <input matInput name="days" formControlName="days" inputmode="numeric" autocomplete="off" />
         @if (form.controls.days.invalid) {
@@ -102,7 +141,7 @@
         }
       </mat-form-field>
     }
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       <mat-label>Method</mat-label>
       <mat-select formControlName="method" aria-label="Method">
         @for (m of methodOptions; track m) {

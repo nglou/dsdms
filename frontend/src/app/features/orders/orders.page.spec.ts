@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { OrdersPage } from './orders.page';
 import { OrderSummary } from './orders.api';
+import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const summary = (over: Partial<OrderSummary> = {}): OrderSummary => ({
   id: 7,
@@ -33,6 +34,7 @@ describe('OrdersPage', () => {
     TestBed.configureTestingModule({
       imports: [OrdersPage],
       providers: [
+        provideIsoDates(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -44,7 +46,10 @@ describe('OrdersPage', () => {
           },
         },
         { provide: Router, useValue: { navigate } },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
       ],
     });
     ctrl = TestBed.inject(HttpTestingController);
@@ -99,6 +104,51 @@ describe('OrdersPage', () => {
     await setup(['SALES'], { stage: 'BOGUS' });
     expectList('/api/v1/orders?page=0&size=50');
     expect(fixture.componentInstance['stage'].value).toBe('');
+  });
+
+  it('does not reload while a typed date cannot be read, and reloads once it can', async () => {
+    await setup();
+    expectList('/api/v1/orders?page=0&size=50');
+    await fixture.whenStable();
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    ctrl.expectNone((r) => r.url === '/api/v1/orders');
+    expect(el().querySelector('tr.mat-mdc-row')!.textContent).toContain('SO-261126-0003');
+    from.value = '12/01/2026';
+    from.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expectList('/api/v1/orders?from=2026-12-01&page=0&size=50');
+  });
+
+  it('shows the parse error on a mounted datepicker after blur', async () => {
+    await setup();
+    expectList('/api/v1/orders?page=0&size=50');
+    await fixture.whenStable();
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    from.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance['from'].hasError('matDatepickerParse')).toBe(true);
+    expect(el().textContent).toContain('Enter the date as MM/DD/YYYY.');
+    from.value = '';
+    from.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance['from'].hasError('matDatepickerParse')).toBe(false);
+    expect(el().textContent).not.toContain('Enter the date as MM/DD/YYYY.');
+    // Clearing the field reloads without the date.
+    const reloads = ctrl.match((r) => r.url === '/api/v1/orders');
+    expect(reloads.length).toBeGreaterThan(0);
+    for (const r of reloads) {
+      expect(r.request.urlWithParams).toBe('/api/v1/orders?page=0&size=50');
+      if (!r.cancelled) {
+        r.flush(page([summary()]));
+      }
+    }
   });
 
   it('opens the order on row click', async () => {
