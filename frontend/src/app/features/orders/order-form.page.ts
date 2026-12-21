@@ -37,6 +37,7 @@ import {
   QuoteResponse,
 } from '../customers/customers.api';
 import { StockApi, StockResponse } from '../inventory/stock.api';
+import { PricesApi } from '../prices/prices.api';
 import {
   OrderRequest,
   OrderResponse,
@@ -78,6 +79,7 @@ export class OrderFormPage {
   private readonly orders = inject(OrdersApi);
   private readonly customers = inject(CustomersApi);
   private readonly stockApi = inject(StockApi);
+  private readonly prices = inject(PricesApi);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -100,6 +102,8 @@ export class OrderFormPage {
   protected readonly quote = signal<QuoteResponse | null>(null);
   protected readonly noPrice = signal(false);
   protected readonly stock = signal<StockResponse | null>(null);
+  /** Old-price litres left in the open price review; Management only, null when unknown (D50). */
+  protected readonly oldPriceLeft = signal<number | null>(null);
   protected readonly forceSubmit = signal(false);
   protected readonly formError = signal<string | null>(null);
   /** The server's APPROVAL_REQUIRED message; goes away when the quantity changes. */
@@ -427,12 +431,28 @@ export class OrderFormPage {
       .subscribe({
         next: (s) => {
           this.stock.set(s);
+          this.loadOldPriceLeft(s.priceReviewOpen);
           this.stockError.set(null);
         },
         error: (e: HttpErrorResponse) =>
           this.stockError.set(
             errorDetail(e, 'Could not load the available stock. Please try again.'),
           ),
+      });
+  }
+
+  /** Management sees the old-price litres left while a review is open; a failed load shows nothing. */
+  private loadOldPriceLeft(reviewOpen: boolean): void {
+    this.oldPriceLeft.set(null);
+    if (!this.management || !reviewOpen) {
+      return;
+    }
+    this.prices
+      .review()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => this.oldPriceLeft.set(r?.oldPriceLitresRemaining ?? null),
+        error: () => this.oldPriceLeft.set(null),
       });
   }
 

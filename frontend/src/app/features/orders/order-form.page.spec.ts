@@ -12,7 +12,8 @@ import { Role } from '../../core/models';
 import { CustomerResponse, QuoteResponse } from '../customers/customers.api';
 import { OrderFormPage } from './order-form.page';
 import { OrderResponse } from './orders.api';
-import { quote, stock } from '../../../testing/fixtures';
+import { quote, review, stock } from '../../../testing/fixtures';
+import { PriceReviewResponse } from '../prices/prices.api';
 import { provideIsoDates } from '../../shared/iso-date-adapter';
 
 const customer = (over: Partial<CustomerResponse> = {}): CustomerResponse => ({
@@ -73,7 +74,12 @@ describe('OrderFormPage', () => {
   let fixture: ComponentFixture<OrderFormPage>;
   let ctrl: HttpTestingController;
 
-  async function setup(roles: Role[] = ['SALES'], id: string | null = null, stockBody = stock()) {
+  async function setup(
+    roles: Role[] = ['SALES'],
+    id: string | null = null,
+    stockBody = stock(),
+    reviewBody: PriceReviewResponse | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
@@ -99,6 +105,9 @@ describe('OrderFormPage', () => {
     fixture = TestBed.createComponent(OrderFormPage);
     await fixture.whenStable();
     ctrl.expectOne('/api/v1/stock').flush(stockBody);
+    if (roles.includes('MANAGEMENT') && stockBody.priceReviewOpen) {
+      ctrl.expectOne('/api/v1/prices/review').flush(reviewBody);
+    }
     await fixture.whenStable();
   }
 
@@ -433,6 +442,38 @@ describe('OrderFormPage', () => {
     expect(limitLine()!.classList).toContain('amber');
     expect(limitLine()!.textContent).toContain('This change is 500 L over');
     expect(button('Save')).toBeDefined();
+  });
+
+  it('managementSeesOldPriceLitresLeft', async () => {
+    await setup(
+      ['MANAGEMENT'],
+      null,
+      stock({ confirmableLitres: 3000, priceReviewOpen: true }),
+      review({ oldPriceLitresRemaining: 2500 }),
+    );
+    const text = el().textContent!;
+    expect(text).toContain('Old-price litres left: 2,500 L');
+    const note = Array.from(el().querySelectorAll('p.note')).find((p) =>
+      p.textContent!.includes('Old-price litres left'),
+    )!;
+    expect(note.classList).not.toContain('amber');
+  });
+
+  it('managementWithNoReviewSeesNoOldPriceLine', async () => {
+    await setup(['MANAGEMENT'], null, stock({ priceReviewOpen: true }), null);
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('managementWithoutOpenReviewMakesNoReviewCall', async () => {
+    await setup(['MANAGEMENT'], null, stock({ priceReviewOpen: false }));
+    ctrl.expectNone('/api/v1/prices/review');
+    expect(el().textContent).not.toContain('Old-price litres left');
+  });
+
+  it('salesNeverCallsTheReviewEndpoint', async () => {
+    await setup(['SALES'], null, stock({ priceReviewOpen: true }));
+    ctrl.expectNone('/api/v1/prices/review');
+    expect(el().textContent).not.toContain('Old-price litres left');
   });
 
   async function setupEdit(stockBody = stock()) {
