@@ -1,6 +1,6 @@
 # DSDMS — Project Status
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-21_
 
 ## Where things stand
 
@@ -207,7 +207,7 @@ Node: use Node 24 everywhere (D23). `frontend/package.json` engines `^24.15.0` w
    - Before M0 release: Q-17 (server OS / Docker Desktop licence if Windows)
    - Before M1: Q-03, Q-12 still open (Q-01, Q-02, Q-07, Q-08, Q-11 answered 2026-11-29). Q-03 and Q-12 left open by the user; M1 builds to their defaults; the customer CSV import moved out of M1 (D37, deferred until Q-12 is answered).
    - Record answers in that file, then update the affected design files and the decision log.
-3. **M1 is released** (`v0.2.0`, 2026-12-08, D48). **Now:** the customer trials 0.2.0 and the user reports findings here. Each batch of fixes is a patch release: branch `fix/0.2.x` from `main`, fix and review as usual, bump the version in the four places (root `README.md` release checklist), CHANGELOG entry, squash-merge to `main`, tag `v0.2.x`, build `dsdms-0.2.x.tar`. During the trial, also check the average cost against the owner's own figure and the numbers against Excel (07 M1 "Done when").
+3. **M1 is released** (`v0.2.0`, 2026-12-08, D48). **In progress: `0.2.1`** on branch `fix/0.2.1` (2026-12-21): one date format on every screen, MM/DD/YYYY and MM/DD/YYYY hh:mm AM/PM, date inputs as datepickers (D49); built and reviewed (`aa15997..0a5821c`, Vitest 297), waiting for the user's browser check, then version bump, CHANGELOG date, squash and tag. **Now:** the customer trials 0.2.0 and the user reports findings here. Each batch of fixes is a patch release: branch `fix/0.2.x` from `main`, fix and review as usual, bump the version in the four places (root `README.md` release checklist), CHANGELOG entry, squash-merge to `main`, tag `v0.2.x`, build `dsdms-0.2.x.tar`. During the trial, also check the average cost against the owner's own figure and the numbers against Excel (07 M1 "Done when").
 4. **After the trial settles:** write the M2 plan (Delivery board) on Opus.
 5. The M1 SDD workspace `.superpowers/sdd/2026-11-29-m1-orders-price-inventory/` is kept during the 0.2.x trial (rulings and local dev credentials); delete it when M2 starts.
 
