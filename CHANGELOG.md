@@ -10,6 +10,7 @@ Changed:
 Fixed:
 
 - On the order form, a long error under Quantity overlapped the line below. Long field errors (the date fields on the lists, the price dialog, the oversell tolerance) now push the content down. On a phone, the order form no longer leaves a large gap under Customer and Delivery to.
+- In Microsoft Edge, password fields with the show/hide button (New user, Reset password, Change password) also showed Edge's own reveal eye, so two eyes appeared; Edge's is now hidden there (the login page keeps it).
 
 ## 0.2.0 (2026-12-08)
 

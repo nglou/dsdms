@@ -56,3 +56,8 @@ body {
   mat-form-field:has(.mat-mdc-form-field-subscript-dynamic-size) {
   margin-bottom: 12px;
 }
+
+/* Edge adds its own reveal eye to password inputs; hide it where our app-password-toggle already is (login keeps Edge's). */
+mat-form-field:has(app-password-toggle) input::-ms-reveal {
+  display: none;
+}
