@@ -73,6 +73,29 @@
   @if (management && overStock() > 0) {
     <p class="note amber">{{ formatLitres(overStock()) }} beyond stock</p>
   }
+  @if (stock(); as s) {
+    @if (!management) {
+      <p class="note limit" [class.amber]="limitOver() > 0">
+        Confirm without approval: up to {{ formatLitres(s.confirmableLitres) }}
+        @if (s.priceReviewOpen) {
+          &mdash; fuel received, new price not set yet
+        }
+        @if (qty() > 0 && limitOver() === 0) {
+          <span aria-hidden="true">&#10003;</span>
+        }
+        @if (limitOver() > 0) {
+          <br />
+          {{ confirmedEdit() ? 'This change is' : 'This order is' }}
+          {{ formatLitres(limitOver()) }} over,
+          {{
+            confirmedEdit()
+              ? 'so ask Management to make this change.'
+              : 'so it goes to Management for approval.'
+          }}
+        }
+      </p>
+    }
+  }
 
   <div class="row">
     <mat-form-field>

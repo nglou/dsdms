@@ -373,7 +373,69 @@ describe('OrderFormPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/orders', 7]);
   });
 
-  async function setupEdit() {
+  const limitLine = () => el().querySelector('p.limit');
+
+  it('limitLineWithoutReview', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('2000');
+    const line = limitLine()!;
+    expect(line.textContent).toContain('Confirm without approval: up to 3,000 L');
+    expect(line.textContent).not.toContain('new price not set yet');
+    expect(line.textContent).toContain('\u2713');
+    expect(line.classList).not.toContain('amber');
+  });
+
+  it('limitLineWithReviewSuffix', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 3000, priceReviewOpen: true }));
+    await pickCustomer();
+    expect(limitLine()!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Confirm without approval: up to 3,000 L \u2014 fuel received, new price not set yet',
+    );
+  });
+
+  it('limitLineOverIsAmberAndMatchesButton', async () => {
+    await setup(['SALES'], null, stock({ available: 3000, confirmableLitres: 3000 }));
+    await pickCustomer();
+    await typeQuantity('4500');
+    const line = limitLine()!;
+    expect(line.classList).toContain('amber');
+    expect(line.textContent).toContain(
+      'This order is 1,500 L over, so it goes to Management for approval.',
+    );
+    expect(line.textContent).not.toContain('\u2713');
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('limitLineZeroConfirmable', async () => {
+    await setup(['SALES'], null, stock({ confirmableLitres: 0 }));
+    await pickCustomer();
+    await typeQuantity('10');
+    expect(limitLine()!.textContent).toContain('up to 0 L');
+    expect(limitLine()!.textContent).toContain('This order is 10 L over');
+    expect(button('Submit for approval')).toBeDefined();
+  });
+
+  it('managementSeesNoSalesLimitLine', async () => {
+    await setup(['MANAGEMENT'], null, stock({ confirmableLitres: 3000, priceReviewOpen: true }));
+    await pickCustomer();
+    await typeQuantity('4000');
+    expect(limitLine()).toBeNull();
+    expect(el().textContent).not.toContain('Confirm without approval');
+  });
+
+  it('confirmedEditCountsOnlyTheIncrease', async () => {
+    await setupEdit(stock({ confirmableLitres: 1000 }));
+    await typeQuantity('5800'); // order holds 5,000: increase 800 fits
+    expect(limitLine()!.textContent).toContain('\u2713');
+    expect(limitLine()!.classList).not.toContain('amber');
+    await typeQuantity('6500'); // increase 1,500: 500 over
+    expect(limitLine()!.classList).toContain('amber');
+    expect(limitLine()!.textContent).toContain('This change is 500 L over');
+    expect(button('Save')).toBeDefined();
+  });
+
+  async function setupEdit(stockBody = stock()) {
     TestBed.configureTestingModule({
       imports: [OrderFormPage],
       providers: [
@@ -404,7 +466,7 @@ describe('OrderFormPage', () => {
     ctrl = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OrderFormPage);
     await fixture.whenStable();
-    ctrl.expectOne('/api/v1/stock').flush(stock());
+    ctrl.expectOne('/api/v1/stock').flush(stockBody);
     ctrl.expectOne('/api/v1/orders/7').flush(confirmedOrder());
     await fixture.whenStable();
     ctrl.expectOne('/api/v1/customers/1').flush(customer());

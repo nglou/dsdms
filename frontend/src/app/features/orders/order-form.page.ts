@@ -44,7 +44,7 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
 } from './orders.api';
-import { beyondLimits, limitReason } from './selling-limits';
+import { limitReason, litresOver } from './selling-limits';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
@@ -151,12 +151,25 @@ export class OrderFormPage {
     const s = this.stock();
     return s && this.qty() > s.available ? this.qty() - s.available : 0;
   });
+  /**
+   * Litres Sales may not confirm alone (D50). A new or returned order counts its whole quantity; a
+   * confirmed order edited upward counts only the increase (its own litres are already committed).
+   */
+  protected readonly limitOver = computed(() => {
+    if (this.management || this.qty() <= 0) {
+      return 0;
+    }
+    const increase = this.confirmedEdit()
+      ? this.qty() - (this.order()?.quantityLitres ?? 0)
+      : this.qty();
+    return litresOver(this.stock(), increase);
+  });
   /** Sales may not confirm this alone (or the server just said so). Management is never limited. */
   protected readonly mustSubmit = computed(() => {
     if (this.management || this.confirmedEdit() || this.qty() <= 0) {
       return false;
     }
-    return this.forceSubmit() || beyondLimits(this.stock(), this.qty());
+    return this.forceSubmit() || this.limitOver() > 0;
   });
   protected readonly submitReason = computed(() =>
     this.mustSubmit() ? limitReason(this.stock(), this.qty()) : null,
