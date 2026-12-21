@@ -58,10 +58,26 @@
 
 .invoice {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 8px;
+}
+
+.invoice > button {
+  margin-top: 8px; // centres the 40px button on the 56px field
+}
+
+// Dynamic-subscript fields keep the old 18px below the field, so an error pushes down instead of overlapping.
+.invoice mat-form-field {
+  padding-bottom: 18px;
+}
+
+// On a phone the button wraps below the fields: the row gap is enough, no centring offset.
+@media (max-width: 599.98px) {
+  .invoice > button {
+    margin-top: 0;
+  }
 }
 
 .error {

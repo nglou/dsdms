@@ -87,7 +87,7 @@
 
   @if (showInvoice()) {
     <form name="invoice" class="invoice" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Invoice no</mat-label>
         <input
           matInput
@@ -102,6 +102,8 @@
         <input
           matInput
           [matDatepicker]="invoiceDatePicker"
+          [min]="minDate"
+          [max]="maxDate"
           placeholder="MM/DD/YYYY"
           autocomplete="off"
           name="invoiceDate"
@@ -109,7 +111,11 @@
         />
         <mat-datepicker-toggle matIconSuffix [for]="invoiceDatePicker" />
         <mat-datepicker #invoiceDatePicker />
-        <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
+        @if (invoiceForm.controls.invoiceDate.hasError('matDatepickerParse')) {
+          <mat-error>Enter the date as MM/DD/YYYY.</mat-error>
+        } @else if (invoiceForm.controls.invoiceDate.invalid) {
+          <mat-error>Enter the invoice date.</mat-error>
+        }
       </mat-form-field>
       <button mat-stroked-button type="submit" [disabled]="invoiceForm.invalid || busy()">
         Save

@@ -26,6 +26,8 @@
         <input
           matInput
           [matDatepicker]="datePicker"
+          [min]="minDate"
+          [max]="maxDate"
           placeholder="MM/DD/YYYY"
           autocomplete="off"
           name="date"

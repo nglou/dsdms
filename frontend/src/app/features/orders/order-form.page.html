@@ -78,7 +78,7 @@
   }
   @if (stock(); as s) {
     @if (!management && !stockError()) {
-      <p class="note limit" [class.amber]="limitOver() > 0">
+      <p class="note limit" aria-live="polite" [class.amber]="limitOver() > 0">
         Confirm without approval: up to {{ formatLitres(s.confirmableLitres) }}
         @if (s.priceReviewOpen) {
           &mdash; fuel received, new price not set yet
@@ -106,6 +106,8 @@
       <input
         matInput
         [matDatepicker]="datePicker"
+        [min]="minDate"
+        [max]="maxDate"
         placeholder="MM/DD/YYYY"
         autocomplete="off"
         name="date"

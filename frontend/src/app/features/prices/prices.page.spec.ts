@@ -168,6 +168,22 @@ describe('PricesPage', () => {
     await fixture.whenStable();
   }
 
+  it('shows only the field error while a typed date cannot be read', async () => {
+    await setup(false);
+    flush({ current: null });
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    from.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Enter the date as MM/DD/YYYY.');
+    expect(el().textContent).not.toContain('Choose both dates.');
+    expect(button('Apply')!.disabled).toBe(true);
+    button('Apply')!.click();
+    ctrl.expectNone((r) => r.url === '/api/v1/prices');
+  });
+
   it('deletes after confirming and reloads', async () => {
     await setupWithScheduled();
     open.mockReturnValue({ afterClosed: () => of(true) });

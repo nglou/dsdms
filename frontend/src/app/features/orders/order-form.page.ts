@@ -46,6 +46,7 @@ import {
   PaymentMethod,
 } from './orders.api';
 import { limitReason, litresOver } from './selling-limits';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
@@ -76,6 +77,9 @@ type SaveMode = 'save' | 'confirm' | 'submit';
   styleUrl: './order-form.page.scss',
 })
 export class OrderFormPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly orders = inject(OrdersApi);
   private readonly customers = inject(CustomersApi);
   private readonly stockApi = inject(StockApi);

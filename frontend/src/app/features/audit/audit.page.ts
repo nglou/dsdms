@@ -11,6 +11,7 @@ import { Page } from '../../core/models';
 import { HintComponent } from '../../shared/hint.component';
 import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { AUDIT_ENTITY_TYPES, AuditApi, AuditEntry } from './audit.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const PAGE_SIZE = 50;
 
@@ -57,6 +58,9 @@ export function diffFields(
   styleUrl: './audit.page.scss',
 })
 export class AuditPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(AuditApi);
 
   protected readonly types = AUDIT_ENTITY_TYPES;

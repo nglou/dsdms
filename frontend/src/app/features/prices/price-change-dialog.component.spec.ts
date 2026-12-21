@@ -73,6 +73,18 @@ describe('PriceChangeDialogComponent', () => {
     req.flush({});
   });
 
+  it('sendsATypedShortDateAndTimeAsAnInstant', async () => {
+    await setup();
+    await type('basePrice', '63');
+    await chooseLater();
+    await type('date', '1/5/2027');
+    await type('time', '08:30');
+    save().click();
+    const req = ctrl.expectOne('/api/v1/prices');
+    expect(req.request.body.effectiveFrom).toBe('2027-01-05T00:30:00.000Z');
+    req.flush({});
+  });
+
   it('rejectsFiveDecimals', async () => {
     await setup();
     await type('basePrice', '62.12345');

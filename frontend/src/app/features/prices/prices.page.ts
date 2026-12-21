@@ -20,6 +20,7 @@ import { ManilaDatePipe } from '../../shared/manila-date.pipe';
 import { CostPanelComponent } from './cost-panel.component';
 import { PriceChangeDialogComponent } from './price-change-dialog.component';
 import { PriceResponse, PricesApi } from './prices.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const MAX_DAYS = 92;
 
@@ -41,6 +42,9 @@ const MAX_DAYS = 92;
   styleUrl: './prices.page.scss',
 })
 export class PricesPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(PricesApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -69,6 +73,10 @@ export class PricesPage {
 
   protected readonly rangeError = computed(() => {
     const { from, to } = this.typed();
+    if (this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse')) {
+      // The field already shows its own error; an empty message keeps Apply disabled without a second one.
+      return '';
+    }
     if (!from || !to) {
       return 'Choose both dates.';
     }
@@ -102,7 +110,7 @@ export class PricesPage {
   }
 
   protected apply(): void {
-    if (!this.rangeError()) {
+    if (this.rangeError() === null) {
       this.range = { from: this.from.value!, to: this.to.value! };
       this.reload$.next();
     }

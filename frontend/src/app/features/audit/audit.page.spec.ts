@@ -116,4 +116,16 @@ describe('AuditPage', () => {
     expect(paged.request.params.get('page')).toBe('1');
     paged.flush({ content: [], totalElements: 120, number: 1, size: 50 });
   });
+
+  it('does not reload while a typed date cannot be read', async () => {
+    await setup();
+    flush([entry()]);
+    await fixture.whenStable();
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    ctrl.expectNone((r) => r.url === '/api/v1/audit');
+    expect(el().querySelector('tbody tr')!.textContent).toContain('Boss Person');
+  });
 });

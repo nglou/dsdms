@@ -233,4 +233,16 @@ describe('InventoryPage', () => {
     expect(headers).not.toContain('Pickup');
     expect(headers).not.toContain('Landed');
   });
+
+  it('does not reload the log while a typed date cannot be read', async () => {
+    await setup(['INVENTORY']);
+    flush(stock(), [movement({ reference: 'DN 55120' })]);
+    await fixture.whenStable();
+    const from = el().querySelector<HTMLInputElement>('input[name=from]')!;
+    from.value = '13/01/2026';
+    from.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    ctrl.expectNone((r) => r.url === '/api/v1/stock/movements');
+    expect(text()).toContain('DN 55120');
+  });
 });

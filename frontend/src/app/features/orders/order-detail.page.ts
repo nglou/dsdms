@@ -41,6 +41,7 @@ import {
 import { ReasonDialogComponent, ReasonDialogData } from './reason-dialog.component';
 import { beyondLimits, limitReason } from './selling-limits';
 import { describeEntry } from './timeline';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const REASON_SENTENCES: Record<ApprovalReason, string> = {
   OVERSELL: 'The order is beyond the stock on hand.',
@@ -64,6 +65,9 @@ const REASON_SENTENCES: Record<ApprovalReason, string> = {
   styleUrl: './order-detail.page.scss',
 })
 export class OrderDetailPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly orders = inject(OrdersApi);
   private readonly customers = inject(CustomersApi);
   private readonly stockApi = inject(StockApi);

@@ -272,6 +272,42 @@ describe('OrderDetailPage', () => {
     ctrl.expectOne('/api/v1/stock').flush(stock());
   });
 
+  it('sendsATypedInvoiceDateAsIso', async () => {
+    await setup(['PAYMENTS'], confirmed());
+    const no = el().querySelector<HTMLInputElement>('input[name=invoiceNo]')!;
+    no.value = '77';
+    no.dispatchEvent(new Event('input'));
+    const date = el().querySelector<HTMLInputElement>('input[name=invoiceDate]')!;
+    date.value = '1/5/2027';
+    date.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save')!.click();
+    const req = ctrl.expectOne('/api/v1/orders/7/invoice');
+    expect(req.request.body).toEqual({ invoiceNo: '77', invoiceDate: '2027-01-05', version: 4 });
+    req.flush(confirmed({ invoiceNo: '77', invoiceDate: '2027-01-05', version: 5 }));
+    ctrl.expectOne('/api/v1/orders/7/history').flush(history);
+    ctrl.expectOne('/api/v1/stock').flush(stock());
+  });
+
+  it('showsOneInvoiceDateMessageForEachCause', async () => {
+    await setup(['PAYMENTS'], confirmed());
+    const date = el().querySelector<HTMLInputElement>('input[name=invoiceDate]')!;
+    date.value = '13/01/2026';
+    date.dispatchEvent(new Event('input'));
+    date.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(text()).toContain('Enter the date as MM/DD/YYYY.');
+    expect(text()).not.toContain('Enter the invoice date.');
+    date.value = '';
+    date.dispatchEvent(new Event('input'));
+    date.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(text()).toContain('Enter the invoice date.');
+    expect(text()).not.toContain('Enter the date as MM/DD/YYYY.');
+  });
+
   it('deliverWarnsWhenStockShort', async () => {
     await setup(['DELIVERY'], confirmed(), stock({ onHand: 3000 }));
     open.mockReturnValue({ afterClosed: () => of(true) });

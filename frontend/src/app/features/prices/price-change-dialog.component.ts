@@ -14,6 +14,7 @@ import { Problem } from '../../core/models';
 import { DECIMALS_MESSAGE, decimalValidator } from '../../shared/decimal.validator';
 import { manilaDateOf, manilaTimeOf, manilaToInstant } from '../../shared/format';
 import { PriceResponse, PricesApi } from './prices.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 export interface PriceChangeDialogData {
   /** Present when editing a scheduled change; absent when creating. */
@@ -41,6 +42,9 @@ export interface PriceChangeDialogData {
   `,
 })
 export class PriceChangeDialogComponent {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(PricesApi);
   private readonly ref = inject<MatDialogRef<PriceChangeDialogComponent, string>>(MatDialogRef);
   private readonly price = inject<PriceChangeDialogData>(MAT_DIALOG_DATA).price;

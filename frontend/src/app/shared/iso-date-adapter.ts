@@ -29,14 +29,28 @@ const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
+/** Earliest and latest dates the app accepts; use as `[min]` and `[max]` so the calendar cannot leave them. */
+export const MIN_DATE = '1900-01-01';
+export const MAX_DATE = '9999-12-31';
+
 function daysIn(year: number, month: number): number {
-  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  // Date.UTC maps years 0-99 to 1900-1999, so set the year explicitly.
+  const d = new Date(0);
+  d.setUTCFullYear(year, month + 1, 0);
+  return d.getUTCDate();
 }
 
-/** True when y/m(0-11)/d is a real calendar date in 1900-9999 (anything else is a typo or unrealistic). */
+const clampYear = (year: number): number => Math.min(9999, Math.max(1, year));
+
+/** True for a year the app accepts when typed or loaded (1900-9999; anything else is a typo). */
+function inAppRange(year: number): boolean {
+  return year >= 1900 && year <= 9999;
+}
+
+/** True when y/m(0-11)/d is a real calendar date in years 1-9999 (the calendar may page outside 1900-9999). */
 function real(year: number, month: number, day: number): boolean {
   return (
-    year >= 1900 &&
+    year >= 1 &&
     year <= 9999 &&
     month >= 0 &&
     month <= 11 &&
@@ -120,10 +134,13 @@ export class IsoDateAdapter extends DateAdapter<string> {
     if (date < 1) {
       throw Error(`Invalid date "${date}". Date has to be greater than 0.`);
     }
-    if (!real(year, month, date)) {
+    // Material's multi-year view asks for whole 24-year pages, which can run past year 1 or 9999
+    // when no [min]/[max] is set; clamp instead of throwing.
+    const y = clampYear(year);
+    if (!real(y, month, date)) {
       throw Error(`Invalid date "${date}" for month with index "${month}".`);
     }
-    return iso(year, month, date);
+    return iso(y, month, date);
   }
 
   override today(): string {
@@ -146,7 +163,7 @@ export class IsoDateAdapter extends DateAdapter<string> {
       return this.invalid();
     }
     const [month, day, year] = [Number(m[1]) - 1, Number(m[2]), Number(m[3])];
-    return real(year, month, day) ? iso(year, month, day) : this.invalid();
+    return inAppRange(year) && real(year, month, day) ? iso(year, month, day) : this.invalid();
   }
 
   override format(date: string, displayFormat: unknown): string {
@@ -174,8 +191,8 @@ export class IsoDateAdapter extends DateAdapter<string> {
 
   override addCalendarMonths(date: string, months: number): string {
     const total = this.getYear(date) * 12 + this.getMonth(date) + months;
-    const year = Math.floor(total / 12);
-    const month = total - year * 12;
+    const year = clampYear(Math.floor(total / 12));
+    const month = total - Math.floor(total / 12) * 12;
     return iso(year, month, Math.min(this.getDate(date), daysIn(year, month)));
   }
 
@@ -193,7 +210,10 @@ export class IsoDateAdapter extends DateAdapter<string> {
     if (value === null || value === undefined || value === '') {
       return null;
     }
-    return typeof value === 'string' && this.isDateInstance(value) && this.isValid(value)
+    return typeof value === 'string' &&
+      this.isDateInstance(value) &&
+      this.isValid(value) &&
+      inAppRange(this.getYear(value))
       ? value
       : this.invalid();
   }

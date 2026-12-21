@@ -15,6 +15,7 @@ import { Page } from '../../core/models';
 import { formatDate, formatInt, formatPeso } from '../../shared/format';
 import { OrderSummary, OrdersApi } from './orders.api';
 import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 @Component({
   selector: 'app-orders-page',
@@ -32,6 +33,9 @@ import { STAGE_FILTER_OPTIONS, STAGE_LABELS, Stage } from './stage';
   styleUrl: './orders.page.scss',
 })
 export class OrdersPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

@@ -27,6 +27,7 @@ import {
   StockResponse,
   VerifyResponse,
 } from './stock.api';
+import { MAX_DATE, MIN_DATE } from '../../shared/iso-date-adapter';
 
 const PAGE_SIZE = 50;
 
@@ -48,6 +49,9 @@ const PAGE_SIZE = 50;
   styleUrl: './inventory.page.scss',
 })
 export class InventoryPage {
+  protected readonly minDate = MIN_DATE;
+  protected readonly maxDate = MAX_DATE;
+
   private readonly api = inject(StockApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);

@@ -1,4 +1,24 @@
-import { IsoDateAdapter } from './iso-date-adapter';
+import { Component, input } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatCalendar } from '@angular/material/datepicker';
+import { IsoDateAdapter, MAX_DATE, MIN_DATE, provideIsoDates } from './iso-date-adapter';
+
+@Component({
+  imports: [MatCalendar],
+  template: `<mat-calendar
+    startView="multi-year"
+    [startAt]="startAt()"
+    [minDate]="bounded() ? min : null"
+    [maxDate]="bounded() ? max : null"
+  />`,
+})
+class CalendarHost {
+  readonly startAt = input('1900-01-15');
+  readonly bounded = input(true);
+  protected readonly min = MIN_DATE;
+  protected readonly max = MAX_DATE;
+}
+
 
 describe('IsoDateAdapter', () => {
   const adapter = new IsoDateAdapter();
@@ -88,5 +108,71 @@ describe('IsoDateAdapter', () => {
     expect(adapter.getMonthNames('long')[0]).toBe('January');
     expect(adapter.getDayOfWeekNames('narrow')).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
     expect(adapter.getDateNames()).toHaveLength(31);
+  });
+
+  it('works for any real date in years 1 to 9999 so the calendar can page freely', () => {
+    expect(adapter.createDate(1896, 0, 1)).toBe('1896-01-01');
+    expect(adapter.createDate(1, 0, 1)).toBe('0001-01-01');
+    expect(adapter.addCalendarMonths('1900-01-15', -1)).toBe('1899-12-15');
+    expect(adapter.format('1899-12-15', 'MMM YYYY')).toBe('Dec 1899');
+    expect(adapter.isValid('1899-12-15')).toBe(true);
+    expect(adapter.addCalendarYears('1900-06-01', -24)).toBe('1876-06-01');
+    expect(adapter.addCalendarMonths('9999-12-15', 1)).toBe('9999-01-15');
+  });
+
+  it('counts days correctly in years 1 to 99', () => {
+    expect(adapter.getNumDaysInMonth('0004-02-10')).toBe(29);
+    expect(adapter.getNumDaysInMonth('0001-02-10')).toBe(28);
+    expect(adapter.getNumDaysInMonth('0100-02-10')).toBe(28);
+    expect(adapter.createDate(4, 1, 29)).toBe('0004-02-29');
+    expect(() => adapter.createDate(5, 1, 29)).toThrow();
+  });
+
+  it('handles the 9984-10007 page without throwing', () => {
+    // With no [max], Material asks for a whole 24-year page that runs past 9999.
+    for (let year = 9984; year <= 10007; year++) {
+      expect(() => adapter.createDate(year, 0, 1)).not.toThrow();
+    }
+    expect(adapter.createDate(10007, 0, 1)).toBe('9999-01-01');
+  });
+
+  it('still rejects typed or loaded years outside 1900-9999', () => {
+    expect(adapter.isValid(adapter.parse('12/21/0026')!)).toBe(false);
+    expect(adapter.isValid(adapter.parse('01/01/1899')!)).toBe(false);
+    expect(adapter.isValid(adapter.deserialize('0026-12-21')!)).toBe(false);
+    expect(adapter.isValid(adapter.deserialize('1899-12-31')!)).toBe(false);
+  });
+
+  describe('mounted multi-year view', () => {
+    function mount(startAt: string, bounded: boolean) {
+      TestBed.configureTestingModule({ providers: [provideIsoDates()] });
+      const fixture = TestBed.createComponent(CalendarHost);
+      fixture.componentRef.setInput('startAt', startAt);
+      fixture.componentRef.setInput('bounded', bounded);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+    const years = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('.mat-calendar-body-cell-content')).map((c) =>
+        c.textContent!.trim(),
+      );
+
+    it('opens near 1900 with the limits set', () => {
+      const cells = years(mount('1900-01-15', true));
+      expect(cells.length).toBe(24);
+      expect(cells).toContain('1900');
+    });
+
+    it('opens near 1900 with no limits', () => {
+      expect(years(mount('1900-01-15', false))).toContain('1900');
+    });
+
+    it('opens near 9999 with the limits set', () => {
+      expect(years(mount('9999-06-01', true))).toContain('9999');
+    });
+
+    it('opens near 9999 with no limits', () => {
+      expect(years(mount('9990-06-01', false)).length).toBe(24);
+    });
   });
 });
