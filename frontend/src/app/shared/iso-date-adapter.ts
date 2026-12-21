@@ -33,9 +33,16 @@ function daysIn(year: number, month: number): number {
   return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }
 
-/** True when y/m(0-11)/d is a real calendar date. */
+/** True when y/m(0-11)/d is a real calendar date in 1900-9999 (anything else is a typo or unrealistic). */
 function real(year: number, month: number, day: number): boolean {
-  return month >= 0 && month <= 11 && day >= 1 && day <= daysIn(year, month);
+  return (
+    year >= 1900 &&
+    year <= 9999 &&
+    month >= 0 &&
+    month <= 11 &&
+    day >= 1 &&
+    day <= daysIn(year, month)
+  );
 }
 
 function iso(year: number, month: number, day: number): string {

@@ -100,6 +100,9 @@ export class InventoryPage {
     merge(this.from.valueChanges, this.to.valueChanges)
       .pipe(takeUntilDestroyed(destroy))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.filters.set({ from: this.from.value, to: this.to.value });
         this.firstPage();
       });
@@ -119,7 +122,7 @@ export class InventoryPage {
       .pipe(
         startWith(null),
         switchMap(() => {
-          if (this.rangeError()) {
+          if (this.rangeError() || this.unreadableDate()) {
             return EMPTY;
           }
           return this.api
@@ -140,6 +143,11 @@ export class InventoryPage {
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.log()?.totalElements ?? 0) / PAGE_SIZE)),
   );
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
+  }
 
   protected go(step: number): void {
     this.pageIndex.update((i) => Math.max(0, i + step));

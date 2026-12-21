@@ -10,6 +10,15 @@ describe('IsoDateAdapter', () => {
     expect(adapter.parse('02/29/2028')).toBe('2028-02-29');
   });
 
+  it('accepts only years 1900 to 9999', () => {
+    expect(adapter.isValid(adapter.parse('12/21/0026')!)).toBe(false);
+    expect(adapter.isValid(adapter.parse('01/01/1899')!)).toBe(false);
+    expect(adapter.isValid(adapter.parse('01/01/1900')!)).toBe(true);
+    expect(adapter.parse('02/29/2028')).toBe('2028-02-29');
+    expect(adapter.isValid(adapter.deserialize('0026-12-21')!)).toBe(false);
+    expect(adapter.isValid(adapter.deserialize('1899-01-01')!)).toBe(false);
+  });
+
   it('returns null for empty text', () => {
     expect(adapter.parse('')).toBeNull();
     expect(adapter.parse('   ')).toBeNull();

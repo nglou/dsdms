@@ -96,6 +96,9 @@ export class AuditPage {
     )
       .pipe(takeUntilDestroyed(destroy))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.filters.set({ from: this.from.value, to: this.to.value });
         this.pageIndex.set(0);
         this.reload.next();
@@ -105,7 +108,7 @@ export class AuditPage {
       .pipe(
         startWith(undefined),
         switchMap(() => {
-          if (this.rangeError()) {
+          if (this.rangeError() || this.unreadableDate()) {
             return EMPTY;
           }
           // A number input yields a number once typed, so go through String.
@@ -131,6 +134,11 @@ export class AuditPage {
         this.expanded.set(null);
         this.result.set(page);
       });
+  }
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
   }
 
   protected toggle(entry: AuditEntry): void {

@@ -65,6 +65,9 @@ export class OrdersPage {
     )
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
+        if (this.unreadableDate()) {
+          return;
+        }
         this.pageIndex.set(0);
         this.reload.next();
       });
@@ -73,17 +76,19 @@ export class OrdersPage {
       .pipe(
         startWith(undefined),
         switchMap(() =>
-          this.api
-            .list({
-              stage: this.stage.value || undefined,
-              q: this.search.value.trim() || undefined,
-              from: this.from.value || undefined,
-              to: this.to.value || undefined,
-              page: this.pageIndex(),
-              size: this.pageSize(),
-            })
-            // The interceptor has already told the user; keep the stream alive for the next change.
-            .pipe(catchError(() => EMPTY)),
+          this.unreadableDate()
+            ? EMPTY
+            : this.api
+                .list({
+                  stage: this.stage.value || undefined,
+                  q: this.search.value.trim() || undefined,
+                  from: this.from.value || undefined,
+                  to: this.to.value || undefined,
+                  page: this.pageIndex(),
+                  size: this.pageSize(),
+                })
+                // The interceptor has already told the user; keep the stream alive for the next change.
+                .pipe(catchError(() => EMPTY)),
         ),
         takeUntilDestroyed(inject(DestroyRef)),
       )
@@ -94,6 +99,11 @@ export class OrdersPage {
   private initialStage(): Stage | '' {
     const wanted = this.route.snapshot.queryParamMap.get('stage');
     return STAGE_FILTER_OPTIONS.find((s) => s === wanted) ?? '';
+  }
+
+  /** A typed date that cannot be read: keep the previous results until it is fixed or cleared. */
+  private unreadableDate(): boolean {
+    return this.from.hasError('matDatepickerParse') || this.to.hasError('matDatepickerParse');
   }
 
   protected paged(event: PageEvent): void {
